@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+
+:root {
+  --mg-bg: #f8fafc;
+  --mg-ink: #0f172a;
+}
