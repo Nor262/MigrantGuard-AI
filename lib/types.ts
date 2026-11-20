@@ -174,3 +174,64 @@ export interface ErrHypothesis {
   basis: string;
 }
 
+export interface ActiveEvidenceTask {
+  id: string;
+  title: string;
+  reason: string;
+  uncertaintyBeforeMinor: number;
+  uncertaintyAfterMinor: number;
+  status: 'suggested' | 'completed' | 'skipped';
+}
+
+export interface EvidenceItem {
+  id: string;
+  index: number;
+  title: string;
+  category: 'contract' | 'payslip' | 'timesheet' | 'transfer' | 'message' | 'correction';
+  capturedAt: string;
+  period?: string;
+  summary: string;
+  payload: string; // wiped to '' when tombstoned
+  status: 'sealed' | 'tombstoned';
+  correctionOf?: string;
+  contentHash: string;
+  prevHash: string;
+  hash: string;
+}
+
+export interface EvidenceChainCheck {
+  valid: boolean;
+  brokenAtIndex: number | null;
+  checkedCount: number;
+  tombstonedCount: number;
+  message: string;
+}
+
+export interface CasePackField {
+  key: string;
+  label: string;
+  value: string;
+  redactedValue: string;
+  included: boolean;
+  redacted: boolean;
+  commitmentHash: string;
+}
+
+export interface ConsentGrant {
+  id: string;
+  ownerId: string;
+  ownerAlias: string;
+  recipientType: 'specialist' | 'family' | 'organization';
+  recipientId: string;
+  recipientName: string;
+  recipientFingerprint: string;
+  purpose: string;
+  scopeFields: string[];
+  redactedFields: string[];
+  casePackHash: string;
+  createdAt: string;
+  expiresAt: string;
+  status: 'active' | 'revoked' | 'expired';
+  revokedAt?: string;
+}
+
