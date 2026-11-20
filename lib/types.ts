@@ -235,3 +235,97 @@ export interface ConsentGrant {
   revokedAt?: string;
 }
 
+export interface LawRule {
+  id: string;
+  jurisdiction: string;
+  hierarchy: 'national' | 'regional' | 'contract' | 'internal';
+  topic: 'minimum_wage' | 'overtime' | 'housing_deduction' | 'broker_fee' | 'passport_retention' | 'notice_period';
+  title: string;
+  summary: string;
+  formulaText: string;
+  sourceCitation: string;
+  effectiveFrom: string; // YYYY-MM-DD
+  recordedAt: string; // YYYY-MM-DD
+  numericThresholdMinor?: number;
+  multiplierBps?: number;
+}
+
+export interface LawPack {
+  id: string;
+  countryCode: string;
+  countryName: string;
+  version: string;
+  status: 'approved' | 'pending_review' | 'draft' | 'unsupported';
+  effectiveFrom: string;
+  recordedAt: string;
+  authorId: string;
+  authorName: string;
+  reviewer1Id?: string;
+  reviewer1Name?: string;
+  reviewer2Id?: string;
+  reviewer2Name?: string;
+  regressionPassed: boolean;
+  tufSignature: string;
+  rules: LawRule[];
+}
+
+export interface RcnMilestone {
+  id: string;
+  label: string;
+  dayOffset: number;
+  requiredBeforeDay?: number;
+  requiredAfterDay?: number;
+  ruleCitation: string;
+}
+
+export interface RcnCheckResult {
+  feasible: boolean;
+  violations: {
+    milestoneId: string;
+    label: string;
+    reason: string;
+    counterexample: string;
+    ruleCitation: string;
+  }[];
+}
+
+export interface SpecialistChecklist {
+  noLegalConclusion: boolean;
+  sourcesCited: boolean;
+  safetyChecked: boolean;
+  noPiiLeak: boolean;
+  plainLanguage: boolean;
+  nextStepClear: boolean;
+}
+
+export interface CaseMessage {
+  id: string;
+  senderRole: 'worker' | 'specialist';
+  senderName: string;
+  text: string;
+  createdAt: string;
+  checklistVerified?: boolean;
+}
+
+export interface SupportCase {
+  id: string;
+  code: string;
+  ownerId: string;
+  workerAlias: string;
+  countryCode: string;
+  topic: string;
+  priority: 'high' | 'medium' | 'low';
+  status: 'open' | 'in_review' | 'waiting_worker' | 'escalated' | 'closed';
+  grantId: string;
+  assignedSpecialistId: string | null;
+  assignedSpecialistName: string | null;
+  casePackHash: string;
+  sharedSummary: string;
+  sharedFields: { label: string; value: string; commitmentHash: string }[];
+  slaRemainingHours: number;
+  createdAt: string;
+  updatedAt: string;
+  escalationNote?: string;
+  messages: CaseMessage[];
+}
+
