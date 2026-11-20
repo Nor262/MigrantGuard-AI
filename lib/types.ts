@@ -329,3 +329,194 @@ export interface SupportCase {
   messages: CaseMessage[];
 }
 
+export interface RadarCell {
+  id: string;
+  countryCode: string;
+  countryName: string;
+  industry: string;
+  sampleCount: number;
+  minK: number;
+  suppressed: boolean;
+  medianMonthlyMinor: number | null;
+  overtimeShortfallRatePct: number | null;
+  currency: string;
+  epsilonUsed: number;
+  updatedAt: string;
+}
+
+export interface CostLedgerItem {
+  id: string;
+  category: 'broker_fee' | 'visa_doc' | 'flight' | 'training' | 'deposit' | 'other';
+  label: string;
+  amountMinor: number;
+  currency: string;
+  date: string;
+  hasReceipt: boolean;
+  corridorCapMinor: number | null;
+  note?: string;
+}
+
+export interface LoanItem {
+  id: string;
+  lender: string;
+  principalMinor: number;
+  remainingMinor: number;
+  monthlyPaymentMinor: number;
+  interestPct: number;
+  currency: string;
+  dueDay: number;
+}
+
+export interface SalaryOffer {
+  id: string;
+  name: string;
+  countryCode: string;
+  countryName: string;
+  currency: string;
+  monthlyGrossMinor: number;
+  estimatedDeductionsMinor: number;
+  livingCostMinor: number;
+  recruitmentCostMinor: number;
+  lawPackStatus: 'approved' | 'pending_review' | 'unsupported';
+}
+
+export interface VerifiedChannel {
+  id: string;
+  countryCode: string;
+  countryName: string;
+  name: string;
+  type: 'emergency' | 'ngo' | 'union' | 'embassy';
+  languages: string[];
+  phone: string;
+  hours: string;
+  verifiedAt: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  actorId: string;
+  actorRole: UserRole | 'system';
+  action: string;
+  target: string;
+  outcome: 'allowed' | 'denied' | 'recorded';
+  detail: string;
+}
+
+export interface SecurityIncident {
+  id: string;
+  severity: 'high' | 'medium' | 'low';
+  title: string;
+  service: string;
+  status: 'open' | 'investigating' | 'resolved';
+  detectedAt: string;
+  summary: string;
+}
+
+export interface OrgVerificationRequest {
+  id: string;
+  orgName: string;
+  applicantName: string;
+  countryCode: string;
+  roleRequested: 'specialist';
+  submittedAt: string;
+  documentsComplete: boolean;
+  status: 'pending' | 'approved' | 'rejected';
+}
+
+export interface AppNotification {
+  id: string;
+  role: UserRole;
+  title: string;
+  description: string;
+  targetScreen: string;
+  category: 'todo' | 'grant' | 'law' | 'support' | 'security';
+  read: boolean;
+  createdAt: string;
+}
+
+export interface KnowledgeSourceRecord {
+  id: string;
+  countryCode: string;
+  title: string;
+  authority: string;
+  url: string;
+  lastSyncedAt: string;
+  status: 'verified' | 'pending_review';
+  rulesIndexed: number;
+}
+
+export interface AdminSystemSettings {
+  maintenanceMode: boolean;
+  auditRetentionDays: number;
+  strictSodEnabled: boolean;
+  autoCachePurgeOnPublish: boolean;
+  defaultSessionMinutes: number;
+}
+
+export interface TrendPoint {
+  label: string;
+  primary: number;
+  secondary: number;
+}
+
+export interface ServiceHealthRow {
+  id: string;
+  key: 'sync' | 'knowledge' | 'notifications' | 'ai_gateway';
+  ok: boolean;
+  latencyMs: number;
+  latencyLabel: string;
+}
+
+export interface AdminAnalytics {
+  activeUsersCount: number;
+  pendingWorkCount: number;
+  overdueWorkCount: number;
+  openIncidentsCount: number;
+  approvedLawPacksCount: number;
+  latestLawPackVersion: string;
+  sparklines: {
+    activeUsers: number[];
+    pendingWork: number[];
+    secAlerts: number[];
+    lawPacks: number[];
+  };
+  usage14d: TrendPoint[];
+  systemStatus: {
+    uptimePct: number;
+    goodPct: number;
+    watchPct: number;
+    issuePct: number;
+  };
+  serviceHealth: ServiceHealthRow[];
+}
+
+export interface SpecialistAnalytics {
+  activeCasesCount: number;
+  highPriorityCount: number;
+  revokedOrExpiredCount: number;
+  closedCasesCount: number;
+  avgSlaRemainingHours: number;
+  sparklines: {
+    active: number[];
+    revoked: number[];
+    highPriority: number[];
+    sla: number[];
+  };
+  workloadTrend: TrendPoint[];
+}
+
+export interface WorkerWorkspaceState {
+  ownerId: string;
+  contract: ContractRecord | null;
+  workLogs: WorkLogEvent[];
+  payslip: PayslipRecord | null;
+  contexts: EmploymentContext[];
+  evidenceChain: EvidenceItem[];
+  activeTasks: ActiveEvidenceTask[];
+  rcnMilestones: RcnMilestone[];
+  costLedger: CostLedgerItem[];
+  loans: LoanItem[];
+  salaryOffers: SalaryOffer[];
+}
+
