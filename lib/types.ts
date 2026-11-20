@@ -65,3 +65,112 @@ export interface ContractRecord {
   clauses: ContractClause[];
 }
 
+export interface WorkLogCorrection {
+  id: string;
+  createdAt: string;
+  previousMinutes: number;
+  newMinutes: number;
+  reason: string;
+  evidenceId?: string;
+}
+
+export interface WorkLogEvent {
+  id: string;
+  period: string; // YYYY-MM
+  date: string; // YYYY-MM-DD
+  startTime: string; // HH:mm
+  endTime: string; // HH:mm (may be next day if < startTime)
+  breakMinutes: number;
+  shiftType: 'regular' | 'overtime' | 'night' | 'holiday';
+  locked: boolean;
+  note?: string;
+  evidenceId?: string;
+  corrections: WorkLogCorrection[];
+}
+
+export interface PayslipDeduction {
+  id: string;
+  label: string;
+  amountMinor: number | null; // null => insufficient data
+  category: 'tax' | 'insurance' | 'housing' | 'broker' | 'other';
+  lawfulCapMinor?: number | null;
+}
+
+export interface PayslipRecord {
+  id: string;
+  period: string; // YYYY-MM
+  currency: string;
+  statedBaseMinor: number | null;
+  statedOvertimeMinor: number | null;
+  statedAllowanceMinor: number | null;
+  statedGrossMinor: number | null;
+  statedNetMinor: number | null;
+  actualPaidMinor: number | null;
+  deductions: PayslipDeduction[];
+  evidenceId?: string;
+}
+
+export type ThreeValuedStatus = 'match' | 'discrepancy' | 'insufficient_data';
+
+export interface ReconcileLineItem {
+  key: string;
+  label: string;
+  expectedMinor: number | null;
+  payslipMinor: number | null;
+  actualMinor: number | null;
+  deltaMinor: number | null;
+  status: ThreeValuedStatus;
+  explanation: string;
+  ruleCitation?: string;
+}
+
+export interface GuardProofCheck {
+  id: string;
+  name: string;
+  passed: boolean | null; // null = insufficient data
+  detail: string;
+}
+
+export interface GuardProofAssertion {
+  traceHash: string;
+  verifiedAt: string;
+  lawPackVersion: string;
+  lawEffectiveFrom: string;
+  jurisdictionSupported: boolean;
+  overallStatus: ThreeValuedStatus;
+  checks: GuardProofCheck[];
+  summary: string;
+  bilingualDraftVi: string;
+  bilingualDraftTarget: string;
+  targetLangLabel: string;
+}
+
+export interface ReconcileResult {
+  period: string;
+  currency: string;
+  arithmeticValid: boolean | null;
+  expectedTotalMinor: number | null;
+  statedNetMinor: number | null;
+  actualPaidMinor: number | null;
+  shortfallMinor: number | null;
+  status: ThreeValuedStatus;
+  hoursSummary: {
+    regularMinutes: number;
+    overtimeMinutes: number;
+    nightMinutes: number;
+    holidayMinutes: number;
+  };
+  lines: ReconcileLineItem[];
+  guardProof: GuardProofAssertion;
+}
+
+export interface ErrHypothesis {
+  id: string;
+  title: string;
+  minClaimMinor: number | null;
+  maxClaimMinor: number | null;
+  confidence: 'high' | 'medium' | 'needs_evidence';
+  missingEvidence: string;
+  basis: string;
+}
+
