@@ -261,3 +261,183 @@ export const INITIAL_LAW_PACKS: LawPack[] = [
   },
 ];
 
+export const INITIAL_EMPLOYMENT_CONTEXTS: EmploymentContext[] = [
+  {
+    id: 'ctx-1',
+    countryCode: 'TW',
+    countryName: 'Đài Loan',
+    region: 'Đào Viên (Taoyuan)',
+    industry: 'Linh kiện điện tử',
+    residencyStatus: 'Lao động hợp đồng',
+    startDate: '2025-03-01',
+    endDate: null,
+    status: 'active',
+  },
+  {
+    id: 'ctx-2',
+    countryCode: 'VN',
+    countryName: 'Việt Nam',
+    region: 'Bắc Ninh',
+    industry: 'Lắp ráp cơ khí',
+    residencyStatus: 'Trước khi xuất cảnh',
+    startDate: '2024-01-10',
+    endDate: '2025-02-20',
+    status: 'ended',
+  },
+];
+
+export const INITIAL_CONTRACT: ContractRecord = {
+  id: 'con-01',
+  title: 'Hợp đồng lao động nhà máy điện tử · Đào Viên',
+  employerAlias: 'Công ty Linh kiện H.T (Đài Loan)',
+  countryCode: 'TW',
+  currency: 'VND',
+  baseHourlyMinor: 40000, // 40.000 ₫/giờ quy đổi cho bảng minh họa khớp 8.420.000 ₫
+  overtimeMultiplierBps: 15000, // 1.5x
+  nightMultiplierBps: 15000,
+  holidayMultiplierBps: 20000,
+  maxLegalHousingDeductionMinor: 900000,
+  effectiveFrom: '2025-03-01',
+  version: 'Hợp đồng gốc v1.0 (01/03/2025)',
+  clauses: [
+    {
+      id: 'cl-1',
+      category: 'wage',
+      title: 'Lương cơ bản giờ tiêu chuẩn',
+      extractedText: '40.000 ₫/giờ tiêu chuẩn (176 giờ/tháng = 7.040.000 ₫ quy đổi).',
+      sourceRef: 'Trang 1 · Điều 4.1',
+      status: 'verified',
+      addendumText: '40.000 ₫/giờ tiêu chuẩn (không đổi).',
+      changeLabel: 'unchanged',
+    },
+    {
+      id: 'cl-2',
+      category: 'overtime',
+      title: 'Hệ số làm thêm giờ & ca đêm',
+      extractedText: 'Giờ làm thêm tính tối thiểu 1.50× đơn giá giờ cơ bản theo LSA Điều 24.',
+      sourceRef: 'Trang 2 · Điều 5.2',
+      status: 'needs_question',
+      addendumText: 'Phụ lục 1 ghi "tính theo thỏa thuận nội bộ", bỏ ghi rõ hệ số 1.50×.',
+      changeLabel: 'unfavorable',
+      note: 'Nên hỏi lại bằng văn bản trước khi ký phụ lục.',
+    },
+    {
+      id: 'cl-3',
+      category: 'housing',
+      title: 'Khấu trừ ký túc xá & điện nước',
+      extractedText: 'Khấu trừ cố định tối đa 900.000 ₫/tháng cho chỗ ở.',
+      sourceRef: 'Trang 3 · Điều 7.3',
+      status: 'needs_question',
+      addendumText: 'Tăng lên 1.240.000 ₫/tháng chưa kèm bảng kê điện nước.',
+      changeLabel: 'needs_question',
+      note: 'Cần yêu cầu tách rõ mục điện nước thực tế.',
+    },
+    {
+      id: 'cl-4',
+      category: 'leave',
+      title: 'Nghỉ phép năm & ngày lễ',
+      extractedText: '7 ngày phép năm sau 12 tháng làm việc liên tục.',
+      sourceRef: 'Trang 3 · Điều 8.1',
+      status: 'verified',
+      addendumText: '8 ngày phép năm (thêm 1 ngày).',
+      changeLabel: 'favorable',
+    },
+    {
+      id: 'cl-5',
+      category: 'termination',
+      title: 'Thời gian báo trước khi chấm dứt hợp đồng',
+      extractedText: 'Chưa ghi rõ số ngày báo trước cho năm thứ hai trên bản ảnh chụp.',
+      sourceRef: 'Trang 4 · Mục bị mờ',
+      status: 'insufficient_data',
+      addendumText: 'Chưa đủ dữ liệu — cần chụp rõ lại trang 4.',
+      changeLabel: 'needs_question',
+    },
+  ],
+};
+
+// Designed so 176h regular (7,040,000) + 38h OT/night at 1.5x (2,280,000) - 900,000 housing cap = 8,420,000 expected net
+// Actual received = 7,180,000 => shortfall = -1,240,000 VND (exact match to Landing Page hero & bento!)
+export const INITIAL_WORK_LOGS: WorkLogEvent[] = [
+  {
+    id: 'wl-1',
+    period: '2026-11',
+    date: '2026-11-01',
+    startTime: '08:00',
+    endTime: '17:00',
+    breakMinutes: 60,
+    shiftType: 'regular',
+    locked: true,
+    note: 'Tuần 1–4 tiêu chuẩn (tổng hợp 176 giờ trong kỳ)',
+    corrections: [
+      {
+        id: 'wlc-init',
+        createdAt: '2026-11-30T10:00:00Z',
+        previousMinutes: 480,
+        newMinutes: 176 * 60,
+        reason: 'Tổng hợp bảng chấm công đã khóa 22 ngày công tiêu chuẩn tháng 11/2026.',
+      },
+    ],
+  },
+  {
+    id: 'wl-2',
+    period: '2026-11',
+    date: '2026-11-12',
+    startTime: '17:30',
+    endTime: '21:30',
+    breakMinutes: 0,
+    shiftType: 'overtime',
+    locked: true,
+    note: 'Tăng ca dây chuyền A (22 giờ trong kỳ)',
+    corrections: [
+      {
+        id: 'wlc-ot',
+        createdAt: '2026-11-30T10:05:00Z',
+        previousMinutes: 240,
+        newMinutes: 22 * 60,
+        reason: 'Tổng hợp 22 giờ tăng ca ngày thường tháng 11/2026.',
+      },
+    ],
+  },
+  {
+    id: 'wl-3',
+    period: '2026-11',
+    date: '2026-11-18',
+    startTime: '22:00',
+    endTime: '06:00',
+    breakMinutes: 0,
+    shiftType: 'night',
+    locked: false,
+    note: 'Ca đêm xuyên nửa đêm (2 ca = 16 giờ)',
+    corrections: [
+      {
+        id: 'wlc-night',
+        createdAt: '2026-11-25T07:00:00Z',
+        previousMinutes: 480,
+        newMinutes: 16 * 60,
+        reason: 'Gộp 2 ca đêm 18/11 và 24/11 (22:00–06:00).',
+      },
+    ],
+  },
+];
+
+export const INITIAL_PAYSLIP: PayslipRecord = {
+  id: 'ps-2026-11',
+  period: '2026-11',
+  currency: 'VND',
+  statedBaseMinor: 7040000,
+  statedOvertimeMinor: 1380000, // 23h paid instead of 38h => missing 900,000 VND OT
+  statedAllowanceMinor: 0,
+  statedGrossMinor: 8420000,
+  statedNetMinor: 7180000,
+  actualPaidMinor: 7180000,
+  deductions: [
+    {
+      id: 'ded-1',
+      label: 'Khấu trừ chỗ ở ký túc xá',
+      amountMinor: 1240000, // exceeds 900,000 cap by 340,000 VND -> total shortfall 900,000 + 340,000 = 1,240,000 VND!
+      category: 'housing',
+      lawfulCapMinor: 900000,
+    },
+  ],
+};
+
