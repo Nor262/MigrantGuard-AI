@@ -441,3 +441,165 @@ export const INITIAL_PAYSLIP: PayslipRecord = {
   ],
 };
 
+export function createInitialEvidenceChain(): EvidenceItem[] {
+  let chain: EvidenceItem[] = [];
+  chain = appendEvidenceItem(chain, {
+    id: 'ev-01',
+    title: 'Ảnh phiếu lương tháng 11/2026',
+    category: 'payslip',
+    capturedAt: '2026-12-03T09:15:00Z',
+    period: '2026-11',
+    summary: 'Phiếu lương T11 ghi thực nhận 7.180.000 ₫, khấu trừ chỗ ở 1.240.000 ₫.',
+    payload: 'gross=8420000;ot=1380000;housing=1240000;net=7180000',
+  });
+  chain = appendEvidenceItem(chain, {
+    id: 'ev-02',
+    title: 'Tin nhắn tổ trưởng xác nhận lịch tăng ca đêm',
+    category: 'message',
+    capturedAt: '2026-12-05T14:22:00Z',
+    period: '2026-11',
+    summary: 'Ảnh chụp tin nhắn phân ca đêm 18/11 và 24/11 (22:00–06:00).',
+    payload: 'shift_confirm:2026-11-18,2026-11-24;hours=16;sender=LineLeader',
+  });
+  chain = appendEvidenceItem(chain, {
+    id: 'ev-03',
+    title: 'Hợp đồng lao động gốc (Trang 1–3)',
+    category: 'contract',
+    capturedAt: '2026-12-11T08:05:00Z',
+    period: '2026-11',
+    summary: 'Bản chụp điều khoản đơn giá giờ 40.000 ₫, hệ số 1.50× và trần chỗ ở 900.000 ₫.',
+    payload: 'contract_v1;base=40000;ot_mult=1.5;housing_cap=900000',
+  });
+  return chain;
+}
+
+export const INITIAL_ACTIVE_EVIDENCE_TASKS: ActiveEvidenceTask[] = [
+  {
+    id: 'ae-1',
+    title: 'Chụp bảng chấm công có dấu giờ vào/ra tháng 11',
+    reason: 'Xác nhận rõ 15 giờ tăng ca còn tranh chấp để thu hẹp khoảng sai số từ ±35% xuống ±8%.',
+    uncertaintyBeforeMinor: 620000,
+    uncertaintyAfterMinor: 160000,
+    status: 'suggested',
+  },
+  {
+    id: 'ae-2',
+    title: 'Lưu ảnh sao kê chuyển khoản lương ngày 05/12',
+    reason: 'Đối chiếu thực nhận ngân hàng với số thực lĩnh ghi trên phiếu lương.',
+    uncertaintyBeforeMinor: 300000,
+    uncertaintyAfterMinor: 40000,
+    status: 'suggested',
+  },
+];
+
+export const INITIAL_RCN_MILESTONES: RcnMilestone[] = [
+  {
+    id: 'rcn-1',
+    label: 'Gửi thông báo chấm dứt/chuyển chủ bằng văn bản',
+    dayOffset: 10,
+    requiredAfterDay: 14, // intentional conflict to demonstrate counterexample!
+    ruleCitation: 'LSA Đài Loan · Điều 16 (báo trước tối thiểu 14 ngày)',
+  },
+  {
+    id: 'rcn-2',
+    label: 'Nộp hồ sơ đăng ký chuyển chủ tại Trung tâm Việc làm',
+    dayOffset: 45,
+    requiredBeforeDay: 60,
+    ruleCitation: 'Quy định chuyển chủ lao động · Hạn 60 ngày',
+  },
+  {
+    id: 'rcn-3',
+    label: 'Chốt bảng công & đối chiếu quyết toán lương cuối cùng',
+    dayOffset: 52,
+    requiredBeforeDay: 55,
+    ruleCitation: 'LSA Điều 27 · Quyết toán lương kỳ cuối',
+  },
+];
+
+export const INITIAL_SALARY_OFFERS: SalaryOffer[] = [
+  {
+    id: 'off-a',
+    name: 'Đề nghị A · Đài Loan (Điện tử)',
+    countryCode: 'TW',
+    countryName: 'Đài Loan',
+    currency: 'VND',
+    monthlyGrossMinor: 24500000,
+    estimatedDeductionsMinor: 3800000,
+    livingCostMinor: 6200000,
+    recruitmentCostMinor: 48000000,
+    lawPackStatus: 'approved',
+  },
+  {
+    id: 'off-b',
+    name: 'Đề nghị B · Hàn Quốc (Cơ khí EPS)',
+    countryCode: 'KR',
+    countryName: 'Hàn Quốc',
+    currency: 'VND',
+    monthlyGrossMinor: 36000000,
+    estimatedDeductionsMinor: 5400000,
+    livingCostMinor: 9500000,
+    recruitmentCostMinor: 26000000,
+    lawPackStatus: 'approved',
+  },
+  {
+    id: 'off-c',
+    name: 'Đề nghị C · Nhật Bản (Thực phẩm)',
+    countryCode: 'JP',
+    countryName: 'Nhật Bản',
+    currency: 'VND',
+    monthlyGrossMinor: 28000000,
+    estimatedDeductionsMinor: 5100000,
+    livingCostMinor: 8800000,
+    recruitmentCostMinor: 82000000,
+    lawPackStatus: 'pending_review',
+  },
+];
+
+export const INITIAL_COST_LEDGER: CostLedgerItem[] = [
+  {
+    id: 'cost-1',
+    category: 'broker_fee',
+    label: 'Phí dịch vụ xuất cảnh (công ty môi giới)',
+    amountMinor: 38000000,
+    currency: 'VND',
+    date: '2025-02-02',
+    hasReceipt: true,
+    corridorCapMinor: 30000000,
+    note: 'Vượt ngưỡng tham chiếu hành lang VN→TW (không phải kết luận pháp lý).',
+  },
+  {
+    id: 'cost-2',
+    category: 'training',
+    label: 'Học tiếng & định hướng trước khi đi',
+    amountMinor: 6500000,
+    currency: 'VND',
+    date: '2025-01-15',
+    hasReceipt: true,
+    corridorCapMinor: 8000000,
+  },
+  {
+    id: 'cost-3',
+    category: 'deposit',
+    label: 'Tiền đặt cọc chống trốn (chưa có biên lai chính thức)',
+    amountMinor: 12000000,
+    currency: 'VND',
+    date: '2025-02-10',
+    hasReceipt: false,
+    corridorCapMinor: 0,
+    note: 'Cần giữ bằng chứng chuyển khoản và hỏi chuyên viên hỗ trợ.',
+  },
+];
+
+export const INITIAL_LOANS: LoanItem[] = [
+  {
+    id: 'loan-1',
+    lender: 'Ngân hàng Chính sách xã hội (Hộ gia đình)',
+    principalMinor: 50000000,
+    remainingMinor: 28000000,
+    monthlyPaymentMinor: 2800000,
+    interestPct: 6.6,
+    currency: 'VND',
+    dueDay: 15,
+  },
+];
+
