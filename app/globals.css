@@ -196,3 +196,166 @@
   pointer-events: none;
   background-image: url("/mg-wave-canvas.svg");
   background-size: 640px 220px;
+  background-repeat: repeat-x;
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
+  opacity: 0.9;
+  z-index: 0;
+}
+
+.mg-wave-canvas > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Design-reference Hero KPI Card (.kp0) */
+.mg-kpi-hero {
+  background: linear-gradient(140deg, #2B3656 0%, #46598C 68%, #8FB4DF 135%);
+  box-shadow: 0 24px 50px -24px rgba(27, 42, 140, 0.7);
+}
+
+/* Design-reference Sidebar with bottom-right warm rose glow (.side) */
+.mg-sidebar-surface {
+  background: linear-gradient(185deg, #2B3656 0%, #343F5C 62%, #46567F 100%);
+  position: relative;
+}
+
+.mg-sidebar-surface::after {
+  content: "";
+  position: absolute;
+  bottom: -80px;
+  right: -60px;
+  width: 240px;
+  height: 240px;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgba(232, 188, 200, 0.30), transparent);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mg-sidebar-surface > * {
+  position: relative;
+  z-index: 1;
+}
+
+.mg-card-shadow {
+  box-shadow: 0 1px 2px rgba(15, 26, 51, 0.04), 0 18px 40px -22px rgba(15, 26, 51, 0.18);
+}
+
+.mg-btn-shadow {
+  box-shadow: 0 10px 24px -10px rgba(43, 54, 86, 0.58);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Improve line-height slightly for tall Indic/Southeast Asian scripts */
+html[lang="th"] body,
+html[lang="my"] body,
+html[lang="km"] body,
+html[lang="ne"] body {
+  line-height: 1.68;
+}
+
+/* Modern Web Guidance: native form accenting, stable scrollbars, and clear focus rings */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: #2B3656;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #5B84BF;
+  outline-offset: 2px;
+}
+
+.mg-scroll-region {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.mg-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.mg-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Modern Web Guidance: Top-layer <dialog> Navigation Drawer with @starting-style */
+.mg-drawer-dialog {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  inline-size: min(296px, 84dvw);
+  block-size: 100dvb;
+  max-inline-size: none;
+  max-block-size: none;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  overflow: visible;
+  transform: translateX(-100%);
+  opacity: 0;
+  transition:
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s ease,
+    overlay 0.24s allow-discrete,
+    display 0.24s allow-discrete;
+}
+
+.mg-drawer-dialog[open] {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+@starting-style {
+  .mg-drawer-dialog[open] {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+.mg-drawer-dialog::backdrop {
+  background: rgba(25, 34, 58, 0.56);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    overlay 0.24s allow-discrete,
+    display 0.24s allow-discrete;
+}
+
+.mg-drawer-dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .mg-drawer-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-animate-float,
+  .mg-animate-float-card,
+  .mg-animate-float-delayed,
+  .mg-animate-float-delayed-2,
+  .mg-animate-drift,
+  .mg-animate-drift-2,
+  .mg-animate-drift-3,
+  .mg-animate-marquee,
+  .mg-btn-primary::after {
+    animation: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
