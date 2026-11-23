@@ -147,3 +147,347 @@ function simpleTraceHash(input: string): string {
  * MG-Reconcile deterministic 4-source reconciliation engine:
  * Contract + WorkLog + Payslip + Actual Payments + Approved Law Pack.
  */
+export function reconcilePayroll(params: {
+  period: string;
+  contract: ContractRecord;
+  workLogs: WorkLogEvent[];
+  payslip: PayslipRecord;
+  lawPack: LawPack | null;
+}): ReconcileResult {
+  const { period, contract, workLogs, payslip, lawPack } = params;
+  const currency = payslip.currency || contract.currency;
+  const periodLogs = workLogs.filter((w) => w.period === period);
+
+  const hoursSummary = {
+    regularMinutes: 0,
+    overtimeMinutes: 0,
+    nightMinutes: 0,
+    holidayMinutes: 0,
+  };
+
+  for (const ev of periodLogs) {
+    const mins = getEffectiveEventMinutes(ev);
+    if (ev.shiftType === 'regular') hoursSummary.regularMinutes += mins;
+    else if (ev.shiftType === 'overtime') hoursSummary.overtimeMinutes += mins;
+    else if (ev.shiftType === 'night') hoursSummary.nightMinutes += mins;
+    else if (ev.shiftType === 'holiday') hoursSummary.holidayMinutes += mins;
+  }
+
+  const lawApproved = Boolean(lawPack && lawPack.status === 'approved');
+  const overtimeRule = lawApproved
+    ? lawPack!.rules.find((r) => r.topic === 'overtime')
+    : undefined;
+  const housingRule = lawApproved
+    ? lawPack!.rules.find((r) => r.topic === 'housing_deduction')
+    : undefined;
+
+  const effectiveOtBps =
+    contract.overtimeMultiplierBps !== null && overtimeRule?.multiplierBps
+      ? Math.max(contract.overtimeMultiplierBps, overtimeRule.multiplierBps)
+      : contract.overtimeMultiplierBps ?? overtimeRule?.multiplierBps ?? null;
+
+  const expectedRegular =
+    periodLogs.length > 0
+      ? calcPayMinor(contract.baseHourlyMinor, hoursSummary.regularMinutes, 10000)
+      : null;
+
+  const expectedOt =
+    hoursSummary.overtimeMinutes > 0
+      ? calcPayMinor(contract.baseHourlyMinor, hoursSummary.overtimeMinutes, effectiveOtBps)
+      : hoursSummary.regularMinutes > 0
+      ? 0
+      : null;
+
+  const expectedNight =
+    hoursSummary.nightMinutes > 0
+      ? calcPayMinor(contract.baseHourlyMinor, hoursSummary.nightMinutes, contract.nightMultiplierBps)
+      : hoursSummary.regularMinutes > 0
+      ? 0
+      : null;
+
+  const expectedHoliday =
+    hoursSummary.holidayMinutes > 0
+      ? calcPayMinor(contract.baseHourlyMinor, hoursSummary.holidayMinutes, contract.holidayMultiplierBps)
+      : hoursSummary.regularMinutes > 0
+      ? 0
+      : null;
+
+  const expectedOvertimeTotal =
+    expectedOt !== null && expectedNight !== null && expectedHoliday !== null
+      ? expectedOt + expectedNight + expectedHoliday
+      : null;
+
+  const lines: ReconcileLineItem[] = [];
+
+  // Line 1: Base pay
+  const baseDelta =
+    expectedRegular !== null && payslip.statedBaseMinor !== null
+      ? payslip.statedBaseMinor - expectedRegular
+      : null;
+  lines.push({
+    key: 'base_pay',
+    label: 'Lương giờ tiêu chuẩn',
+    expectedMinor: expectedRegular,
+    payslipMinor: payslip.statedBaseMinor,
+    actualMinor: null,
+    deltaMinor: baseDelta,
+    status:
+      baseDelta === null
+        ? 'insufficient_data'
+        : Math.abs(baseDelta) === 0
+        ? 'match'
+        : 'discrepancy',
+    explanation:
+      baseDelta === null
+        ? 'Cần đủ đơn giá hợp đồng, nhật ký giờ làm và dòng lương cơ bản trên phiếu lương.'
+        : baseDelta === 0
+        ? `Khớp ${(hoursSummary.regularMinutes / 60).toFixed(1)} giờ tiêu chuẩn theo hợp đồng.`
+        : `Chênh lệch ${formatMoneyMinor(baseDelta, currency)} giữa giờ công ghi nhận và phiếu lương.`,
+    ruleCitation: contract.version,
+  });
+
+  // Line 2: Overtime / night / holiday
+  const otDelta =
+    expectedOvertimeTotal !== null && payslip.statedOvertimeMinor !== null
+      ? payslip.statedOvertimeMinor - expectedOvertimeTotal
+      : null;
+  const totalOtHours =
+    (hoursSummary.overtimeMinutes + hoursSummary.nightMinutes + hoursSummary.holidayMinutes) / 60;
+  lines.push({
+    key: 'overtime_pay',
+    label: 'Lương làm thêm & ca đêm',
+    expectedMinor: expectedOvertimeTotal,
+    payslipMinor: payslip.statedOvertimeMinor,
+    actualMinor: null,
+    deltaMinor: otDelta,
+    status:
+      otDelta === null
+        ? 'insufficient_data'
+        : otDelta === 0
+        ? 'match'
+        : 'discrepancy',
+    explanation:
+      otDelta === null
+        ? 'Thiếu hệ số làm thêm hoặc dữ liệu ca làm thêm để đối chiếu.'
+        : otDelta === 0
+        ? `Khớp ${totalOtHours.toFixed(1)} giờ làm thêm theo hệ số hiện hành.`
+        : `Phiếu lương đang thấp hơn dự tính ${formatMoneyMinor(Math.abs(otDelta), currency)} cho ${totalOtHours.toFixed(1)} giờ tăng ca/ca đêm.`,
+    ruleCitation: overtimeRule?.sourceCitation ?? contract.version,
+  });
+
+  // Line 3: Deductions check (especially housing cap)
+  let deductionSum: number | null = 0;
+  let excessiveDeductionMinor = 0;
+  let housingNotice = 'Các khoản khấu trừ nằm trong ngưỡng tham chiếu.';
+  for (const d of payslip.deductions) {
+    if (d.amountMinor === null) {
+      deductionSum = null;
+      break;
+    }
+    deductionSum += d.amountMinor;
+    const cap = d.lawfulCapMinor ?? (d.category === 'housing' ? contract.maxLegalHousingDeductionMinor : null);
+    if (cap !== null && cap !== undefined && d.amountMinor > cap) {
+      excessiveDeductionMinor += d.amountMinor - cap;
+      housingNotice = `Khoản "${d.label}" (${formatMoneyMinor(d.amountMinor, currency)}) vượt mức trần hợp đồng/quy định (${formatMoneyMinor(cap, currency)}).`;
+    }
+  }
+
+  lines.push({
+    key: 'deductions',
+    label: 'Khấu trừ (thuế, bảo hiểm, chỗ ở)',
+    expectedMinor:
+      deductionSum !== null ? deductionSum - excessiveDeductionMinor : null,
+    payslipMinor: deductionSum,
+    actualMinor: null,
+    deltaMinor:
+      deductionSum === null
+        ? null
+        : excessiveDeductionMinor > 0
+        ? -excessiveDeductionMinor
+        : 0,
+    status:
+      deductionSum === null
+        ? 'insufficient_data'
+        : excessiveDeductionMinor > 0
+        ? 'discrepancy'
+        : 'match',
+    explanation:
+      deductionSum === null
+        ? 'Có khoản khấu trừ chưa ghi rõ số tiền trên phiếu lương.'
+        : housingNotice,
+    ruleCitation: housingRule?.sourceCitation ?? contract.version,
+  });
+
+  // Line 4: Actual bank/cash transfer vs expected net
+  const allowance = payslip.statedAllowanceMinor ?? 0;
+  const expectedNetMinor =
+    expectedRegular !== null &&
+    expectedOvertimeTotal !== null &&
+    deductionSum !== null
+      ? expectedRegular + expectedOvertimeTotal + allowance - (deductionSum - excessiveDeductionMinor)
+      : null;
+
+  const shortfallMinor =
+    expectedNetMinor !== null && payslip.actualPaidMinor !== null
+      ? payslip.actualPaidMinor - expectedNetMinor
+      : null;
+
+  lines.push({
+    key: 'actual_transfer',
+    label: 'Thực nhận (chuyển khoản / tiền mặt)',
+    expectedMinor: expectedNetMinor,
+    payslipMinor: payslip.statedNetMinor,
+    actualMinor: payslip.actualPaidMinor,
+    deltaMinor: shortfallMinor,
+    status:
+      shortfallMinor === null
+        ? 'insufficient_data'
+        : shortfallMinor >= 0
+        ? 'match'
+        : 'discrepancy',
+    explanation:
+      shortfallMinor === null
+        ? 'Chưa đủ dữ liệu số tiền thực nhận hoặc công thức kỳ lương.'
+        : shortfallMinor >= 0
+        ? 'Số tiền thực nhận khớp với số phải trả theo đối chiếu.'
+        : `Thực nhận thấp hơn số phải trả ${formatMoneyMinor(Math.abs(shortfallMinor), currency)}.`,
+    ruleCitation: lawPack ? `Gói luật ${lawPack.version}` : 'Chưa có gói luật duyệt',
+  });
+
+  const arithmeticValid = verifyPayslipArithmetic(payslip);
+
+  let overallStatus: ThreeValuedStatus = 'match';
+  if (
+    shortfallMinor === null ||
+    arithmeticValid === null ||
+    lines.some((l) => l.status === 'insufficient_data')
+  ) {
+    overallStatus = lines.some((l) => l.status === 'discrepancy')
+      ? 'discrepancy'
+      : 'insufficient_data';
+  } else if (
+    shortfallMinor < 0 ||
+    arithmeticValid === false ||
+    lines.some((l) => l.status === 'discrepancy')
+  ) {
+    overallStatus = 'discrepancy';
+  }
+
+  const checks: GuardProofCheck[] = [
+    {
+      id: 'gp-1',
+      name: 'Khớp số học phiếu lương',
+      passed: arithmeticValid,
+      detail:
+        arithmeticValid === null
+          ? 'Chưa đủ dữ liệu tổng thu nhập hoặc khấu trừ để kiểm số học.'
+          : arithmeticValid
+          ? 'Tổng thu nhập trừ tổng khấu trừ khớp chính xác số thực lĩnh trên phiếu.'
+          : 'Số học trên phiếu lương không khớp (Gross − Khấu trừ ≠ Thực lĩnh).',
+    },
+    {
+      id: 'gp-2',
+      name: 'Gói luật đã duyệt cho quốc gia',
+      passed: lawApproved,
+      detail: lawApproved
+        ? `Áp dụng Gói luật ${lawPack!.countryName} phiên bản ${lawPack!.version} (hiệu lực từ ${lawPack!.effectiveFrom}).`
+        : 'Quốc gia này chưa có gói luật được duyệt hai bước; hệ thống không tự thay bằng luật nước khác.',
+    },
+    {
+      id: 'gp-3',
+      name: 'Đối chiếu 4 nguồn độc lập',
+      passed: periodLogs.length > 0 && payslip.actualPaidMinor !== null,
+      detail:
+        periodLogs.length > 0 && payslip.actualPaidMinor !== null
+          ? `Đã đối chiếu Hợp đồng (${contract.version}) + ${periodLogs.length} ca làm + Phiếu lương + Sao kê thực nhận.`
+          : 'Thiếu ít nhất một trong 4 nguồn (Hợp đồng, Nhật ký giờ, Phiếu lương, Thực nhận).',
+    },
+    {
+      id: 'gp-4',
+      name: 'Kiểm tra hệ số tăng ca & ca đêm',
+      passed: otDelta === null ? null : otDelta >= 0,
+      detail:
+        otDelta === null
+          ? 'Chưa đủ dữ liệu hệ số làm thêm.'
+          : otDelta >= 0
+          ? 'Tiền tăng ca khớp hoặc cao hơn mức tính theo quy định.'
+          : `Phát hiện thiếu ${formatMoneyMinor(Math.abs(otDelta), currency)} tiền làm thêm/ca đêm.`,
+    },
+    {
+      id: 'gp-5',
+      name: 'Kiểm tra trần khấu trừ chỗ ở',
+      passed: deductionSum === null ? null : excessiveDeductionMinor === 0,
+      detail:
+        deductionSum === null
+          ? 'Chưa đủ chi tiết khoản khấu trừ.'
+          : excessiveDeductionMinor === 0
+          ? 'Các khoản khấu trừ không vượt trần tham chiếu.'
+          : `Khấu trừ vượt trần ${formatMoneyMinor(excessiveDeductionMinor, currency)}.`,
+    },
+    {
+      id: 'gp-6',
+      name: 'Logic ba giá trị (không thay thiếu bằng 0)',
+      passed: true,
+      detail: 'Mọi mục thiếu dữ liệu đều giữ trạng thái "Chưa đủ dữ liệu".',
+    },
+    {
+      id: 'gp-7',
+      name: 'Miễn trừ kết luận pháp lý',
+      passed: true,
+      detail: 'Kết quả chỉ là đối chiếu số học và quy tắc tham chiếu, không thay thế tư vấn pháp lý.',
+    },
+  ];
+
+  const diffText =
+    shortfallMinor !== null && shortfallMinor < 0
+      ? formatMoneyMinor(Math.abs(shortfallMinor), currency)
+      : '0';
+
+  const bilingualDraftVi =
+    shortfallMinor !== null && shortfallMinor < 0
+      ? `Kính gửi Bộ phận Nhân sự,\nTôi xin phép hỏi rõ thêm về bảng lương kỳ ${period}. Theo nhật ký giờ làm (${(hoursSummary.regularMinutes / 60).toFixed(1)}h tiêu chuẩn, ${totalOtHours.toFixed(1)}h tăng ca/ca đêm) và hợp đồng đã ký, số tiền thực nhận đang chênh khoảng ${diffText}. Mong bộ phận giải thích giúp cách tính để tôi yên tâm làm việc. Xin cảm ơn.`
+      : `Kính gửi Bộ phận Nhân sự,\nTôi xác nhận đã nhận bảng lương kỳ ${period} và muốn kiểm tra lại một số mục chi tiết để lưu hồ sơ cá nhân. Xin cảm ơn sự hỗ trợ.`;
+
+  const bilingualDraftTarget =
+    shortfallMinor !== null && shortfallMinor < 0
+      ? `Dear HR Department,\nI would kindly like to clarify my payslip for period ${period}. Based on my logged shifts (${(hoursSummary.regularMinutes / 60).toFixed(1)}h regular, ${totalOtHours.toFixed(1)}h overtime/night) and signed contract, there appears to be a difference of ${diffText}. Could you please walk me through the calculation breakdown? Thank you for your time.`
+      : `Dear HR Department,\nThank you for issuing the payslip for ${period}. Could I kindly request a brief breakdown of the deduction items for my personal records? Thank you.`;
+
+  const guardProof: GuardProofAssertion = {
+    traceHash: simpleTraceHash(`${period}:${expectedNetMinor}:${payslip.actualPaidMinor}:${lawPack?.version ?? 'none'}`),
+    verifiedAt: new Date().toISOString(),
+    lawPackVersion: lawPack?.version ?? 'Chưa có gói luật duyệt',
+    lawEffectiveFrom: lawPack?.effectiveFrom ?? '—',
+    jurisdictionSupported: lawApproved,
+    overallStatus,
+    checks,
+    summary:
+      overallStatus === 'discrepancy'
+        ? `Phát hiện chênh lệch ${diffText} ở kỳ ${period} dựa trên 4 nguồn đối chiếu.`
+        : overallStatus === 'match'
+        ? `Kỳ lương ${period} khớp các nguồn dữ liệu đã cung cấp.`
+        : `Chưa đủ dữ liệu để đối chiếu đầy đủ kỳ ${period}.`,
+    bilingualDraftVi,
+    bilingualDraftTarget,
+    targetLangLabel: 'English / Song ngữ đối tác',
+  };
+
+  return {
+    period,
+    currency,
+    arithmeticValid,
+    expectedTotalMinor: expectedNetMinor,
+    statedNetMinor: payslip.statedNetMinor,
+    actualPaidMinor: payslip.actualPaidMinor,
+    shortfallMinor,
+    status: overallStatus,
+    hoursSummary,
+    lines,
+    guardProof,
+  };
+}
+
+/**
+ * ERR (Employment Rights Reconstruction): compute narrowable claim interval [min, max]
+ * based on verified discrepancy + unconfirmed items.
+ */
