@@ -491,3 +491,43 @@ export function reconcilePayroll(params: {
  * ERR (Employment Rights Reconstruction): compute narrowable claim interval [min, max]
  * based on verified discrepancy + unconfirmed items.
  */
+export function buildErrHypotheses(
+  reconcile: ReconcileResult,
+  completedEvidenceIds: string[]
+): ErrHypothesis[] {
+  const baseShortfall =
+    reconcile.shortfallMinor !== null && reconcile.shortfallMinor < 0
+      ? Math.abs(reconcile.shortfallMinor)
+      : null;
+
+  const hasClockPhoto = completedEvidenceIds.includes('ae-1');
+  const hasBankSlip = completedEvidenceIds.includes('ae-2');
+
+  const otMin = baseShortfall !== null ? Math.round(baseShortfall * (hasClockPhoto ? 0.92 : 0.65)) : null;
+  const otMax = baseShortfall !== null ? Math.round(baseShortfall * (hasClockPhoto ? 1.05 : 1.25)) : null;
+
+  return [
+    {
+      id: 'hyp-ot',
+      title: 'Chênh lệch lương làm thêm & phụ cấp ca đêm',
+      minClaimMinor: otMin,
+      maxClaimMinor: otMax,
+      confidence: hasClockPhoto ? 'high' : 'needs_evidence',
+      missingEvidence: hasClockPhoto
+        ? 'Đã bổ sung ảnh bảng chấm công'
+        : 'Cần ảnh bảng chấm công có dấu giờ vào/ra',
+      basis: reconcile.guardProof.lawPackVersion,
+    },
+    {
+      id: 'hyp-housing',
+      title: 'Khấu trừ chỗ ở vượt mức thỏa thuận hợp đồng',
+      minClaimMinor: hasBankSlip ? 300000 : 180000,
+      maxClaimMinor: hasBankSlip ? 340000 : 480000,
+      confidence: hasBankSlip ? 'high' : 'medium',
+      missingEvidence: hasBankSlip
+        ? 'Đã đối chiếu sao kê ngân hàng'
+        : 'Bổ sung biên lai hoặc phụ lục ký túc xá',
+      basis: 'Điều khoản khấu trừ chỗ ở · Hợp đồng gốc',
+    },
+  ];
+}
