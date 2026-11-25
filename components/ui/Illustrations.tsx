@@ -174,3 +174,148 @@ export function PrivacyLockIllustration({ className = 'w-full h-auto' }: Illustr
 export function MobileAppIllustration({ className = 'w-full h-auto' }: IllustrationProps) {
   return (
     <svg
+      width={240}
+      height={200}
+      viewBox="0 0 240 200"
+      preserveAspectRatio="xMidYMid meet"
+      className={`${SVG_BASE} ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <path d="M40 110C32 62 82 22 132 30C186 38 218 78 206 126C194 172 138 190 92 178C62 170 46 146 40 110Z" fill="#DBD4E6" />
+      <rect x="78" y="22" width="86" height="164" rx="18" fill="#2B3656" />
+      <rect x="85" y="34" width="72" height="140" rx="11" fill="#FFFFFF" />
+      <rect x="95" y="46" width="30" height="6" rx="3" fill="#DBD4E6" />
+      <rect x="95" y="60" width="52" height="36" rx="8" fill="#D9EBFB" />
+      <rect x="101" y="78" width="7" height="12" rx="2" fill="#5B84BF" />
+      <rect x="113" y="70" width="7" height="20" rx="2" fill="#D98BA6" />
+      <rect x="125" y="74" width="7" height="16" rx="2" fill="#5B84BF" />
+      <rect x="95" y="106" width="52" height="8" rx="4" fill="#D9EBFB" />
+      <rect x="95" y="120" width="40" height="8" rx="4" fill="#D9EBFB" />
+      <rect x="95" y="140" width="52" height="22" rx="11" fill="#5B84BF" />
+      <g>
+        <rect x="24" y="62" width="62" height="38" rx="12" fill="#FFFFFF" />
+        <circle cx="42" cy="81" r="8" fill="#5DBB9C" />
+        <path d="M38 81L41 84L46 77" stroke="#FFFFFF" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+        <rect x="54" y="76" width="26" height="5" rx="2.5" fill="#DBD4E6" />
+        <rect x="54" y="86" width="18" height="5" rx="2.5" fill="#D9EBFB" />
+      </g>
+      <g>
+        <rect x="156" y="112" width="64" height="38" rx="12" fill="#FFFFFF" />
+        <circle cx="174" cy="131" r="8" fill="#E8BCC8" />
+        <rect x="188" y="125" width="24" height="5" rx="2.5" fill="#DBD4E6" />
+        <rect x="188" y="135" width="16" height="5" rx="2.5" fill="#D9EBFB" />
+      </g>
+      <path d="M200 32L202.24 37.76L208 40L202.24 42.24L200 48L197.76 42.24L192 40L197.76 37.76Z" fill="#5B84BF" />
+      <path d="M36 143L37.96 148.04L43 150L37.96 151.96L36 157L34.04 151.96L29 150L34.04 148.04Z" fill="#D98BA6" />
+    </svg>
+  );
+}
+
+/** #6 — Globe with Country Pins & Corridor Arc */
+export function CorridorGlobeIllustration({ className = 'w-full h-auto' }: IllustrationProps) {
+  return (
+    <svg
+      width={240}
+      height={200}
+      viewBox="0 0 240 200"
+      preserveAspectRatio="xMidYMid meet"
+      className={`${SVG_BASE} ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <path d="M40 110C32 62 82 22 132 30C186 38 218 78 206 126C194 172 138 190 92 178C62 170 46 146 40 110Z" fill="#D9EBFB" />
+      <circle cx="120" cy="104" r="64" fill="#99BEE0" />
+      <ellipse cx="120" cy="104" rx="28" ry="64" fill="none" stroke="#FFFFFF" strokeWidth="3" />
+      <ellipse cx="120" cy="104" rx="64" ry="22" fill="none" stroke="#FFFFFF" strokeWidth="3" />
+      <path d="M120 40V168" stroke="#FFFFFF" strokeWidth="3" />
+      <path d="M84 84C96 70 108 78 112 90C104 98 92 98 84 84Z" fill="#5B84BF" />
+      <path d="M130 112C146 104 158 116 150 130C140 134 128 126 130 112Z" fill="#5B84BF" />
+      <path d="M58 60C94 18 176 26 198 76" fill="none" stroke="#2B3656" strokeWidth="3" strokeDasharray="2 8" strokeLinecap="round" />
+      <g transform="translate(150 54)">
+        <circle r="13" fill="#D98BA6" />
+        <circle r="5" fill="#FFFFFF" />
+      </g>
+      <g transform="translate(78 128)">
+        <circle r="11" fill="#2B3656" />
+        <circle r="4" fill="#FFFFFF" />
+      </g>
+      <g transform="translate(196 124)">
+        <circle r="10" fill="#F2D4A0" />
+        <circle r="4" fill="#FFFFFF" />
+      </g>
+      <path d="M40 31L42.52 37.48L49 40L42.52 42.52L40 49L37.48 42.52L31 40L37.48 37.48Z" fill="#5B84BF" />
+      <path d="M204 169L205.96 174.04L211 176L205.96 177.96L204 183L202.04 177.96L197 176L202.04 174.04Z" fill="#D98BA6" />
+    </svg>
+  );
+}
+
+/** #7 — Account Verification Key & Profile Circle */
+export function AccountVerifyIllustration({ className = 'w-full h-auto' }: IllustrationProps) {
+  return (
+    <svg
+      width={240}
+      height={200}
+      viewBox="0 0 240 200"
+      preserveAspectRatio="xMidYMid meet"
+      className={`${SVG_BASE} ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <path d="M40 110C32 62 82 22 132 30C186 38 218 78 206 126C194 172 138 190 92 178C62 170 46 146 40 110Z" fill="#E8BCC8" />
+      <circle cx="98" cy="96" r="38" fill="#FFFFFF" />
+      <circle cx="98" cy="96" r="26" fill="#D9EBFB" />
+      <circle cx="98" cy="84" r="10" fill="#5B84BF" />
+      <path d="M80 112C84 100 112 100 116 112" fill="#5B84BF" />
+      <path d="M134 96H208" stroke="#2B3656" strokeWidth="12" strokeLinecap="round" />
+      <path d="M184 96V116M200 96V112" stroke="#2B3656" strokeWidth="10" strokeLinecap="round" />
+      <path d="M40 160L42.24 165.76L48 168L42.24 170.24L40 176L37.76 170.24L32 168L37.76 165.76Z" fill="#5B84BF" />
+      <path d="M206 36L208.24 41.76L214 44L208.24 46.24L206 52L203.76 46.24L198 44L203.76 41.76Z" fill="#D98BA6" />
+      <path d="M150 154L151.68 158.32L156 160L151.68 161.68L150 166L148.32 161.68L144 160L148.32 158.32Z" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+/** #8 — Green Checkmark Celebration (Account Ready) */
+export function AccountReadyIllustration({ className = 'w-full h-auto' }: IllustrationProps) {
+  return (
+    <svg
+      width={240}
+      height={200}
+      viewBox="0 0 240 200"
+      preserveAspectRatio="xMidYMid meet"
+      className={`${SVG_BASE} ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <path d="M40 110C32 62 82 22 132 30C186 38 218 78 206 126C194 172 138 190 92 178C62 170 46 146 40 110Z" fill="#D9EBFB" />
+      <circle cx="120" cy="104" r="54" fill="#5DBB9C" />
+      <path d="M94 106L113 125L148 84" stroke="#FFFFFF" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d="M52 46L54.8 53.2L62 56L54.8 58.8L52 66L49.2 58.8L42 56L49.2 53.2Z" fill="#D98BA6" />
+      <path d="M194 42L196.24 47.76L202 50L196.24 52.24L194 58L191.76 52.24L186 50L191.76 47.76Z" fill="#5B84BF" />
+      <path d="M204 151L206.52 157.48L213 160L206.52 162.52L204 169L201.48 162.52L195 160L201.48 157.48Z" fill="#F2D4A0" />
+      <path d="M48 154L49.68 158.32L54 160L49.68 161.68L48 166L46.32 161.68L42 160L46.32 158.32Z" fill="#E8BCC8" />
+    </svg>
+  );
+}
+
+/** #9 — Watermarked Hero KPI Shield Seal (.kp0 .seal) */
+export function HeroSealWatermark({ className = 'w-[132px] h-[132px]' }: IllustrationProps) {
+  return (
+    <svg
+      width={132}
+      height={132}
+      viewBox="0 0 132 132"
+      preserveAspectRatio="xMidYMid meet"
+      className={`block shrink-0 aspect-square ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <circle cx="66" cy="66" r="60" fill="none" stroke="currentColor" strokeWidth="2.5" />
+      <circle cx="66" cy="66" r="50" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2 4" />
+      <path d="M66 30l24 9v19c0 14-10 24-24 28-14-4-24-14-24-28V39z" fill="none" stroke="currentColor" strokeWidth="3" />
+      <path d="M55 58l8 8 15-16" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
