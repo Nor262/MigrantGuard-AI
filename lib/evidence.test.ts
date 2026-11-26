@@ -38,3 +38,36 @@ test('DEC-26 tombstone erasure wipes payload without breaking chain integrity', 
 
   const extended = appendEvidenceItem(tombstoned, {
     id: 'ev-04',
+    title: 'Đính chính bổ sung',
+    category: 'correction',
+    capturedAt: '2026-12-12T10:00:00Z',
+    summary: 'Bổ sung ảnh chấm công',
+    payload: 'timesheet-ok',
+    correctionOf: 'ev-01',
+  });
+  assert.equal(verifyEvidenceChain(extended).valid, true);
+});
+
+test('selective disclosure builds deterministic commitments', () => {
+  const pack = buildSelectiveDisclosurePack([
+    {
+      key: 'name',
+      label: 'Họ tên',
+      value: 'Nguyễn Thị Lan',
+      redactedValue: '[Đã che]',
+      included: true,
+      redacted: true,
+    },
+    {
+      key: 'shortfall',
+      label: 'Chênh lệch',
+      value: '-1240000',
+      redactedValue: '[Đã che]',
+      included: true,
+      redacted: false,
+    },
+  ]);
+  assert.equal(pack.fields.length, 2);
+  assert.equal(pack.fields[0].commitmentHash.length, 16);
+  assert.equal(pack.casePackHash.length, 24);
+});
