@@ -260,3 +260,27 @@ export function verifyEvidenceChain(chain: EvidenceItem[]): EvidenceChainCheck {
  * Selective Disclosure Case Pack builder: creates per-field SHA-256 commitments
  * and an aggregate Case Pack hash so Specialists can verify integrity without seeing redacted values.
  */
+export function buildSelectiveDisclosurePack(
+  rawFields: {
+    key: string;
+    label: string;
+    value: string;
+    redactedValue: string;
+    included: boolean;
+    redacted: boolean;
+  }[]
+): { fields: CasePackField[]; casePackHash: string } {
+  const fields: CasePackField[] = rawFields.map((f) => {
+    const salt = `mg-commit:${f.key}`;
+    const commitmentHash = sha256Hex(`${salt}|${f.value}`).slice(0, 16);
+    return { ...f, commitmentHash };
+  });
+
+  const includedCommitments = fields
+    .filter((f) => f.included)
+    .map((f) => `${f.key}:${f.redacted ? 'R' : 'V'}:${f.commitmentHash}`)
+    .join('|');
+
+  const casePackHash = sha256Hex(includedCommitments || 'empty').slice(0, 24);
+  return { fields, casePackHash };
+}
