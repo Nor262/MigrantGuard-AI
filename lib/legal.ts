@@ -79,3 +79,78 @@ export function evaluateRcnTimeline(milestones: RcnMilestone[]): RcnCheckResult 
 
   for (const m of milestones) {
     if (m.requiredBeforeDay !== undefined && m.dayOffset > m.requiredBeforeDay) {
+      const overshoot = m.dayOffset - m.requiredBeforeDay;
+      violations.push({
+        milestoneId: m.id,
+        label: m.label,
+        reason: `Mốc ngày ${m.dayOffset} vượt hạn tối đa ngày ${m.requiredBeforeDay} (trễ ${overshoot} ngày).`,
+        counterexample: `Phản ví dụ: Nếu nộp ở ngày ${m.dayOffset}, hồ sơ quá hạn ${overshoot} ngày so với mốc bắt buộc ngày ${m.requiredBeforeDay}; cần dời sớm ít nhất ${overshoot} ngày.`,
+        ruleCitation: m.ruleCitation,
+      });
+    }
+    if (m.requiredAfterDay !== undefined && m.dayOffset < m.requiredAfterDay) {
+      const earlyBy = m.requiredAfterDay - m.dayOffset;
+      violations.push({
+        milestoneId: m.id,
+        label: m.label,
+        reason: `Mốc ngày ${m.dayOffset} sớm hơn thời gian báo trước tối thiểu ngày ${m.requiredAfterDay} (thiếu ${earlyBy} ngày).`,
+        counterexample: `Phản ví dụ: Rời việc ở ngày ${m.dayOffset} vi phạm thời gian báo trước tối thiểu ${m.requiredAfterDay} ngày; cần lùi mốc sang ít nhất ngày ${m.requiredAfterDay}.`,
+        ruleCitation: m.ruleCitation,
+      });
+    }
+  }
+
+  return {
+    feasible: violations.length === 0,
+    violations,
+  };
+}
+
+export interface LawPackImpactRow {
+  topic: LawRule['topic'];
+  title: string;
+  beforeValue: string;
+  afterValue: string;
+  impact: 'favorable' | 'attention' | 'unchanged';
+}
+
+/**
+ * Legal Impact Lab: compares two Law Pack versions on synthetic benchmark fixtures
+ * without touching any real worker records.
+ */
+export function diffLawPacksSynthetic(
+  oldPack: LawPack,
+  newPack: LawPack
+): LawPackImpactRow[] {
+  const topics = Array.from(
+    new Set([...oldPack.rules.map((r) => r.topic), ...newPack.rules.map((r) => r.topic)])
+  );
+
+  return topics.map((topic) => {
+    const oldRule = oldPack.rules.find((r) => r.topic === topic);
+    const newRule = newPack.rules.find((r) => r.topic === topic);
+
+    const beforeVal = oldRule?.formulaText ?? 'Chưa có quy tắc';
+    const afterVal = newRule?.formulaText ?? 'Đã gỡ quy tắc';
+
+    let impact: LawPackImpactRow['impact'] = 'unchanged';
+    if (beforeVal !== afterVal) {
+      if (
+        (newRule?.numericThresholdMinor ?? 0) > (oldRule?.numericThresholdMinor ?? 0) ||
+        (newRule?.multiplierBps ?? 0) > (oldRule?.multiplierBps ?? 0)
+      ) {
+        impact = 'favorable';
+      } else {
+        impact = 'attention';
+      }
+    }
+
+    return {
+      topic,
+      title: newRule?.title ?? oldRule?.title ?? topic,
+      beforeValue: beforeVal,
+      afterValue: afterVal,
+      impact,
+    };
+  });
+}
