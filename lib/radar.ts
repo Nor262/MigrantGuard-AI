@@ -40,3 +40,38 @@ export function enforceKAnonymity(
   policyMinK: number
 ): RadarCell[] {
   const effectiveK = Math.max(RADAR_MIN_K_FLOOR, Math.round(policyMinK));
+  return cells.map((cell) => {
+    const minK = Math.max(effectiveK, cell.minK);
+    if (cell.sampleCount < minK) {
+      return {
+        ...cell,
+        minK,
+        suppressed: true,
+        medianMonthlyMinor: null,
+        overtimeShortfallRatePct: null,
+      };
+    }
+    return {
+      ...cell,
+      minK,
+      suppressed: false,
+    };
+  });
+}
+
+export function validateRadarPrivacyBudget(
+  epsilonUsed: number,
+  epsilonIncrement: number,
+  maxEpsilon: number
+): { allowed: boolean; nextEpsilon: number; reason?: string } {
+  const ceiling = Math.min(RADAR_MAX_EPSILON_CEILING, maxEpsilon);
+  const next = Number((epsilonUsed + epsilonIncrement).toFixed(2));
+  if (next > ceiling) {
+    return {
+      allowed: false,
+      nextEpsilon: epsilonUsed,
+      reason: `Ngân sách riêng tư ε đã đạt giới hạn (${epsilonUsed}/${ceiling}). Không gửi thêm báo cáo trong kỳ này.`,
+    };
+  }
+  return { allowed: true, nextEpsilon: next };
+}
