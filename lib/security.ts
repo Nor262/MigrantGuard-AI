@@ -168,3 +168,34 @@ export function canRoleAccessCasePayload(role: UserRole): boolean {
 /**
  * Validate safe URLs (only https:, http:, tel:, or relative / paths). Blocks javascript: / data:.
  */
+export function isSafeUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (trimmed.startsWith('/')) return !trimmed.startsWith('//');
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      parsed.protocol === 'https:' ||
+      parsed.protocol === 'http:' ||
+      parsed.protocol === 'tel:'
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Normalize and bound untrusted plain text inputs (prevent oversized payloads & control characters).
+ */
+export function sanitizePlainText(input: string, maxLength = 2000): string {
+  return input
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, maxLength);
+}
+
+/**
+ * Detect distress / coercion / passport retention keywords across all 8 languages (UC-AGT-03 / HX08).
+ */
+export function detectSafetyDistress(message: string): boolean {
+  return detectSafetyDistressMultilingual(message);
+}
