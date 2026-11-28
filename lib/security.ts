@@ -97,3 +97,74 @@ export function validateRecoveryPhrase(phrase: string): ValidationResult {
 /**
  * DEC-03: Detect overlapping EmploymentContext dates in the same country.
  */
+export function hasEmploymentContextOverlap(
+  existing: EmploymentContext[],
+  candidate: { countryCode: string; startDate: string; endDate: string | null; id?: string }
+): boolean {
+  const candStart = candidate.startDate;
+  const candEnd = candidate.endDate ?? '9999-12-31';
+
+  return existing.some((ctx) => {
+    if (candidate.id && ctx.id === candidate.id) return false;
+    if (ctx.countryCode.toUpperCase() !== candidate.countryCode.toUpperCase()) return false;
+    const ctxEnd = ctx.endDate ?? '9999-12-31';
+    return candStart <= ctxEnd && ctx.startDate <= candEnd;
+  });
+}
+
+/**
+ * FR-SUP-07: Mandatory 6-point safety & non-legal-advice checklist for Specialist replies.
+ */
+export function isSpecialistChecklistComplete(
+  checklist: SpecialistChecklist
+): boolean {
+  return (
+    checklist.noLegalConclusion &&
+    checklist.sourcesCited &&
+    checklist.safetyChecked &&
+    checklist.noPiiLeak &&
+    checklist.plainLanguage &&
+    checklist.nextStepClear
+  );
+}
+
+/**
+ * Separation of Duties (SoD) check for Law Pack 2-person approval:
+ * - Approver cannot be the authoring editor.
+ * - Second reviewer cannot be the same person as the first reviewer.
+ */
+export function canApproveLawPack(
+  pack: Pick<LawPack, 'authorId' | 'reviewer1Id' | 'reviewer2Id' | 'regressionPassed'>,
+  approverId: string
+): ValidationResult {
+  if (!pack.regressionPassed) {
+    return {
+      valid: false,
+      error: 'Cần chạy bộ kiểm thử hồi quy đạt chuẩn trước khi duyệt gói luật.',
+    };
+  }
+  if (pack.authorId === approverId) {
+    return {
+      valid: false,
+      error: 'Vi phạm phân tách nhiệm vụ: người soạn thảo không thể tự duyệt gói luật của mình.',
+    };
+  }
+  if (pack.reviewer1Id && pack.reviewer1Id === approverId) {
+    return {
+      valid: false,
+      error: 'Cần người duyệt thứ hai khác với người duyệt thứ nhất (duyệt hai người).',
+    };
+  }
+  return { valid: true };
+}
+
+/**
+ * RBAC check: Admin is strictly blocked from accessing worker personal case payloads (NFR-03 / BRL-UI-04).
+ */
+export function canRoleAccessCasePayload(role: UserRole): boolean {
+  return role === 'worker' || role === 'specialist';
+}
+
+/**
+ * Validate safe URLs (only https:, http:, tel:, or relative / paths). Blocks javascript: / data:.
+ */
