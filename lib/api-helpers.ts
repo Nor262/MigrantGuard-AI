@@ -70,3 +70,63 @@ export function authenticateRequest(req: NextRequest): {
   const token = extractBearerToken(req.headers.get('authorization'));
   if (!token) return { session: null, token: null };
   const store = getServerStore();
+  if (store.revokedTokens.has(token)) {
+    return { session: null, token: null };
+  }
+  const session = verifySessionToken(token);
+  if (!session) return { session: null, token: null };
+
+  // Invalidate tokens minted before the user's latest password reset.
+  const account = store.accounts.find((a) => a.id === session.sub);
+  if (account && account.passwordChangedAtMs > 0 && session.iat * 1000 < account.passwordChangedAtMs) {
+    return { session: null, token: null };
+  }
+  return { session, token };
+}
+
+function hasDangerousKeysDeep(value: unknown, depth = 0): boolean {
+  if (depth > 8 || !value || typeof value !== 'object') return false;
+  if (Array.isArray(value)) {
+    return value.some((item) => hasDangerousKeysDeep(item, depth + 1));
+  }
+  const record = value as Record<string, unknown>;
+  if (
+    Object.prototype.hasOwnProperty.call(record, '__proto__') ||
+    Object.prototype.hasOwnProperty.call(record, 'constructor') ||
+    Object.prototype.hasOwnProperty.call(record, 'prototype')
+  ) {
+    return true;
+  }
+  return Object.values(record).some((v) => hasDangerousKeysDeep(v, depth + 1));
+}
+
+/**
+ * Reject prototype-pollution keys (recursively) and oversized JSON payloads safely.
+ */
+export async function parseSafeJsonBody<T extends Record<string, unknown>>(
+  req: NextRequest,
+  maxBytes = 64 * 1024
+): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  const contentLength = Number(req.headers.get('content-length') ?? '0');
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    return { ok: false, error: 'Dữ liệu gửi lên vượt quá kích thước cho phép.' };
+  }
+  try {
+    const raw = await req.text();
+    if (raw.length > maxBytes) {
+      return { ok: false, error: 'Dữ liệu gửi lên vượt quá kích thước cho phép.' };
+    }
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, error: 'Định dạng JSON không hợp lệ.' };
+    }
+    if (hasDangerousKeysDeep(parsed)) {
+      return { ok: false, error: 'Trường dữ liệu không hợp lệ.' };
+    }
+    return { ok: true, data: parsed as T };
+  } catch {
+    return { ok: false, error: 'Không thể đọc dữ liệu yêu cầu.' };
+  }
+}
+
+export { hashPasswordScrypt, signSessionToken, verifyPasswordScrypt };
