@@ -451,3 +451,105 @@ export function resetServerStoreForTests(): ServerStoreState {
   return globalForStore.__mgServerStore;
 }
 
+export const ROLE_RATE_LIMITS: Record<UserRole | 'guest', number> = {
+  guest: 15,
+  worker: 30,
+  specialist: 45,
+  admin: 60,
+};
+
+export interface RateLimitDecision {
+  allowed: boolean;
+  limit: number;
+  remaining: number;
+  retryAfterSec: number;
+}
+
+/**
+ * Layer 5 — Sliding-window rate limiter keyed by role/actor/IP.
+ */
+export function checkRateLimit(
+  key: string,
+  limitPerWindow: number,
+  windowMs = 60_000,
+  nowMs = Date.now()
+): RateLimitDecision {
+  if (!globalForStore.__mgRateLimits) {
+    globalForStore.__mgRateLimits = new Map();
+  }
+  const store = globalForStore.__mgRateLimits;
+  const cutoff = nowMs - windowMs;
+  const recent = (store.get(key) ?? []).filter((ts) => ts > cutoff);
+
+  if (recent.length >= limitPerWindow) {
+    const oldestTs = recent[0] ?? nowMs;
+    const retryAfterSec = Math.max(1, Math.ceil((oldestTs + windowMs - nowMs) / 1000));
+    store.set(key, recent);
+    return {
+      allowed: false,
+      limit: limitPerWindow,
+      remaining: 0,
+      retryAfterSec,
+    };
+  }
+
+  recent.push(nowMs);
+  store.set(key, recent);
+  return {
+    allowed: true,
+    limit: limitPerWindow,
+    remaining: Math.max(0, limitPerWindow - recent.length),
+    retryAfterSec: 0,
+  };
+}
+
+export function resetRateLimitsForTests(): void {
+  globalForStore.__mgRateLimits = new Map();
+}
+
+export function toPublicUser(account: StoredAccount): AuthUser {
+  return {
+    id: account.id,
+    displayName: account.displayName,
+    contact: account.contact,
+    role: account.role,
+    countryCode: account.countryCode,
+    currency: account.currency,
+    stage: account.stage,
+    dataMode: account.dataMode,
+    language: account.language,
+    verifiedSpecialist: account.verifiedSpecialist,
+    organizationName: account.organizationName,
+  };
+}
+
+export function recordAudit(
+  store: ServerStoreState,
+  entry: Omit<AuditLogEntry, 'id' | 'timestamp'>
+): AuditLogEntry {
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, '0');
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+
+  const full: AuditLogEntry = {
+    id: `aud-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+    timestamp: `${dd}/${mm} ${hh}:${min}`,
+    ...entry,
+  };
+  store.auditLogs = [full, ...store.auditLogs].slice(0, 250);
+  saveServerStoreSnapshot(store);
+  return full;
+}
+
+export function isGrantActiveNow(grant: ConsentGrant, nowMs = Date.now()): boolean {
+  if (grant.status !== 'active') return false;
+  const expiresMs = Date.parse(grant.expiresAt);
+  if (!Number.isFinite(expiresMs)) return false;
+  return expiresMs > nowMs;
+}
+
+/**
+ * Constant-time comparison helper for env-configured access codes.
+ */
