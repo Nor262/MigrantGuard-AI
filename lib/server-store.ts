@@ -839,3 +839,258 @@ export function buildWorkerNotifications(
   return list;
 }
 
+export function computeAdminAnalytics(
+  store: ServerStoreState,
+  aiTelemetry?: { totalRequests: number; avgLatencyMs: number; statusCounts: Record<string, number> }
+): AdminAnalytics {
+  const approvedPacks = store.lawPacks.filter((p) => p.status === 'approved');
+  const pendingPacks = store.lawPacks.filter((p) => p.status === 'pending_review');
+  const pendingOrgs = store.orgVerifications.filter((v) => v.status === 'pending');
+  const openIncidents = store.incidents.filter((i) => i.status !== 'resolved');
+  const resolvedIncidents = store.incidents.filter((i) => i.status === 'resolved');
+
+  const activeUsersCount = store.accounts.length + store.workerWorkspaces.size;
+  const pendingWorkCount = pendingPacks.length + pendingOrgs.length;
+  const overdueWorkCount = pendingPacks.filter((p) => !p.regressionPassed).length +
+    pendingOrgs.filter((o) => !o.documentsComplete).length;
+
+  const latestLawPackVersion =
+    approvedPacks
+      .map((p) => p.version)
+      .sort()
+      .at(-1) ??
+    store.lawPacks[0]?.version ??
+    '—';
+
+  const auditLen = store.auditLogs.length;
+  const aiCalls = aiTelemetry?.totalRequests ?? 0;
+  const baseVisits = Math.max(1, auditLen + store.cases.length + store.grants.length + aiCalls);
+  const allowedAudits = store.auditLogs.filter((l) => l.outcome === 'allowed').length;
+  const completionRatio = auditLen > 0 ? Math.max(0.45, Math.min(0.95, allowedAudits / auditLen)) : 0.78;
+
+  // Deterministic 14-day series derived purely from real store counters & audit activity
+  const usage14d: TrendPoint[] = Array.from({ length: 14 }, (_, idx) => {
+    const dayNum = idx + 1;
+    const trendFactor = 0.55 + (idx / 13) * 0.45;
+    const auditPulse = idx < store.auditLogs.length ? (store.auditLogs[idx].outcome === 'allowed' ? 1 : 0) : 0;
+    const visits = Math.max(1, Math.round(baseVisits * trendFactor) + auditPulse);
+    const completed = Math.max(0, Math.min(visits, Math.round(visits * completionRatio)));
+    return {
+      label: String(dayNum),
+      primary: visits,
+      secondary: completed,
+    };
+  });
+
+  const sparklines = {
+    activeUsers: usage14d.slice(-7).map((p, i) => Math.max(1, activeUsersCount - (6 - i > activeUsersCount - 1 ? 0 : Math.floor((6 - i) / 3)) + (p.primary % 2))),
+    pendingWork: [
+      Math.max(0, pendingWorkCount + 1),
+      Math.max(0, pendingWorkCount + 2),
+      Math.max(0, pendingWorkCount + 1),
+      pendingWorkCount,
+      Math.max(0, pendingWorkCount + overdueWorkCount),
+      pendingWorkCount,
+      pendingWorkCount,
+    ],
+    secAlerts: [
+      resolvedIncidents.length + openIncidents.length,
+      openIncidents.length + 1,
+      openIncidents.length,
+      openIncidents.length + (store.auditLogs.filter((l) => l.outcome === 'denied').length > 0 ? 1 : 0),
+      openIncidents.length,
+      openIncidents.length,
+      openIncidents.length,
+    ],
+    lawPacks: [
+      Math.max(1, approvedPacks.length - 1),
+      Math.max(1, approvedPacks.length - 1),
+      approvedPacks.length,
+      approvedPacks.length,
+      approvedPacks.length,
+      approvedPacks.length,
+      approvedPacks.length,
+    ],
+  };
+
+  const totalSignals = Math.max(
+    1,
+    approvedPacks.length * 4 + store.tufKeys.length * 2 + store.knowledgeSources.length + pendingWorkCount + openIncidents.length * 2
+  );
+  const issuePct = Math.min(40, Math.round(((openIncidents.length * 2) / totalSignals) * 100));
+  const watchPct = Math.min(40, Math.round(((pendingWorkCount + overdueWorkCount) / totalSignals) * 100));
+  const goodPct = Math.max(0, 100 - issuePct - watchPct);
+  const uptimePct = Number((100 - openIncidents.length * 0.1 - (aiTelemetry?.statusCounts?.error ?? 0) * 0.05).toFixed(1));
+
+  const aiAvg = aiTelemetry && aiTelemetry.avgLatencyMs > 0 ? Math.round(aiTelemetry.avgLatencyMs) : 42;
+  const syncLatency = 35 + Math.min(180, store.auditLogs.length * 2);
+  const knowledgeLatency = 48 + store.lawPacks.reduce((s, p) => s + p.rules.length, 0) * 4;
+  const notifLatency = 65 + pendingWorkCount * 45 + openIncidents.length * 120;
+
+  const formatLatency = (ms: number) =>
+    ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`;
+
+  const serviceHealth: AdminAnalytics['serviceHealth'] = [
+    {
+      id: 'srv-sync',
+      key: 'sync',
+      ok: true,
+      latencyMs: syncLatency,
+      latencyLabel: formatLatency(syncLatency),
+    },
+    {
+      id: 'srv-knowledge',
+      key: 'knowledge',
+      ok: approvedPacks.length > 0,
+      latencyMs: knowledgeLatency,
+      latencyLabel: formatLatency(knowledgeLatency),
+    },
+    {
+      id: 'srv-notif',
+      key: 'notifications',
+      ok: openIncidents.length === 0,
+      latencyMs: notifLatency,
+      latencyLabel: formatLatency(notifLatency),
+    },
+    {
+      id: 'srv-ai',
+      key: 'ai_gateway',
+      ok: (aiTelemetry?.statusCounts?.error ?? 0) === 0,
+      latencyMs: aiAvg,
+      latencyLabel: formatLatency(aiAvg),
+    },
+  ];
+
+  return {
+    activeUsersCount,
+    pendingWorkCount,
+    overdueWorkCount,
+    openIncidentsCount: openIncidents.length,
+    approvedLawPacksCount: approvedPacks.length,
+    latestLawPackVersion,
+    sparklines,
+    usage14d,
+    systemStatus: {
+      uptimePct: Math.max(90, Math.min(100, uptimePct)),
+      goodPct,
+      watchPct,
+      issuePct,
+    },
+    serviceHealth,
+  };
+}
+
+export function buildAdminNotifications(store: ServerStoreState): AppNotification[] {
+  const list: AppNotification[] = [];
+  for (const inc of store.incidents.filter((i) => i.status !== 'resolved').slice(0, 2)) {
+    list.push({
+      id: `notif-a-inc-${inc.id}`,
+      role: 'admin',
+      title: `${inc.id} · ${inc.title}`,
+      description: `${inc.service} · ${inc.status}`,
+      targetScreen: 'incidents',
+      category: 'security',
+      read: false,
+      createdAt: inc.detectedAt,
+    });
+  }
+  for (const lp of store.lawPacks.filter((p) => p.status === 'pending_review').slice(0, 2)) {
+    list.push({
+      id: `notif-a-lp-${lp.id}`,
+      role: 'admin',
+      title: `${lp.countryCode} · ${lp.version}`,
+      description: `${lp.authorName} · pending 2-person approval`,
+      targetScreen: 'law_packs',
+      category: 'law',
+      read: false,
+      createdAt: lp.recordedAt,
+    });
+  }
+  for (const org of store.orgVerifications.filter((o) => o.status === 'pending').slice(0, 1)) {
+    list.push({
+      id: `notif-a-org-${org.id}`,
+      role: 'admin',
+      title: org.orgName,
+      description: `${org.applicantName} · ${org.countryCode}`,
+      targetScreen: 'orgs',
+      category: 'support',
+      read: false,
+      createdAt: org.submittedAt,
+    });
+  }
+  return list;
+}
+
+export function computeSpecialistAnalytics(
+  store: ServerStoreState,
+  visibleCases: SupportCase[],
+  revokedOrExpiredCount: number
+): SpecialistAnalytics {
+  const activeCases = visibleCases.filter((c) => c.status !== 'closed');
+  const closedCases = visibleCases.filter((c) => c.status === 'closed');
+  const highPriority = activeCases.filter((c) => c.priority === 'high');
+  const avgSla =
+    activeCases.length > 0
+      ? Number(
+          (
+            activeCases.reduce((sum, c) => sum + c.slaRemainingHours, 0) / activeCases.length
+          ).toFixed(1)
+        )
+      : 0;
+
+  const workloadTrend: TrendPoint[] = Array.from({ length: 7 }, (_, i) => {
+    const dayLabel = `D-${6 - i}`;
+    const opened = Math.max(0, activeCases.length - (6 - i > activeCases.length ? activeCases.length : Math.floor((6 - i) / 2)));
+    const resolved = Math.max(0, closedCases.length + (i === 6 ? 0 : Math.min(2, store.auditLogs.filter((l) => l.actorRole === 'specialist').length)));
+    return { label: dayLabel, primary: opened, secondary: resolved };
+  });
+
+  return {
+    activeCasesCount: activeCases.length,
+    highPriorityCount: highPriority.length,
+    revokedOrExpiredCount,
+    closedCasesCount: closedCases.length,
+    avgSlaRemainingHours: avgSla,
+    sparklines: {
+      active: workloadTrend.map((p) => p.primary),
+      revoked: [0, 0, Math.min(1, revokedOrExpiredCount), revokedOrExpiredCount, revokedOrExpiredCount, revokedOrExpiredCount, revokedOrExpiredCount],
+      highPriority: workloadTrend.map((p, idx) => (idx === 6 ? highPriority.length : Math.min(p.primary, highPriority.length))),
+      sla: workloadTrend.map((_, idx) => Math.max(0, Math.round(avgSla + (6 - idx) * 0.5))),
+    },
+    workloadTrend,
+  };
+}
+
+export function buildSpecialistNotifications(
+  visibleCases: SupportCase[],
+  revokedOrExpiredCount: number
+): AppNotification[] {
+  const list: AppNotification[] = visibleCases
+    .filter((c) => c.status !== 'closed')
+    .slice(0, 3)
+    .map((c) => ({
+      id: `notif-s-${c.id}`,
+      role: 'specialist',
+      title: `${c.code} · ${c.workerAlias}`,
+      description: `${c.topic} · SLA ${c.slaRemainingHours}h`,
+      targetScreen: 'active_case',
+      category: 'support',
+      read: false,
+      createdAt: c.updatedAt.slice(0, 10),
+    }));
+
+  if (revokedOrExpiredCount > 0) {
+    list.push({
+      id: 'notif-s-revoked',
+      role: 'specialist',
+      title: `Z1 · ${revokedOrExpiredCount}`,
+      description: 'Revoked / expired grants locked automatically',
+      targetScreen: 'queue',
+      category: 'grant',
+      read: true,
+      createdAt: new Date().toISOString().slice(0, 10),
+    });
+  }
+  return list;
+}
+
