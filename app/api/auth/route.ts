@@ -373,3 +373,109 @@ export async function POST(req: NextRequest) {
       role: res.user.role,
       displayName: res.user.displayName,
       contact: res.user.contact,
+    });
+    return jsonResponse({ user: res.user, token });
+  }
+
+  if (action === 'recover-phrase') {
+    const contact = sanitizePlainText(String(body.contact ?? ''), 120).toLowerCase();
+    const phrase = sanitizePlainText(String(body.phrase ?? ''), 400);
+    if (!contact) {
+      return jsonResponse({ error: 'Nhập email hoặc số điện thoại gắn với hồ sơ cần khôi phục.' }, 400);
+    }
+    const check = validateRecoveryPhrase(phrase);
+    if (!check.valid) {
+      return jsonResponse({ error: check.error }, 400);
+    }
+    const workerAcc = store.accounts.find(
+      (a) => a.contact.toLowerCase() === contact && a.role === 'worker'
+    );
+    if (
+      !workerAcc ||
+      !workerAcc.recoveryPhraseHash ||
+      !verifyPasswordScrypt(normalizePhrase(phrase), workerAcc.recoveryPhraseHash)
+    ) {
+      return jsonResponse(
+        { error: 'Cụm từ khôi phục hoặc thông tin tài khoản không khớp.' },
+        401
+      );
+    }
+    const token = signSessionToken({
+      sub: workerAcc.id,
+      role: 'worker',
+      displayName: workerAcc.displayName,
+      contact: workerAcc.contact,
+    });
+    recordAudit(store, {
+      actorId: workerAcc.id,
+      actorRole: 'worker',
+      action: 'Khôi phục cụm từ',
+      target: workerAcc.id,
+      outcome: 'allowed',
+      detail: 'Xác thực cụm từ khôi phục hợp lệ cho tài khoản người lao động.',
+    });
+    return jsonResponse({ user: toPublicUser(workerAcc), token });
+  }
+
+  if (action === 'request-reset') {
+    const contact = sanitizePlainText(String(body.contact ?? ''), 120).toLowerCase();
+    if (!contact) {
+      return jsonResponse({ error: 'Nhập email hoặc số điện thoại đã đăng ký.' }, 400);
+    }
+    // Security invariant: NEVER leak reset OTP codes in HTTP responses or reveal whether an account exists.
+    // Password reset requires proving possession of the 12-word recovery phrase generated at signup.
+    return jsonResponse({
+      ok: true,
+      requiresRecoveryPhrase: true,
+      message:
+        'Để bảo vệ tài khoản không bị chiếm đoạt qua mạng, vui lòng xác minh cụm 12 từ khôi phục để đặt lại mật khẩu.',
+    });
+  }
+
+  if (action === 'reset-password') {
+    const contact = sanitizePlainText(String(body.contact ?? ''), 120).toLowerCase();
+    const recoveryPhrase = sanitizePlainText(String(body.recoveryPhrase ?? ''), 400);
+    const newPassword = String(body.newPassword ?? '');
+    if (!contact) {
+      return jsonResponse({ error: 'Nhập email hoặc số điện thoại đã đăng ký.' }, 400);
+    }
+    const phraseCheck = validateRecoveryPhrase(recoveryPhrase);
+    if (!phraseCheck.valid) {
+      return jsonResponse({ error: phraseCheck.error }, 400);
+    }
+    if (newPassword.length < 10) {
+      return jsonResponse({ error: 'Mật khẩu mới cần ít nhất 10 ký tự.' }, 400);
+    }
+    const account = store.accounts.find(
+      (a) => a.contact.toLowerCase() === contact && a.role === 'worker'
+    );
+    if (
+      !account ||
+      !account.recoveryPhraseHash ||
+      !verifyPasswordScrypt(normalizePhrase(recoveryPhrase), account.recoveryPhraseHash)
+    ) {
+      return jsonResponse(
+        { error: 'Thông tin tài khoản hoặc cụm 12 từ khôi phục không chính xác.' },
+        401
+      );
+    }
+    account.passwordHash = hashPasswordScrypt(newPassword);
+    account.passwordChangedAtMs = Date.now() + 1000;
+    account.failedLoginAttempts = 0;
+    account.lockedUntilMs = 0;
+    recordAudit(store, {
+      actorId: account.id,
+      actorRole: 'worker',
+      action: 'Đặt lại mật khẩu',
+      target: account.id,
+      outcome: 'allowed',
+      detail: 'Xác thực cụm 12 từ khôi phục, cập nhật mật khẩu mới và vô hiệu hóa toàn bộ phiên cũ.',
+    });
+    return jsonResponse({
+      ok: true,
+      message: 'Mật khẩu đã được cập nhật và các phiên thiết bị khác đã đăng xuất.',
+    });
+  }
+
+  return jsonResponse({ error: 'Hành động xác thực không được hỗ trợ.' }, 400);
+}
