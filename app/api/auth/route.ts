@@ -200,3 +200,176 @@ export async function POST(req: NextRequest) {
       currency,
       stage,
       dataMode,
+      language,
+      passwordHash: hashPasswordScrypt(password),
+      recoveryPhraseHash: hashPasswordScrypt(normalizePhrase(recoveryPhrase)),
+      passwordChangedAtMs: 0,
+      createdAt: new Date().toISOString(),
+      failedLoginAttempts: 0,
+      lockedUntilMs: 0,
+    };
+    store.accounts.push(newAcc);
+
+    const otpCode = String(crypto.randomInt(100000, 999999));
+    store.otpChallenges.set(`signup:${contact}`, {
+      code: otpCode,
+      expiresAtMs: Date.now() + 10 * 60 * 1000,
+      attempts: 0,
+    });
+
+    const token = signSessionToken({
+      sub: newAcc.id,
+      role: 'worker',
+      displayName: newAcc.displayName,
+      contact: newAcc.contact,
+    });
+
+    recordAudit(store, {
+      actorId: newAcc.id,
+      actorRole: 'worker',
+      action: 'Đăng ký tài khoản',
+      target: newAcc.id,
+      outcome: 'allowed',
+      detail: 'Tạo tài khoản mới với quyền tối thiểu (worker).',
+    });
+
+    return jsonResponse(
+      {
+        user: toPublicUser(newAcc),
+        token,
+        otpPreviewCode: otpCode,
+        recoveryPhrase,
+      },
+      201
+    );
+  }
+
+  if (action === 'verify-otp') {
+    const code = sanitizePlainText(String(body.code ?? ''), 12);
+    const contact = sanitizePlainText(String(body.contact ?? ''), 120).toLowerCase();
+    const check = validateOtpCode(code);
+    if (!check.valid) {
+      return jsonResponse({ error: check.error }, 400);
+    }
+    const challenge = store.otpChallenges.get(`signup:${contact}`);
+    if (!challenge || challenge.expiresAtMs <= Date.now()) {
+      store.otpChallenges.delete(`signup:${contact}`);
+      return jsonResponse(
+        { error: 'Mã xác minh không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra lại.' },
+        400
+      );
+    }
+    if (!safeTimingEqual(challenge.code, code)) {
+      challenge.attempts += 1;
+      if (challenge.attempts >= 5) {
+        store.otpChallenges.delete(`signup:${contact}`);
+      }
+      return jsonResponse(
+        { error: 'Mã xác minh không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra lại.' },
+        400
+      );
+    }
+    store.otpChallenges.delete(`signup:${contact}`);
+    return jsonResponse({ verified: true });
+  }
+
+  if (action === 'login') {
+    const contact = sanitizePlainText(String(body.contact ?? ''), 120).toLowerCase();
+    const password = String(body.password ?? '');
+    const check = validateLoginInput(contact, password);
+    if (!check.valid) {
+      return jsonResponse({ error: check.error }, 400);
+    }
+
+    const account = store.accounts.find((a) => a.contact.toLowerCase() === contact);
+    if (!account) {
+      return jsonResponse(
+        { error: 'Email, số điện thoại hoặc mật khẩu chưa đúng.' },
+        401
+      );
+    }
+
+    if (account.role === 'admin' || account.role === 'specialist') {
+      const priv = verifyPrivilegedAccess(store, account.role, password);
+      if (!priv.ok || !priv.user) {
+        return jsonResponse({ error: priv.error }, 401);
+      }
+      const token = signSessionToken({
+        sub: priv.user.id,
+        role: priv.user.role,
+        displayName: priv.user.displayName,
+        contact: priv.user.contact,
+      });
+      return jsonResponse({ user: priv.user, token });
+    }
+
+    if (account.lockedUntilMs > Date.now()) {
+      return jsonResponse(
+        { error: 'Tài khoản tạm khóa vài phút do nhập sai nhiều lần.' },
+        429
+      );
+    }
+
+    if (!account.passwordHash || !verifyPasswordScrypt(password, account.passwordHash)) {
+      account.failedLoginAttempts += 1;
+      if (account.failedLoginAttempts >= 5) {
+        account.lockedUntilMs = Date.now() + 2 * 60 * 1000;
+      }
+      return jsonResponse(
+        { error: 'Email, số điện thoại hoặc mật khẩu chưa đúng.' },
+        401
+      );
+    }
+
+    account.failedLoginAttempts = 0;
+    account.lockedUntilMs = 0;
+    const token = signSessionToken({
+      sub: account.id,
+      role: account.role,
+      displayName: account.displayName,
+      contact: account.contact,
+    });
+    return jsonResponse({ user: toPublicUser(account), token });
+  }
+
+  if (action === 'claim-privileged') {
+    const role = body.role === 'admin' || body.role === 'specialist' ? body.role : null;
+    if (!role) {
+      return jsonResponse({ error: 'Vai trò yêu cầu không hợp lệ.' }, 400);
+    }
+    const passcode = String(body.passcode ?? '');
+    const res = claimPrivilegedAccess(store, role, passcode);
+    if (!res.ok || !res.user) {
+      return jsonResponse({ error: res.error }, 400);
+    }
+    const token = signSessionToken({
+      sub: res.user.id,
+      role: res.user.role,
+      displayName: res.user.displayName,
+      contact: res.user.contact,
+    });
+    return jsonResponse({
+      user: res.user,
+      token,
+      privilegedStatus: {
+        admin: getPrivilegedRoleStatus(store, 'admin'),
+        specialist: getPrivilegedRoleStatus(store, 'specialist'),
+      },
+    });
+  }
+
+  if (action === 'privileged-login') {
+    const role = body.role === 'admin' || body.role === 'specialist' ? body.role : null;
+    if (!role) {
+      return jsonResponse({ error: 'Vai trò yêu cầu không hợp lệ.' }, 400);
+    }
+    const passcode = String(body.passcode ?? '');
+    const res = verifyPrivilegedAccess(store, role, passcode);
+    if (!res.ok || !res.user) {
+      return jsonResponse({ error: res.error }, 401);
+    }
+    const token = signSessionToken({
+      sub: res.user.id,
+      role: res.user.role,
+      displayName: res.user.displayName,
+      contact: res.user.contact,
