@@ -719,3 +719,123 @@ export function verifyPrivilegedAccess(
  * - Worker: only own cases (`ownerId === actorId`).
  * - Specialist: ONLY if linked grant is active, not expired, and recipient matches (or unassigned open org case).
  */
+export function authorizeCaseAccess(
+  store: ServerStoreState,
+  actor: { id: string; role: UserRole },
+  supportCase: SupportCase
+): { allowed: boolean; reason?: string } {
+  if (actor.role === 'admin') {
+    return {
+      allowed: false,
+      reason: 'Quản trị hệ thống không có quyền xem nội dung hồ sơ cá nhân của người lao động.',
+    };
+  }
+
+  if (actor.role === 'worker') {
+    if (supportCase.ownerId === actor.id) {
+      return { allowed: true };
+    }
+    return { allowed: false, reason: 'Bạn không phải chủ sở hữu của ca hỗ trợ này.' };
+  }
+
+  // Specialist path: verify active, non-revoked, non-expired grant every time
+  const grant = store.grants.find((g) => g.id === supportCase.grantId);
+  if (!grant) {
+    return { allowed: false, reason: 'Không tìm thấy quyền chia sẻ hợp lệ cho ca này.' };
+  }
+  if (!isGrantActiveNow(grant)) {
+    return {
+      allowed: false,
+      reason: 'Quyền chia sẻ của người lao động đã bị thu hồi hoặc hết hạn.',
+    };
+  }
+  if (grant.recipientType === 'family') {
+    return {
+      allowed: false,
+      reason: 'Quyền chia sẻ này chỉ dành cho gia đình, không cấp cho chuyên viên hỗ trợ.',
+    };
+  }
+  if (grant.recipientType === 'specialist' && grant.recipientId !== actor.id) {
+    return {
+      allowed: false,
+      reason: 'Ca này thuộc quyền chia sẻ dành riêng cho chuyên viên khác.',
+    };
+  }
+  if (
+    supportCase.assignedSpecialistId &&
+    supportCase.assignedSpecialistId !== actor.id
+  ) {
+    return {
+      allowed: false,
+      reason: 'Ca này thuộc quyền xử lý của chuyên viên khác.',
+    };
+  }
+  return { allowed: true };
+}
+
+export function getOrCreateWorkerWorkspace(
+  store: ServerStoreState,
+  ownerId: string,
+  options?: { seedIfMissing?: boolean }
+): WorkerWorkspaceState {
+  const existing = store.workerWorkspaces.get(ownerId);
+  if (existing) return existing;
+  const created = options?.seedIfMissing
+    ? createSeededWorkerWorkspace(ownerId)
+    : createEmptyWorkerWorkspace(ownerId);
+  store.workerWorkspaces.set(ownerId, created);
+  saveServerStoreSnapshot(store);
+  return created;
+}
+
+export function buildWorkerNotifications(
+  store: ServerStoreState,
+  workspace: WorkerWorkspaceState,
+  userGrants: ConsentGrant[]
+): AppNotification[] {
+  const list: AppNotification[] = [];
+  const activeGrants = userGrants.filter((g) => isGrantActiveNow(g));
+  const latestApprovedPack = store.lawPacks.find((p) => p.status === 'approved');
+
+  if (workspace.contract && workspace.payslip && workspace.workLogs.length > 0) {
+    list.push({
+      id: `notif-w-pay-${workspace.payslip.period}`,
+      role: 'worker',
+      title: `PayGuard · ${workspace.payslip.period}`,
+      description: `${workspace.workLogs.length} shifts · ${workspace.evidenceChain.length} sealed items`,
+      targetScreen: 'payguard',
+      category: 'todo',
+      read: false,
+      createdAt: workspace.payslip.period,
+    });
+  }
+
+  if (activeGrants.length > 0) {
+    list.push({
+      id: `notif-w-grant-${activeGrants[0].id}`,
+      role: 'worker',
+      title: activeGrants[0].recipientName,
+      description: `${activeGrants[0].purpose} · exp ${activeGrants[0].expiresAt.slice(0, 10)}`,
+      targetScreen: 'evidence',
+      category: 'grant',
+      read: false,
+      createdAt: activeGrants[0].createdAt.slice(0, 10),
+    });
+  }
+
+  if (latestApprovedPack) {
+    list.push({
+      id: `notif-w-law-${latestApprovedPack.id}`,
+      role: 'worker',
+      title: `${latestApprovedPack.countryCode} ${latestApprovedPack.version}`,
+      description: `${latestApprovedPack.rules.length} rules · ${latestApprovedPack.effectiveFrom}`,
+      targetScreen: 'legal',
+      category: 'law',
+      read: true,
+      createdAt: latestApprovedPack.recordedAt,
+    });
+  }
+
+  return list;
+}
+
