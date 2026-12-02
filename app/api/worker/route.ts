@@ -133,3 +133,138 @@ export async function PATCH(req: NextRequest) {
     }
     const maxHousing = Number(body.maxLegalHousingDeductionMinor ?? 1200000);
     const contract: ContractRecord = {
+      id: `ctr-${crypto.randomBytes(3).toString('hex')}`,
+      title,
+      employerAlias,
+      countryCode,
+      currency: 'VND',
+      baseHourlyMinor,
+      overtimeMultiplierBps: 13400,
+      nightMultiplierBps: 15000,
+      holidayMultiplierBps: 20000,
+      maxLegalHousingDeductionMinor: Number.isFinite(maxHousing) && maxHousing > 0 ? Math.round(maxHousing) : 1200000,
+      effectiveFrom: new Date().toISOString().slice(0, 10),
+      version: 'v1.0',
+      clauses: [
+        {
+          id: `cl-${crypto.randomBytes(2).toString('hex')}`,
+          category: 'wage',
+          title: 'Base hourly rate',
+          extractedText: `${baseHourlyMinor.toLocaleString('vi-VN')} VND / h`,
+          sourceRef: 'User entry',
+          status: 'verified',
+        },
+      ],
+    };
+    workspace.contract = contract;
+    if (!workspace.payslip) {
+      workspace.payslip = {
+        id: `pay-${crypto.randomBytes(3).toString('hex')}`,
+        period: new Date().toISOString().slice(0, 7),
+        currency: 'VND',
+        statedBaseMinor: null,
+        statedOvertimeMinor: null,
+        statedAllowanceMinor: 0,
+        statedGrossMinor: null,
+        statedNetMinor: null,
+        actualPaidMinor: null,
+        deductions: [],
+      };
+    }
+    saveServerStoreSnapshot(store);
+    return jsonResponse(buildWorkerResponse(ownerId, isLocal, workspace));
+  }
+
+  if (action === 'add-shift') {
+    const date = sanitizePlainText(String(body.date ?? ''), 16);
+    const startTime = sanitizePlainText(String(body.startTime ?? ''), 8);
+    const endTime = sanitizePlainText(String(body.endTime ?? ''), 8);
+    const breakMinutes = Math.max(0, Math.round(Number(body.breakMinutes ?? 0)));
+    const rawType = body.shiftType;
+    const shiftType: WorkLogEvent['shiftType'] =
+      rawType === 'overtime' || rawType === 'night' || rawType === 'holiday' ? rawType : 'regular';
+
+    const calc = computeShiftMinutes(startTime, endTime, breakMinutes);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !calc) {
+      return jsonResponse({ error: 'Thông tin ngày hoặc giờ ca làm chưa hợp lệ.' }, 400);
+    }
+
+    const hrsLabel = (calc.totalMinutes / 60).toFixed(1);
+    const note = sanitizePlainText(String(body.note ?? ''), 160) || `${startTime}–${endTime} (${hrsLabel}h)`;
+    const ev: WorkLogEvent = {
+      id: `wl-${crypto.randomBytes(3).toString('hex')}`,
+      period: date.slice(0, 7),
+      date,
+      startTime,
+      endTime,
+      breakMinutes,
+      shiftType,
+      locked: false,
+      note,
+      corrections: [],
+    };
+    workspace.workLogs.push(ev);
+    saveServerStoreSnapshot(store);
+    return jsonResponse(buildWorkerResponse(ownerId, isLocal, workspace));
+  }
+
+  if (action === 'lock-shift') {
+    const shiftId = sanitizePlainText(String(body.shiftId ?? ''), 64);
+    const target = workspace.workLogs.find((w) => w.id === shiftId);
+    if (!target) return jsonResponse({ error: 'Không tìm thấy ca làm.' }, 404);
+    target.locked = true;
+    saveServerStoreSnapshot(store);
+    return jsonResponse(buildWorkerResponse(ownerId, isLocal, workspace));
+  }
+
+  if (action === 'append-correction') {
+    const shiftId = sanitizePlainText(String(body.shiftId ?? ''), 64);
+    const reason = sanitizePlainText(String(body.reason ?? ''), 300);
+    const newHours = Number(body.newHours);
+    const target = workspace.workLogs.find((w) => w.id === shiftId);
+    if (!target) return jsonResponse({ error: 'Không tìm thấy ca làm.' }, 404);
+    if (!reason || !Number.isFinite(newHours) || newHours < 0 || newHours > 24) {
+      return jsonResponse({ error: 'Nhập số giờ (0–24) và lý do đính chính.' }, 400);
+    }
+    const prevMins = getEffectiveEventMinutes(target);
+    target.corrections.push({
+      id: `wlc-${crypto.randomBytes(3).toString('hex')}`,
+      createdAt: new Date().toISOString(),
+      previousMinutes: prevMins,
+      newMinutes: Math.round(newHours * 60),
+      reason,
+    });
+    saveServerStoreSnapshot(store);
+    return jsonResponse(buildWorkerResponse(ownerId, isLocal, workspace));
+  }
+
+  if (action === 'update-payslip') {
+    const period = sanitizePlainText(String(body.period ?? workspace.payslip?.period ?? '2026-11'), 12);
+    const parseNullableMinor = (val: unknown): number | null => {
+      if (val === null || val === undefined || val === '') return null;
+      const n = Number(val);
+      return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+    };
+    const nextPayslip: PayslipRecord = {
+      id: workspace.payslip?.id ?? `pay-${crypto.randomBytes(3).toString('hex')}`,
+      period,
+      currency: workspace.payslip?.currency ?? 'VND',
+      statedBaseMinor:
+        'statedBaseMinor' in body ? parseNullableMinor(body.statedBaseMinor) : (workspace.payslip?.statedBaseMinor ?? null),
+      statedOvertimeMinor:
+        'statedOvertimeMinor' in body ? parseNullableMinor(body.statedOvertimeMinor) : (workspace.payslip?.statedOvertimeMinor ?? null),
+      statedAllowanceMinor:
+        'statedAllowanceMinor' in body ? parseNullableMinor(body.statedAllowanceMinor) : (workspace.payslip?.statedAllowanceMinor ?? 0),
+      statedGrossMinor:
+        'statedGrossMinor' in body ? parseNullableMinor(body.statedGrossMinor) : (workspace.payslip?.statedGrossMinor ?? null),
+      statedNetMinor:
+        'statedNetMinor' in body ? parseNullableMinor(body.statedNetMinor) : (workspace.payslip?.statedNetMinor ?? null),
+      actualPaidMinor:
+        'actualPaidMinor' in body ? parseNullableMinor(body.actualPaidMinor) : (workspace.payslip?.actualPaidMinor ?? null),
+      deductions: workspace.payslip?.deductions ?? [],
+    };
+    workspace.payslip = nextPayslip;
+    saveServerStoreSnapshot(store);
+    return jsonResponse(buildWorkerResponse(ownerId, isLocal, workspace));
+  }
+
