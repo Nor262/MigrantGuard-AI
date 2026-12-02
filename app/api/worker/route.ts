@@ -268,3 +268,120 @@ export async function PATCH(req: NextRequest) {
     return jsonResponse(buildWorkerResponse(ownerId, isLocal, workspace));
   }
 
+  if (action === 'add-context') {
+    const countryCode = sanitizePlainText(String(body.countryCode ?? 'TW'), 6).toUpperCase();
+    const countryName = sanitizePlainText(String(body.countryName ?? countryCode), 60);
+    const region = sanitizePlainText(String(body.region ?? '—'), 80);
+    const industry = sanitizePlainText(String(body.industry ?? '—'), 80);
+    const startDate = sanitizePlainText(String(body.startDate ?? ''), 16);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+      return jsonResponse({ error: 'Ngày bắt đầu cần theo định dạng YYYY-MM-DD.' }, 400);
+    }
+    const overlap = hasEmploymentContextOverlap(workspace.contexts, {
+      countryCode,
+      startDate,
+      endDate: null,
+    });
+    const nextCtx: EmploymentContext = {
+      id: `ctx-${crypto.randomBytes(3).toString('hex')}`,
+      countryCode,
+      countryName,
+      region,
+      industry,
+      startDate,
+      endDate: null,
+      status: overlap ? 'overlap_warning' : 'active',
+    };
+    workspace.contexts.unshift(nextCtx);
+    saveServerStoreSnapshot(store);
+    return jsonResponse({
+      ...buildWorkerResponse(ownerId, isLocal, workspace),
+      overlapWarning: overlap,
+    });
+  }
+
+  if (action === 'seal-evidence') {
+    const title = sanitizePlainText(String(body.title ?? ''), 120);
+    const summary = sanitizePlainText(String(body.summary ?? ''), 400);
+    const payload = sanitizePlainText(String(body.payload ?? summary), 800);
+    const rawCat = body.category;
+    const category: EvidenceItem['category'] =
+      rawCat === 'contract' ||
+      rawCat === 'payslip' ||
+      rawCat === 'timesheet' ||
+      rawCat === 'transfer' ||
+      rawCat === 'message' ||
+      rawCat === 'correction'
+        ? rawCat
+        : 'payslip';
+    if (!title || !summary) {
+      return jsonResponse({ error: 'Nhập tiêu đề và tóm tắt cho mục bằng chứng.' }, 400);
+    }
+    workspace.evidenceChain = appendEvidenceItem(workspace.evidenceChain, {
+      id: `ev-${String(workspace.evidenceChain.length + 1).padStart(2, '0')}-${crypto.randomBytes(2).toString('hex')}`,
+      title,
+      category,
+      capturedAt: new Date().toISOString(),
+      period: workspace.payslip?.period ?? new Date().toISOString().slice(0, 7),
+      summary,
+      payload,
+    });
+    saveServerStoreSnapshot(store);
+    return jsonResponse(buildWorkerResponse(ownerId, isLocal, workspace));
+  }
+
+  if (action === 'tombstone-evidence') {
+    const evidenceId = sanitizePlainText(String(body.evidenceId ?? ''), 64);
+    if (!workspace.evidenceChain.some((e) => e.id === evidenceId)) {
+      return jsonResponse({ error: 'Không tìm thấy mục bằng chứng.' }, 404);
+    }
+    workspace.evidenceChain = tombstoneEvidenceItem(workspace.evidenceChain, evidenceId);
+    saveServerStoreSnapshot(store);
+    return jsonResponse(buildWorkerResponse(ownerId, isLocal, workspace));
+  }
+
+  if (action === 'add-cost') {
+    const label = sanitizePlainText(String(body.label ?? ''), 120);
+    const amountMinor = Math.round(Number(body.amountMinor ?? 0));
+    const hasReceipt = Boolean(body.hasReceipt);
+    if (!label || !Number.isFinite(amountMinor) || amountMinor <= 0) {
+      return jsonResponse({ error: 'Nhập tên khoản chi và số tiền hợp lệ.' }, 400);
+    }
+    const item: CostLedgerItem = {
+      id: `cost-${crypto.randomBytes(3).toString('hex')}`,
+      category: 'other',
+      label,
+      amountMinor,
+      currency: 'VND',
+      date: new Date().toISOString().slice(0, 10),
+      hasReceipt,
+      corridorCapMinor: null,
+    };
+    workspace.costLedger.unshift(item);
+    saveServerStoreSnapshot(store);
+    return jsonResponse(buildWorkerResponse(ownerId, isLocal, workspace));
+  }
+
+  if (action === 'update-task') {
+    const taskId = sanitizePlainText(String(body.taskId ?? ''), 64);
+    const status = body.status === 'completed' || body.status === 'skipped' ? body.status : null;
+    if (!status) return jsonResponse({ error: 'Trạng thái tác vụ không hợp lệ.' }, 400);
+    const task = workspace.activeTasks.find((tk) => tk.id === taskId);
+    if (!task) return jsonResponse({ error: 'Không tìm thấy tác vụ.' }, 404);
+    task.status = status;
+    saveServerStoreSnapshot(store);
+    return jsonResponse(buildWorkerResponse(ownerId, isLocal, workspace));
+  }
+
+  if (action === 'update-rcn-day') {
+    const milestoneId = sanitizePlainText(String(body.milestoneId ?? ''), 64);
+    const dayOffset = Math.max(1, Math.min(180, Math.round(Number(body.dayOffset ?? 1))));
+    const m = workspace.rcnMilestones.find((x) => x.id === milestoneId);
+    if (!m) return jsonResponse({ error: 'Không tìm thấy mốc thời hạn.' }, 404);
+    m.dayOffset = dayOffset;
+    saveServerStoreSnapshot(store);
+    return jsonResponse(buildWorkerResponse(ownerId, isLocal, workspace));
+  }
+
+  return jsonResponse({ error: 'Hành động không được hỗ trợ.' }, 400);
+}
