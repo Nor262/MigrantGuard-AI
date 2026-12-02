@@ -1,0 +1,135 @@
+import crypto from 'node:crypto';
+import { NextRequest } from 'next/server';
+import {
+  authenticateRequest,
+  jsonResponse,
+  parseSafeJsonBody,
+  verifySameOrigin,
+} from '@/lib/api-helpers';
+import { appendEvidenceItem, tombstoneEvidenceItem } from '@/lib/evidence';
+import { computeShiftMinutes, getEffectiveEventMinutes } from '@/lib/reconcile';
+import { hasEmploymentContextOverlap, sanitizePlainText } from '@/lib/security';
+import {
+  buildWorkerNotifications,
+  createSeededWorkerWorkspace,
+  getOrCreateWorkerWorkspace,
+  getServerStore,
+  recordAudit,
+  saveServerStoreSnapshot,
+} from '@/lib/server-store';
+import type {
+  ContractRecord,
+  CostLedgerItem,
+  EmploymentContext,
+  EvidenceItem,
+  PayslipRecord,
+  WorkLogEvent,
+  WorkerWorkspaceState,
+} from '@/lib/types';
+
+function resolveWorkerOwner(req: NextRequest) {
+  const { session, token } = authenticateRequest(req);
+  const store = getServerStore();
+
+  // If a bearer token was supplied but is invalid/expired, reject cleanly
+  if (token && !session) {
+    return {
+      ok: false as const,
+      response: jsonResponse({ error: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.' }, 401),
+    };
+  }
+
+  // Strictly enforce RBAC & Admin Z0-Blindness: admin/specialist MUST NEVER read or modify personal worker Z0 data
+  if (session && session.role !== 'worker') {
+    recordAudit(store, {
+      actorId: session.sub,
+      actorRole: session.role,
+      action: 'Chặn truy cập kho dữ liệu Z0 người lao động',
+      target: '/api/worker',
+      outcome: 'denied',
+      detail: `Vai trò ${session.role} bị chặn truy cập dữ liệu cá nhân Z0.`,
+    });
+    return {
+      ok: false as const,
+      response: jsonResponse(
+        { error: 'Vai trò này không có quyền truy cập dữ liệu cá nhân của người lao động.' },
+        403
+      ),
+    };
+  }
+
+  const isLocal = !session;
+  const ownerId = session ? session.sub : 'u-worker-local';
+  return { ok: true as const, store, session, isLocal, ownerId };
+}
+
+function buildWorkerResponse(
+  ownerId: string,
+  isLocal: boolean,
+  workspace: WorkerWorkspaceState
+) {
+  const store = getServerStore();
+  const userGrants = store.grants.filter((g) => g.ownerId === ownerId);
+  const userCases = store.cases.filter((c) => c.ownerId === ownerId);
+  const notifications = buildWorkerNotifications(store, workspace, userGrants);
+
+  return {
+    ownerId,
+    isLocal,
+    workspace,
+    lawPacks: store.lawPacks,
+    verifiedChannels: store.verifiedChannels,
+    grants: userGrants,
+    supportCases: userCases,
+    notifications,
+  };
+}
+
+export async function GET(req: NextRequest) {
+  const resolved = resolveWorkerOwner(req);
+  if (!resolved.ok) return resolved.response;
+  const { store, isLocal, ownerId } = resolved;
+
+  const workspace = getOrCreateWorkerWorkspace(store, ownerId, {
+    // Zero automatic mockup data: both local-only and newly registered workers start cleanly empty
+    // until they create a contract or explicitly opt into loading a starter profile.
+    seedIfMissing: false,
+  });
+
+  return jsonResponse(buildWorkerResponse(ownerId, isLocal, workspace));
+}
+
+export async function PATCH(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return jsonResponse({ error: 'Nguồn yêu cầu không hợp lệ.' }, 403);
+  }
+  const resolved = resolveWorkerOwner(req);
+  if (!resolved.ok) return resolved.response;
+  const { store, isLocal, ownerId } = resolved;
+
+  const parsed = await parseSafeJsonBody<Record<string, unknown>>(req);
+  if (!parsed.ok) return jsonResponse({ error: parsed.error }, 400);
+  const body = parsed.data;
+  const action = sanitizePlainText(String(body.action ?? ''), 48);
+
+  const workspace = getOrCreateWorkerWorkspace(store, ownerId, {
+    seedIfMissing: false,
+  });
+
+  if (action === 'init-starter-profile') {
+    const seeded = createSeededWorkerWorkspace(ownerId);
+    store.workerWorkspaces.set(ownerId, seeded);
+    saveServerStoreSnapshot(store);
+    return jsonResponse(buildWorkerResponse(ownerId, isLocal, seeded));
+  }
+
+  if (action === 'create-contract') {
+    const title = sanitizePlainText(String(body.title ?? ''), 120);
+    const employerAlias = sanitizePlainText(String(body.employerAlias ?? ''), 100);
+    const countryCode = sanitizePlainText(String(body.countryCode ?? 'TW'), 6).toUpperCase();
+    const baseHourlyMinor = Math.round(Number(body.baseHourlyMinor ?? 0));
+    if (!title || !employerAlias || !Number.isFinite(baseHourlyMinor) || baseHourlyMinor <= 0) {
+      return jsonResponse({ error: 'Nhập đầy đủ tên hợp đồng, đơn vị sử dụng và lương giờ.' }, 400);
+    }
+    const maxHousing = Number(body.maxLegalHousingDeductionMinor ?? 1200000);
+    const contract: ContractRecord = {
