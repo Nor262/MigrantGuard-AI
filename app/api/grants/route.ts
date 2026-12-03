@@ -115,3 +115,100 @@ export async function POST(req: NextRequest) {
 
   const now = new Date();
   const expires = new Date(now.getTime() + boundedDays * 24 * 60 * 60 * 1000);
+
+  const newGrant: ConsentGrant = {
+    id: `gr-${crypto.randomBytes(3).toString('hex')}`,
+    ownerId: session.sub,
+    ownerAlias: session.displayName,
+    recipientType,
+    recipientId,
+    recipientName,
+    recipientFingerprint:
+      sanitizePlainText(String(body.recipientFingerprint ?? ''), 64) ||
+      'fp:ed25519:4b8e:91f2:cc04:a71d',
+    purpose,
+    scopeFields,
+    redactedFields,
+    casePackHash,
+    createdAt: now.toISOString(),
+    expiresAt: expires.toISOString(),
+    status: 'active',
+  };
+
+  store.grants.unshift(newGrant);
+  recordAudit(store, {
+    actorId: session.sub,
+    actorRole: 'worker',
+    action: 'Cấp quyền chia sẻ Z1',
+    target: newGrant.id,
+    outcome: 'allowed',
+    detail: `Tạo quyền chia sẻ ${boundedDays} ngày tới ${recipientName} (${redactedFields.length} trường đã che).`,
+  });
+
+  return jsonResponse({ grant: newGrant }, 201);
+}
+
+export async function PATCH(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return jsonResponse({ error: 'Nguồn yêu cầu không hợp lệ.' }, 403);
+  }
+  const { session } = authenticateRequest(req);
+  if (!session) {
+    return jsonResponse({ error: 'Cần đăng nhập để quản lý quyền chia sẻ.' }, 401);
+  }
+  const store = getServerStore();
+  if (session.role !== 'worker') {
+    return jsonResponse({ error: 'Chỉ chủ sở hữu dữ liệu mới có thể thu hồi hoặc gia hạn.' }, 403);
+  }
+
+  const parsed = await parseSafeJsonBody<Record<string, unknown>>(req);
+  if (!parsed.ok) return jsonResponse({ error: parsed.error }, 400);
+  const body = parsed.data;
+
+  const grantId = sanitizePlainText(String(body.grantId ?? ''), 64);
+  const action = sanitizePlainText(String(body.action ?? ''), 32);
+
+  const grant = store.grants.find((g) => g.id === grantId && g.ownerId === session.sub);
+  if (!grant) {
+    return jsonResponse({ error: 'Không tìm thấy quyền chia sẻ hợp lệ.' }, 404);
+  }
+
+  if (action === 'revoke') {
+    grant.status = 'revoked';
+    grant.revokedAt = new Date().toISOString();
+    recordAudit(store, {
+      actorId: session.sub,
+      actorRole: 'worker',
+      action: 'Thu hồi quyền chia sẻ',
+      target: grant.id,
+      outcome: 'allowed',
+      detail: `Thu hồi ngay quyền truy cập của ${grant.recipientName}.`,
+    });
+    return jsonResponse({ grant });
+  }
+
+  if (action === 'extend') {
+    if (grant.status === 'revoked') {
+      return jsonResponse(
+        { error: 'Quyền chia sẻ đã bị thu hồi vĩnh viễn. Vui lòng tạo quyền chia sẻ mới nếu muốn cấp lại.' },
+        400
+      );
+    }
+    const rawDays = Number(body.days ?? 14);
+    const addDays = Number.isFinite(rawDays) ? Math.max(1, Math.min(14, Math.round(rawDays))) : 14;
+    const baseMs = Math.max(Date.now(), Date.parse(grant.expiresAt) || Date.now());
+    grant.expiresAt = new Date(baseMs + addDays * 24 * 60 * 60 * 1000).toISOString();
+    grant.status = 'active';
+    recordAudit(store, {
+      actorId: session.sub,
+      actorRole: 'worker',
+      action: 'Gia hạn quyền chia sẻ',
+      target: grant.id,
+      outcome: 'allowed',
+      detail: `Gia hạn thêm ${addDays} ngày cho ${grant.recipientName}.`,
+    });
+    return jsonResponse({ grant });
+  }
+
+  return jsonResponse({ error: 'Hành động cập nhật quyền không hợp lệ.' }, 400);
+}
