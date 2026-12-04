@@ -251,3 +251,88 @@ export async function PATCH(req: NextRequest) {
     return jsonResponse({ error: authz.reason }, 403);
   }
 
+  if (action === 'worker-message') {
+    if (session.role !== 'worker') {
+      return jsonResponse({ error: 'Chỉ người lao động mới dùng hành động này.' }, 403);
+    }
+    const text = sanitizePlainText(String(body.text ?? ''), 1500);
+    if (!text) return jsonResponse({ error: 'Nội dung tin nhắn không được để trống.' }, 400);
+    targetCase.messages.push({
+      id: `m-${crypto.randomBytes(3).toString('hex')}`,
+      senderRole: 'worker',
+      senderName: session.displayName,
+      text,
+      createdAt: new Date().toISOString(),
+    });
+    targetCase.updatedAt = new Date().toISOString();
+    return jsonResponse({ supportCase: targetCase });
+  }
+
+  if (session.role !== 'specialist') {
+    return jsonResponse({ error: 'Chỉ chuyên viên hỗ trợ mới có quyền xử lý ca.' }, 403);
+  }
+
+  if (action === 'assign') {
+    targetCase.assignedSpecialistId = session.sub;
+    targetCase.assignedSpecialistName = session.displayName;
+    targetCase.status = 'in_review';
+    targetCase.updatedAt = new Date().toISOString();
+  } else if (action === 'priority') {
+    const p = body.priority;
+    if (p !== 'high' && p !== 'medium' && p !== 'low') {
+      return jsonResponse({ error: 'Mức ưu tiên không hợp lệ.' }, 400);
+    }
+    targetCase.priority = p;
+    targetCase.updatedAt = new Date().toISOString();
+  } else if (action === 'escalate') {
+    const note = sanitizePlainText(String(body.note ?? ''), 600);
+    if (!note) {
+      return jsonResponse({ error: 'Cần ghi rõ lý do chuyển tuyến chuyên gia.' }, 400);
+    }
+    targetCase.status = 'escalated';
+    targetCase.escalationNote = note;
+    targetCase.updatedAt = new Date().toISOString();
+  } else if (action === 'close' || action === 'reopen') {
+    targetCase.status = action === 'close' ? 'closed' : 'in_review';
+    targetCase.updatedAt = new Date().toISOString();
+  } else if (action === 'reply') {
+    // FR-SUP-07: Enforce mandatory 6-point safety & non-legal-advice checklist server-side
+    const checklist = body.checklist as SpecialistChecklist | undefined;
+    if (!checklist || !isSpecialistChecklistComplete(checklist)) {
+      return jsonResponse(
+        {
+          error:
+            'Cần hoàn tất đủ 6 mục kiểm tra an toàn & không đưa kết luận pháp lý trước khi gửi phản hồi.',
+        },
+        400
+      );
+    }
+    const text = sanitizePlainText(String(body.text ?? ''), 2000);
+    if (!text) {
+      return jsonResponse({ error: 'Nội dung phản hồi không được để trống.' }, 400);
+    }
+    targetCase.messages.push({
+      id: `m-${crypto.randomBytes(3).toString('hex')}`,
+      senderRole: 'specialist',
+      senderName: session.displayName,
+      text,
+      createdAt: new Date().toISOString(),
+      checklistVerified: true,
+    });
+    targetCase.status = 'waiting_worker';
+    targetCase.updatedAt = new Date().toISOString();
+  } else {
+    return jsonResponse({ error: 'Hành động xử lý ca không hợp lệ.' }, 400);
+  }
+
+  recordAudit(store, {
+    actorId: session.sub,
+    actorRole: 'specialist',
+    action: `Xử lý ca (${action})`,
+    target: targetCase.code,
+    outcome: 'allowed',
+    detail: `Cập nhật trạng thái ${targetCase.status} với quyền chia sẻ đang hợp lệ.`,
+  });
+
+  return jsonResponse({ supportCase: targetCase });
+}
