@@ -292,3 +292,102 @@ export async function PATCH(req: NextRequest) {
     return jsonResponse({ incident: inc });
   }
 
+  if (action === 'add-channel') {
+    const name = sanitizePlainText(String(body.name ?? ''), 120);
+    const phone = sanitizePlainText(String(body.phone ?? ''), 40);
+    const countryCode = sanitizePlainText(String(body.countryCode ?? 'TW'), 8).toUpperCase();
+    const countryName = sanitizePlainText(String(body.countryName ?? 'Đài Loan'), 60);
+    const hours = sanitizePlainText(String(body.hours ?? '09:00–17:00'), 60);
+    const website = sanitizePlainText(String(body.website ?? ''), 200);
+    if (website && !isSafeUrl(website)) {
+      return jsonResponse({ error: 'Đường dẫn liên hệ không hợp lệ.' }, 400);
+    }
+    if (!name || !phone) {
+      return jsonResponse({ error: 'Nhập đủ tên tổ chức và số điện thoại đã xác minh.' }, 400);
+    }
+    const channel: VerifiedChannel = {
+      id: `ch-${crypto.randomBytes(3).toString('hex')}`,
+      countryCode,
+      countryName,
+      name,
+      type: body.type === 'emergency' || body.type === 'union' || body.type === 'embassy' ? body.type : 'ngo',
+      languages: ['Tiếng Việt', 'English'],
+      phone,
+      hours,
+      verifiedAt: new Date().toISOString().slice(0, 10),
+    };
+    store.verifiedChannels.unshift(channel);
+    recordAudit(store, {
+      actorId: session.sub,
+      actorRole: 'admin',
+      action: 'Thêm danh bạ hỗ trợ xác minh',
+      target: channel.name,
+      outcome: 'allowed',
+      detail: `Thêm kênh ${channel.countryCode} · ${channel.phone}.`,
+    });
+    return jsonResponse({ channel }, 201);
+  }
+
+  if (action === 'add-law-source') {
+    const title = sanitizePlainText(String(body.title ?? ''), 140);
+    const authority = sanitizePlainText(String(body.authority ?? ''), 120);
+    const countryCode = sanitizePlainText(String(body.countryCode ?? 'TW'), 6).toUpperCase();
+    const url = sanitizePlainText(String(body.url ?? ''), 220);
+    if (!title || !authority || !/^[A-Z]{2,3}$/.test(countryCode)) {
+      return jsonResponse({ error: 'Nhập đầy đủ tên nguồn luật, cơ quan ban hành và mã quốc gia.' }, 400);
+    }
+    if (url && !isSafeUrl(url)) {
+      return jsonResponse({ error: 'URL nguồn luật phải bắt đầu bằng https:// hoặc http://.' }, 400);
+    }
+    const source: KnowledgeSourceRecord = {
+      id: `ks-${countryCode.toLowerCase()}-${crypto.randomBytes(2).toString('hex')}`,
+      countryCode,
+      title,
+      authority,
+      url: url || 'https://law.moj.gov.tw',
+      lastSyncedAt: new Date().toISOString().slice(0, 10),
+      status: 'pending_review',
+      rulesIndexed: 0,
+    };
+    store.knowledgeSources.unshift(source);
+    recordAudit(store, {
+      actorId: session.sub,
+      actorRole: 'admin',
+      action: 'Thêm nguồn luật chính thống',
+      target: `${source.countryCode} · ${source.title}`,
+      outcome: 'allowed',
+      detail: `Cơ quan: ${source.authority}.`,
+    });
+    return jsonResponse({ source }, 201);
+  }
+
+  if (action === 'update-settings') {
+    const retention = Math.round(Number(body.auditRetentionDays ?? store.adminSettings.auditRetentionDays));
+    const sessionMins = Math.round(Number(body.defaultSessionMinutes ?? store.adminSettings.defaultSessionMinutes));
+    if (!Number.isFinite(retention) || retention < 30 || retention > 3650) {
+      return jsonResponse({ error: 'Thời gian lưu nhật ký kiểm toán phải từ 30 đến 3650 ngày.' }, 400);
+    }
+    if (!Number.isFinite(sessionMins) || sessionMins < 15 || sessionMins > 1440) {
+      return jsonResponse({ error: 'Thời hạn phiên đăng nhập phải từ 15 đến 1440 phút.' }, 400);
+    }
+    store.adminSettings = {
+      maintenanceMode: Boolean(body.maintenanceMode),
+      auditRetentionDays: retention,
+      strictSodEnabled: body.strictSodEnabled !== false,
+      autoCachePurgeOnPublish: body.autoCachePurgeOnPublish !== false,
+      defaultSessionMinutes: sessionMins,
+    };
+    saveServerStoreSnapshot(store);
+    recordAudit(store, {
+      actorId: session.sub,
+      actorRole: 'admin',
+      action: 'Cập nhật cấu hình hệ thống Z3',
+      target: 'adminSettings',
+      outcome: 'allowed',
+      detail: `Audit ${retention}d · Session ${sessionMins}m · SoD=${store.adminSettings.strictSodEnabled}.`,
+    });
+    return jsonResponse({ adminSettings: store.adminSettings });
+  }
+
+  return jsonResponse({ error: 'Hành động quản trị không được hỗ trợ.' }, 400);
+}
