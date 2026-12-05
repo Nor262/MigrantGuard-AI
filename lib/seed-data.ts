@@ -23,8 +23,8 @@ import type {
 
 import { LANGUAGES as I18N_LANGUAGES, TRANSLATIONS } from './i18n';
 
-export const LANGUAGES = [{ code: 'vi' as const, label: 'Tiếng Việt', nativeLabel: 'Tiếng Việt' }, { code: 'en' as const, label: 'English', nativeLabel: 'English' }];
-export const UI_DICT: Record<string, Record<string, string>> = { vi: {}, en: {} };
+export const LANGUAGES = I18N_LANGUAGES;
+export const UI_DICT = TRANSLATIONS;
 
 export const INITIAL_LAW_PACKS: LawPack[] = [
   {
