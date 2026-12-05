@@ -155,3 +155,140 @@ export async function PATCH(req: NextRequest) {
       pack.tufSignature = `tuf:1of3:${crypto.randomBytes(6).toString('hex')}`;
     } else {
       pack.reviewer2Id = session.sub;
+      pack.reviewer2Name = session.displayName;
+      pack.status = 'approved';
+      pack.tufSignature = `tuf:2of3:${crypto.randomBytes(8).toString('hex')}`;
+    }
+
+    let cachePurged = 0;
+    if (pack.status === 'approved') {
+      cachePurged = getAiResponseCache().invalidateCountry(pack.countryCode);
+    }
+
+    recordAudit(store, {
+      actorId: session.sub,
+      actorRole: 'admin',
+      action: pack.status === 'approved' ? 'Phát hành gói luật (2/2)' : 'Duyệt gói luật (1/2)',
+      target: `${pack.countryCode} ${pack.version}`,
+      outcome: 'allowed',
+      detail: `Chữ ký duyệt từ ${session.displayName}. Trạng thái: ${pack.status}.${
+        pack.status === 'approved' ? ` Đã làm mới ${cachePurged} bản ghi cache AI.` : ''
+      }`,
+    });
+
+    return jsonResponse({ lawPack: pack, cachePurged });
+  }
+
+  if (action === 'create-law-pack-draft') {
+    const countryCode = sanitizePlainText(String(body.countryCode ?? ''), 8).toUpperCase();
+    const countryName = sanitizePlainText(String(body.countryName ?? ''), 80);
+    const version = sanitizePlainText(String(body.version ?? ''), 32);
+    const effectiveFrom = sanitizePlainText(String(body.effectiveFrom ?? '2027-01-01'), 16);
+    if (!/^[A-Z]{2,3}$/.test(countryCode) || !countryName || !version) {
+      return jsonResponse({ error: 'Nhập đúng mã quốc gia (2–3 chữ in hoa), tên quốc gia và phiên bản.' }, 400);
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom)) {
+      return jsonResponse({ error: 'Ngày hiệu lực cần theo định dạng YYYY-MM-DD.' }, 400);
+    }
+    const draft: LawPack = {
+      id: `lp-${countryCode.toLowerCase()}-${crypto.randomBytes(3).toString('hex')}`,
+      countryCode,
+      countryName,
+      version,
+      status: 'pending_review',
+      effectiveFrom,
+      recordedAt: new Date().toISOString().slice(0, 10),
+      authorId: session.sub, // Authenticated admin is recorded as author -> cannot self-approve!
+      authorName: session.displayName,
+      regressionPassed: false,
+      tufSignature: 'unsigned-draft',
+      rules: [],
+    };
+    store.lawPacks.unshift(draft);
+    recordAudit(store, {
+      actorId: session.sub,
+      actorRole: 'admin',
+      action: 'Tạo dự thảo gói luật',
+      target: `${countryCode} ${version}`,
+      outcome: 'allowed',
+      detail: `Tạo dự thảo mới bởi ${session.displayName} (cần 2 người duyệt khác để phát hành).`,
+    });
+    return jsonResponse({ lawPack: draft }, 201);
+  }
+
+  if (action === 'verify-org') {
+    const orgId = sanitizePlainText(String(body.orgId ?? ''), 64);
+    const decision = body.decision === 'approved' ? 'approved' : 'rejected';
+    const item = store.orgVerifications.find((v) => v.id === orgId);
+    if (!item) return jsonResponse({ error: 'Không tìm thấy hồ sơ tổ chức.' }, 404);
+    if (decision === 'approved' && !item.documentsComplete) {
+      return jsonResponse(
+        { error: 'Hồ sơ chưa đầy đủ giấy tờ xác minh, không thể duyệt.' },
+        400
+      );
+    }
+    item.status = decision;
+    recordAudit(store, {
+      actorId: session.sub,
+      actorRole: 'admin',
+      action: decision === 'approved' ? 'Xác minh chuyên viên' : 'Từ chối hồ sơ chuyên viên',
+      target: `${item.applicantName} (${item.orgName})`,
+      outcome: 'allowed',
+      detail: `Quyết định: ${decision}.`,
+    });
+    return jsonResponse({ orgVerification: item });
+  }
+
+  if (action === 'update-radar-policy') {
+    const minK = Math.round(Number(body.minK ?? store.radarPolicy.minK));
+    const maxEpsilon = Number(body.maxEpsilon ?? store.radarPolicy.maxEpsilon);
+    if (!Number.isFinite(minK) || minK < RADAR_MIN_K_FLOOR) {
+      return jsonResponse(
+        { error: `Ngưỡng ẩn danh k không được thấp hơn sàn an toàn (${RADAR_MIN_K_FLOOR}).` },
+        400
+      );
+    }
+    if (!Number.isFinite(maxEpsilon) || maxEpsilon < 0.2 || maxEpsilon > RADAR_MAX_EPSILON_CEILING) {
+      return jsonResponse(
+        {
+          error: `Ngân sách riêng tư ε phải nằm trong khoảng [0.2 .. ${RADAR_MAX_EPSILON_CEILING}].`,
+        },
+        400
+      );
+    }
+    store.radarPolicy = {
+      minK,
+      maxEpsilon: Number(maxEpsilon.toFixed(2)),
+      modeBEnabled: RADAR_MODE_B_ENABLED,
+    };
+    recordAudit(store, {
+      actorId: session.sub,
+      actorRole: 'admin',
+      action: 'Cập nhật chính sách Ra-đa lương',
+      target: `k>=${minK}, ε<=${store.radarPolicy.maxEpsilon}`,
+      outcome: 'allowed',
+      detail: 'Áp dụng ngưỡng ẩn danh k và trần ngân sách riêng tư ε.',
+    });
+    return jsonResponse({ radarPolicy: store.radarPolicy });
+  }
+
+  if (action === 'update-incident') {
+    const incidentId = sanitizePlainText(String(body.incidentId ?? ''), 32);
+    const status = body.status;
+    if (status !== 'open' && status !== 'investigating' && status !== 'resolved') {
+      return jsonResponse({ error: 'Trạng thái sự cố không hợp lệ.' }, 400);
+    }
+    const inc = store.incidents.find((i) => i.id === incidentId);
+    if (!inc) return jsonResponse({ error: 'Không tìm thấy sự cố.' }, 404);
+    inc.status = status;
+    recordAudit(store, {
+      actorId: session.sub,
+      actorRole: 'admin',
+      action: 'Cập nhật sự cố bảo mật',
+      target: inc.id,
+      outcome: 'allowed',
+      detail: `Chuyển trạng thái sang ${status}.`,
+    });
+    return jsonResponse({ incident: inc });
+  }
+
