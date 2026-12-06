@@ -135,3 +135,80 @@ export function classifyAiError(err: unknown): AiServiceError {
   );
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Execute an async Gemini SDK operation with bounded timeout + exponential backoff retry.
+ */
+export async function executeWithRetryAndTimeout<T>(
+  operation: (attempt: number) => Promise<T>,
+  options: RetryOptions = {}
+): Promise<T> {
+  const cfg = { ...DEFAULT_RETRY, ...options };
+  let lastError: AiServiceError | null = null;
+
+  for (let attempt = 0; attempt <= cfg.maxRetries; attempt += 1) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(
+            new AiServiceError(
+              'timeout',
+              `AI request timed out after ${cfg.timeoutMs}ms`,
+              504,
+              true
+            )
+          );
+        }, cfg.timeoutMs);
+      });
+
+      const result = await Promise.race([operation(attempt), timeoutPromise]);
+      if (timer) clearTimeout(timer);
+      return result;
+    } catch (err) {
+      if (timer) clearTimeout(timer);
+      const classified = classifyAiError(err);
+      lastError = classified;
+      if (!classified.retryable || attempt >= cfg.maxRetries) {
+        throw classified;
+      }
+      const jitter = Math.floor(Math.random() * 140);
+      const backoff = cfg.baseDelayMs * Math.pow(2, attempt) + jitter;
+      await sleep(backoff);
+    }
+  }
+
+  throw lastError ?? new AiServiceError('upstream_error', 'AI operation failed', 502, false);
+}
+
+/**
+ * Rough token count estimator (~4 chars per token for Latin, ~2 for CJK/Indic/SEA scripts)
+ * used when upstream usage metadata is omitted.
+ */
+export function estimateTokens(text: string): number {
+  if (!text) return 0;
+  const nonAscii = (text.match(/[^\x00-\x7F]/g) ?? []).length;
+  const ascii = text.length - nonAscii;
+  return Math.max(1, Math.ceil(ascii / 4 + nonAscii / 2));
+}
+
+/**
+ * Estimated USD cost per 1M tokens (approximate standard pricing for telemetry dashboards).
+ */
+export function estimateModelCostUsd(
+  model: AiModelId | 'deterministic' | 'cache',
+  inputTokens: number,
+  outputTokens: number
+): number {
+  if (model === 'deterministic' || model === 'cache') return 0;
+  const rates: Record<AiModelId, { inPerM: number; outPerM: number }> = {
+    'gemini-3.5-flash-lite': { inPerM: 0.075, outPerM: 0.3 },
+    'gemini-helium': { inPerM: 0.25, outPerM: 1.0 },
+  };
+  const r = rates[model];
+  const usd = (inputTokens * r.inPerM + outputTokens * r.outPerM) / 1_000_000;
+  return Number(usd.toFixed(6));
+}
