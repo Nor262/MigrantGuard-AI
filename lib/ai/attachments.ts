@@ -139,3 +139,120 @@ export function validateAndPrepareAttachments(raw: unknown): AttachmentValidatio
 
     const mimeRaw = String(item.mimeType ?? '').trim().toLowerCase();
     if (!ALLOWED_ATTACHMENT_MIMES.has(mimeRaw)) {
+      return {
+        ok: false,
+        attachments: [],
+        totalBytes: 0,
+        error: `Định dạng tệp không được hỗ trợ (${mimeRaw || 'unknown'}). Chỉ hỗ trợ ảnh JPG/PNG/WebP, PDF và TXT/MD/CSV.`,
+      };
+    }
+    const mimeType = mimeRaw as SupportedAttachmentMime;
+
+    const cleanName = sanitizePlainText(String(item.name ?? 'document'), 120) || 'document';
+    const rawB64 = typeof item.dataBase64 === 'string' ? stripDataUrlPrefix(item.dataBase64) : '';
+    if (!rawB64) {
+      return {
+        ok: false,
+        attachments: [],
+        totalBytes: 0,
+        error: `Tệp "${cleanName}" rỗng hoặc thiếu dữ liệu.`,
+      };
+    }
+
+    // Fast pre-decode base64 size cap (~1.37x raw size)
+    if (rawB64.length > Math.ceil((MAX_ATTACHMENT_BYTES * 4) / 3) + 64) {
+      return {
+        ok: false,
+        attachments: [],
+        totalBytes: 0,
+        error: `Tệp "${cleanName}" vượt quá giới hạn 8 MB.`,
+      };
+    }
+
+    if (!/^[A-Za-z0-9+/=]+$/.test(rawB64)) {
+      return {
+        ok: false,
+        attachments: [],
+        totalBytes: 0,
+        error: `Dữ liệu mã hóa tệp "${cleanName}" không hợp lệ.`,
+      };
+    }
+
+    const buf = Buffer.from(rawB64, 'base64');
+    if (buf.length === 0 || buf.length > MAX_ATTACHMENT_BYTES) {
+      return {
+        ok: false,
+        attachments: [],
+        totalBytes: 0,
+        error: `Tệp "${cleanName}" vượt quá giới hạn 8 MB hoặc rỗng.`,
+      };
+    }
+
+    totalBytes += buf.length;
+    if (totalBytes > MAX_TOTAL_ATTACHMENT_BYTES) {
+      return {
+        ok: false,
+        attachments: [],
+        totalBytes: 0,
+        error: 'Tổng dung lượng các tệp đính kèm vượt quá 16 MB.',
+      };
+    }
+
+    if (!verifyMagicBytes(buf, mimeType)) {
+      return {
+        ok: false,
+        attachments: [],
+        totalBytes: 0,
+        error: `Nội dung tệp "${cleanName}" không khớp định dạng ${mimeType}.`,
+      };
+    }
+
+    const sha256 = `sha256:${crypto.createHash('sha256').update(buf).digest('hex')}`;
+
+    if (mimeType === 'text/plain' || mimeType === 'text/markdown' || mimeType === 'text/csv') {
+      const rawText = buf.toString('utf8').slice(0, MAX_TEXT_ATTACHMENT_CHARS);
+      const inj = detectPromptInjection(rawText);
+      if (inj.flagged) {
+        return {
+          ok: false,
+          attachments: [],
+          totalBytes: 0,
+          blockedInjection: true,
+          error: 'Phát hiện chỉ thị hệ thống bất thường bên trong tệp văn bản đính kèm.',
+        };
+      }
+      const pii = redactPiiBeforeLlm(rawText);
+      prepared.push({
+        name: cleanName,
+        mimeType,
+        kind: 'text',
+        byteSize: buf.length,
+        sha256,
+        extractedText: pii.redactedText,
+        piiRedactedCount: pii.redactedCategories.length,
+      });
+    } else if (mimeType === 'application/pdf') {
+      prepared.push({
+        name: cleanName,
+        mimeType,
+        kind: 'pdf',
+        byteSize: buf.length,
+        sha256,
+        base64Data: buf.toString('base64'),
+        piiRedactedCount: 0,
+      });
+    } else {
+      prepared.push({
+        name: cleanName,
+        mimeType,
+        kind: 'image',
+        byteSize: buf.length,
+        sha256,
+        base64Data: buf.toString('base64'),
+        piiRedactedCount: 0,
+      });
+    }
+  }
+
+  return { ok: true, attachments: prepared, totalBytes };
+}
