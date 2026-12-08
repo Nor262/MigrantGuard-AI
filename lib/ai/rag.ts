@@ -116,3 +116,97 @@ export function cosineSimilarity(a: number[], b: number[]): number {
 /**
  * Build metadata-tagged chunks from an approved Bitemporal Law Pack and optional Z0 contract snippets.
  */
+export function buildChunksForJurisdiction(
+  lawPack: LawPack,
+  rules: LawRule[],
+  ephemeralContractSnippet?: string
+): RagChunk[] {
+  const chunks: RagChunk[] = [];
+
+  for (const rule of rules) {
+    const fullDoc = `${rule.title}. ${rule.summary} Công thức/Quy định: ${rule.formulaText}. Nguồn: ${rule.sourceCitation}. Chủ đề: ${rule.topic}.`;
+    const parts = chunkText(fullDoc, { chunkSize: 340, overlap: 60 });
+    parts.forEach((part, idx) => {
+      chunks.push({
+        id: `${lawPack.id}:${rule.id}:c${idx}`,
+        sourceType: 'law_rule',
+        ruleId: rule.id,
+        countryCode: lawPack.countryCode,
+        lawPackVersion: lawPack.version,
+        hierarchy: rule.hierarchy,
+        effectiveFrom: rule.effectiveFrom,
+        sourceCitation: rule.sourceCitation,
+        title: rule.title,
+        text: part,
+      });
+    });
+  }
+
+  if (ephemeralContractSnippet && ephemeralContractSnippet.trim()) {
+    const parts = chunkText(ephemeralContractSnippet, { chunkSize: 280, overlap: 48 });
+    parts.slice(0, 6).forEach((part, idx) => {
+      chunks.push({
+        id: `ephemeral-contract:c${idx}`,
+        sourceType: 'contract_snippet',
+        countryCode: lawPack.countryCode,
+        lawPackVersion: lawPack.version,
+        sourceCitation: 'Trích đoạn hợp đồng cục bộ (Z0 ephemeral)',
+        title: `Contract Clause Snippet #${idx + 1}`,
+        text: part,
+      });
+    });
+  }
+
+  return chunks;
+}
+
+/**
+ * Lexical BM25 scoring across chunks.
+ */
+export function scoreChunksBm25(query: string, chunks: RagChunk[]): Map<string, number> {
+  const scores = new Map<string, number>();
+  if (chunks.length === 0) return scores;
+
+  const queryTerms = tokenizeMultilingual(query);
+  const tokenizedDocs = chunks.map((c) => ({
+    id: c.id,
+    tokens: tokenizeMultilingual(`${c.title} ${c.text}`),
+  }));
+
+  const avgDocLen =
+    tokenizedDocs.reduce((sum, d) => sum + d.tokens.length, 0) / Math.max(1, tokenizedDocs.length);
+  const N = tokenizedDocs.length;
+  const k1 = 1.5;
+  const b = 0.75;
+
+  const docFreq = new Map<string, number>();
+  for (const term of new Set(queryTerms)) {
+    let df = 0;
+    for (const d of tokenizedDocs) {
+      if (d.tokens.includes(term)) df += 1;
+    }
+    docFreq.set(term, df);
+  }
+
+  for (const d of tokenizedDocs) {
+    let score = 0;
+    const dl = d.tokens.length || 1;
+    for (const term of queryTerms) {
+      const tf = d.tokens.filter((t) => t === term).length;
+      if (tf === 0) continue;
+      const df = docFreq.get(term) ?? 0;
+      const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
+      const num = tf * (k1 + 1);
+      const den = tf + k1 * (1 - b + (b * dl) / Math.max(1, avgDocLen));
+      score += idf * (num / den);
+    }
+    scores.set(d.id, Number(score.toFixed(4)));
+  }
+
+  return scores;
+}
+
+/**
+ * Compute embeddings via Gemini `gemini-embedding-2` with digest-based caching.
+ * Returns null gracefully if GEMINI_API_KEY is not configured or embedding fails.
+ */
