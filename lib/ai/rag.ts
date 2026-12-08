@@ -210,3 +210,169 @@ export function scoreChunksBm25(query: string, chunks: RagChunk[]): Map<string, 
  * Compute embeddings via Gemini `gemini-embedding-2` with digest-based caching.
  * Returns null gracefully if GEMINI_API_KEY is not configured or embedding fails.
  */
+export async function embedTextsCached(
+  texts: string[],
+  allowRemoteEmbedding = true
+): Promise<Array<number[] | null>> {
+  if (!allowRemoteEmbedding || texts.length === 0) {
+    return texts.map(() => null);
+  }
+  const ai = getGeminiClient();
+  if (!ai) {
+    return texts.map(() => null);
+  }
+
+  const cache = getEmbeddingStore();
+  const digests = texts.map(digestText);
+  const missingIndices: number[] = [];
+  const missingTexts: string[] = [];
+
+  digests.forEach((d, idx) => {
+    if (!cache.has(d)) {
+      missingIndices.push(idx);
+      missingTexts.push(texts[idx]);
+    }
+  });
+
+  if (missingTexts.length > 0) {
+    try {
+      const res = await executeWithRetryAndTimeout(
+        () =>
+          ai.models.embedContent({
+            model: 'gemini-embedding-2',
+            contents: missingTexts,
+          }),
+        { maxRetries: 1, timeoutMs: 8_000 }
+      );
+      const vectors = res.embeddings ?? [];
+      missingIndices.forEach((origIdx, vIdx) => {
+        const vals = vectors[vIdx]?.values;
+        if (Array.isArray(vals) && vals.length > 0) {
+          if (cache.size > 600) {
+            const firstKey = cache.keys().next().value;
+            if (firstKey) cache.delete(firstKey);
+          }
+          cache.set(digests[origIdx], vals);
+        }
+      });
+    } catch {
+      // Fall back cleanly to BM25 lexical retrieval when embedding API is unavailable
+    }
+  }
+
+  return digests.map((d) => cache.get(d) ?? null);
+}
+
+/**
+ * Layer 3 — Hybrid Bitemporal RAG Engine.
+ * Step 1: Hard Bitemporal jurisdiction pre-filter (zero cross-country contamination).
+ * Step 2: Document chunking (Law Pack rules + optional ephemeral Z0 contract snippet).
+ * Step 3: Hybrid BM25 + `gemini-embedding-2` cosine similarity fused via Reciprocal Rank Fusion (RRF).
+ */
+export async function retrieveBitemporalRag(params: {
+  lawPacks: LawPack[];
+  countryCode: string;
+  asOfDate: string;
+  knownAsOfDate?: string;
+  query: string;
+  contractSnippet?: string;
+  topK?: number;
+  enableVectorEmbedding?: boolean;
+}): Promise<HybridRagResult> {
+  const lawQuery = queryLawRulesBitemporal({
+    lawPacks: params.lawPacks,
+    countryCode: params.countryCode,
+    asOfDate: params.asOfDate,
+    knownAsOfDate: params.knownAsOfDate,
+  });
+
+  if (!lawQuery.supported || !lawQuery.lawPack) {
+    return {
+      lawQuery,
+      chunks: [],
+      formattedContext: '',
+      retrievalMode: 'lexical_bm25',
+      queryEmbedding: null,
+      totalIndexedChunks: 0,
+    };
+  }
+
+  const allChunks = buildChunksForJurisdiction(
+    lawQuery.lawPack,
+    lawQuery.rules,
+    params.contractSnippet
+  );
+  const bm25Map = scoreChunksBm25(params.query, allChunks);
+
+  // Attempt semantic vector embedding via gemini-embedding-2
+  const allowEmbed = params.enableVectorEmbedding !== false;
+  const embeddedBatch = await embedTextsCached(
+    [params.query, ...allChunks.map((c) => `${c.title}: ${c.text}`)],
+    allowEmbed
+  );
+  const queryEmbedding = embeddedBatch[0] ?? null;
+  const chunkEmbeddings = embeddedBatch.slice(1);
+  const hasVectors =
+    queryEmbedding !== null && chunkEmbeddings.some((v) => v !== null && v.length > 0);
+
+  const vectorScoreMap = new Map<string, number>();
+  if (hasVectors && queryEmbedding) {
+    allChunks.forEach((chunk, idx) => {
+      const vec = chunkEmbeddings[idx];
+      if (vec) {
+        vectorScoreMap.set(chunk.id, Number(cosineSimilarity(queryEmbedding, vec).toFixed(4)));
+      }
+    });
+  }
+
+  // Reciprocal Rank Fusion (RRF) combining BM25 rank + Vector cosine rank + Legal Hierarchy bias
+  const rrfK = 60;
+  const bm25Order = [...allChunks].sort(
+    (a, b) => (bm25Map.get(b.id) ?? 0) - (bm25Map.get(a.id) ?? 0)
+  );
+  const vectorOrder = hasVectors
+    ? [...allChunks].sort(
+        (a, b) => (vectorScoreMap.get(b.id) ?? -1) - (vectorScoreMap.get(a.id) ?? -1)
+      )
+    : [];
+
+  const bm25Rank = new Map(bm25Order.map((c, idx) => [c.id, idx + 1]));
+  const vectorRank = new Map(vectorOrder.map((c, idx) => [c.id, idx + 1]));
+
+  const scored: RetrievedChunk[] = allChunks.map((chunk) => {
+    const bScore = bm25Map.get(chunk.id) ?? 0;
+    const vScore = hasVectors ? (vectorScoreMap.get(chunk.id) ?? null) : null;
+    const rrfBm25 = 1 / (rrfK + (bm25Rank.get(chunk.id) ?? allChunks.length));
+    const rrfVec = hasVectors
+      ? 1.35 / (rrfK + (vectorRank.get(chunk.id) ?? allChunks.length))
+      : 0;
+    const hierarchyBonus = chunk.hierarchy === 'national' ? 0.002 : 0;
+    const fused = Number((rrfBm25 + rrfVec + hierarchyBonus).toFixed(5));
+    return {
+      ...chunk,
+      score: fused,
+      bm25Score: bScore,
+      vectorScore: vScore,
+    };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  const topK = Math.max(1, Math.min(8, params.topK ?? 5));
+  const selected = scored.slice(0, topK);
+
+  const formattedContext = selected
+    .map((c) => {
+      const tag = c.ruleId ? `[${c.ruleId}]` : '[CONTRACT_SNIPPET]';
+      return `${tag} ${c.title}: ${c.text} (Source: ${c.sourceCitation}${c.effectiveFrom ? `, Effective: ${c.effectiveFrom}` : ''})`;
+    })
+    .join('\n');
+
+  return {
+    lawQuery,
+    chunks: selected,
+    formattedContext,
+    retrievalMode: hasVectors ? 'hybrid_vector_bm25' : 'lexical_bm25',
+    queryEmbedding,
+    totalIndexedChunks: allChunks.length,
+  };
+}
