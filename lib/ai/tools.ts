@@ -177,3 +177,136 @@ export const MCP_TOOLS: McpToolDefinition[] = [
           startTime,
           endTime,
           breakMinutes,
+          overnight: shift.overnight,
+          totalMinutes: shift.totalMinutes,
+          totalHours: Number((shift.totalMinutes / 60).toFixed(2)),
+          estimatedPayMinor,
+          estimatedPayFormatted:
+            estimatedPayMinor !== null ? formatMoneyMinor(estimatedPayMinor, currency) : 'Chưa đủ dữ liệu',
+        },
+      };
+    },
+  },
+  {
+    name: 'evaluate_transition_timeline',
+    description:
+      'Run the Rights Compliance Navigator (RCN) feasibility checker on job-transfer / resignation notice milestones and produce concrete counterexamples if a deadline or notice period is violated.',
+    allowedRoles: ['guest', 'worker', 'specialist'],
+    inputSchema: {
+      type: 'object',
+      properties: {
+        noticeDayOffset: {
+          type: 'number',
+          description:
+            'Optional override day offset for the employer notice milestone (e.g. 10 vs required minimum day 14).',
+        },
+        transferFilingDayOffset: {
+          type: 'number',
+          description: 'Optional override day offset for filing the transfer dossier.',
+        },
+      },
+    },
+    execute: (args) => {
+      const milestones: RcnMilestone[] = INITIAL_RCN_MILESTONES.map((m, idx) => {
+        if (idx === 0 && Number.isFinite(Number(args.noticeDayOffset))) {
+          return { ...m, dayOffset: Math.round(Number(args.noticeDayOffset)) };
+        }
+        if (idx === 1 && Number.isFinite(Number(args.transferFilingDayOffset))) {
+          return { ...m, dayOffset: Math.round(Number(args.transferFilingDayOffset)) };
+        }
+        return { ...m };
+      });
+      const result = evaluateRcnTimeline(milestones);
+      return {
+        ok: true,
+        data: {
+          feasible: result.feasible,
+          milestonesChecked: milestones.length,
+          violations: result.violations,
+        },
+      };
+    },
+  },
+  {
+    name: 'lookup_verified_channels',
+    description:
+      'Look up verified labor protection hotlines, emergency numbers, NGOs, unions, and embassies for a destination country.',
+    allowedRoles: ['guest', 'worker', 'specialist', 'admin'],
+    inputSchema: {
+      type: 'object',
+      properties: {
+        countryCode: {
+          type: 'string',
+          description: 'ISO 2-letter country code (TW, KR, MY, JP, etc.).',
+        },
+        type: {
+          type: 'string',
+          description: 'Optional filter: emergency, ngo, union, or embassy.',
+        },
+      },
+      required: ['countryCode'],
+    },
+    execute: (args, ctx) => {
+      const cc = String(args.countryCode ?? ctx.defaultCountryCode).trim().toUpperCase();
+      const channelType = typeof args.type === 'string' ? args.type.trim().toLowerCase() : '';
+      const channels = ctx.store.verifiedChannels.filter(
+        (c) =>
+          (c.countryCode.toUpperCase() === cc || c.type === 'emergency') &&
+          (!channelType || c.type === channelType)
+      );
+      return {
+        ok: true,
+        data: {
+          countryCode: cc,
+          count: channels.length,
+          channels: channels.map((c) => ({
+            name: c.name,
+            type: c.type,
+            phone: c.phone,
+            hours: c.hours,
+            languages: c.languages,
+            verifiedAt: c.verifiedAt,
+          })),
+        },
+      };
+    },
+  },
+  {
+    name: 'check_law_pack_impact_diff',
+    description:
+      'Compare two Law Pack versions on synthetic benchmark fixtures (Z3 governance tool for Specialists & Admins; zero access to real worker records).',
+    allowedRoles: ['specialist', 'admin'],
+    inputSchema: {
+      type: 'object',
+      properties: {
+        countryCode: {
+          type: 'string',
+          description: 'ISO country code to inspect approved vs draft law pack differences.',
+        },
+      },
+      required: ['countryCode'],
+    },
+    execute: (args, ctx) => {
+      const cc = String(args.countryCode ?? 'TW').trim().toUpperCase();
+      const matching = ctx.store.lawPacks.filter((p) => p.countryCode.toUpperCase() === cc);
+      if (matching.length === 0) {
+        return { ok: false, error: `No law packs found for country ${cc}.` };
+      }
+      const oldPack = matching[matching.length - 1];
+      const newPack = matching[0];
+      const rows = diffLawPacksSynthetic(oldPack, newPack);
+      return {
+        ok: true,
+        data: {
+          countryCode: cc,
+          compared: `${oldPack.version} -> ${newPack.version}`,
+          rows,
+        },
+      };
+    },
+  },
+];
+
+/**
+ * List tools available for a given role in standard MCP `tools/list` format.
+ */
