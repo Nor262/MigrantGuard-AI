@@ -212,3 +212,105 @@ const PROHIBITED_LEGAL_VERDICT_PATTERNS: RegExp[] = [
  * 3. Flags & softens prohibited legal-verdict claims.
  * 4. Guarantees a localized non-legal-advice disclaimer.
  */
+export function validateAndSanitizeAiOutput(params: {
+  rawAnswer: string;
+  citedRuleIds?: string[];
+  approvedRules: LawRule[];
+  lang: SupportedLang;
+}): OutputGuardrailResult {
+  const flags: string[] = [];
+  let cleanAnswer = params.rawAnswer.trim();
+
+  // 1. Strip accidental PII echo
+  const piiCheck = redactPiiBeforeLlm(cleanAnswer);
+  if (piiCheck.redactedCategories.length > 0) {
+    cleanAnswer = piiCheck.redactedText;
+    flags.push(`output_pii_redacted:${piiCheck.redactedCategories.join(',')}`);
+  }
+
+  // 2. Check for prohibited legal-verdict guarantees
+  for (const pat of PROHIBITED_LEGAL_VERDICT_PATTERNS) {
+    if (pat.test(cleanAnswer)) {
+      flags.push('prohibited_legal_verdict_softened');
+      cleanAnswer = cleanAnswer.replace(pat, '[reference guidance only]');
+    }
+  }
+
+  // 3. Bound length cleanly
+  if (cleanAnswer.length > 2200) {
+    cleanAnswer = `${cleanAnswer.slice(0, 2190).trim()}…`;
+    flags.push('output_length_truncated');
+  }
+
+  // 4. Verify cited rule IDs strictly against approved Law Pack rules
+  const approvedById = new Map(params.approvedRules.map((r) => [r.id.toUpperCase(), r]));
+  const strippedHallucinatedRuleIds: string[] = [];
+  const matchedRules: LawRule[] = [];
+
+  if (Array.isArray(params.citedRuleIds) && params.citedRuleIds.length > 0) {
+    for (const rawId of params.citedRuleIds) {
+      const normalizedId = String(rawId ?? '').trim().toUpperCase();
+      if (!normalizedId) continue;
+      const found = approvedById.get(normalizedId);
+      if (found) {
+        if (!matchedRules.some((m) => m.id === found.id)) {
+          matchedRules.push(found);
+        }
+      } else {
+        strippedHallucinatedRuleIds.push(rawId);
+      }
+    }
+    if (strippedHallucinatedRuleIds.length > 0) {
+      flags.push(`stripped_unverified_citations:${strippedHallucinatedRuleIds.length}`);
+    }
+  }
+
+  const finalRules = matchedRules.length > 0 ? matchedRules : params.approvedRules;
+  const verifiedCitations = finalRules.map((r) => `${r.id} · ${r.title} (${r.sourceCitation})`);
+
+  return {
+    answer: cleanAnswer,
+    verifiedCitations,
+    strippedHallucinatedRuleIds,
+    guardrailFlags: flags,
+    disclaimer: LOCALIZED_DISCLAIMERS[params.lang] ?? LOCALIZED_DISCLAIMERS.vi,
+  };
+}
+
+/**
+ * Safely parse structured JSON output from Gemini Interactions API
+ * (handles both raw JSON and occasional markdown code fences).
+ */
+export function parseStructuredAgentJson(rawText: string): {
+  answer: string;
+  citedRuleIds: string[];
+  needsHumanSpecialist: boolean;
+  confidence: 'high' | 'medium' | 'insufficient_data';
+} | null {
+  const trimmed = rawText.trim();
+  if (!trimmed) return null;
+
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  const candidate = fenced ? fenced[1].trim() : trimmed;
+
+  try {
+    const parsed = JSON.parse(candidate) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object' || typeof parsed.answer !== 'string') {
+      return null;
+    }
+    const conf = parsed.confidence;
+    return {
+      answer: parsed.answer.trim(),
+      citedRuleIds: Array.isArray(parsed.citedRuleIds)
+        ? parsed.citedRuleIds.map((id) => String(id)).filter(Boolean)
+        : [],
+      needsHumanSpecialist: parsed.needsHumanSpecialist === true,
+      confidence:
+        conf === 'high' || conf === 'medium' || conf === 'insufficient_data'
+          ? conf
+          : 'medium',
+    };
+  } catch {
+    return null;
+  }
+}
