@@ -310,3 +310,89 @@ export const MCP_TOOLS: McpToolDefinition[] = [
 /**
  * List tools available for a given role in standard MCP `tools/list` format.
  */
+export function listMcpToolsForRole(role: AiCallerRole) {
+  return MCP_TOOLS.filter((t) => t.allowedRoles.includes(role)).map((t) => ({
+    name: t.name,
+    description: t.description,
+    inputSchema: t.inputSchema,
+  }));
+}
+
+/**
+ * Return Gemini Interactions API `{ type: "function", name, description, parameters }` declarations
+ * filtered strictly by the caller's RBAC role.
+ */
+export function getGeminiToolDeclarations(role: AiCallerRole) {
+  return MCP_TOOLS.filter((t) => t.allowedRoles.includes(role)).map((t) => ({
+    type: 'function' as const,
+    name: t.name,
+    description: t.description,
+    parameters: t.inputSchema,
+  }));
+}
+
+/**
+ * Execute a named tool with strict RBAC role verification and timing trace.
+ */
+export function executeMcpTool(
+  toolName: string,
+  rawArgs: unknown,
+  ctx: ToolExecutionContext
+): { ok: true; data: unknown; trace: ToolTraceRecord } | { ok: false; error: string; trace: ToolTraceRecord } {
+  const started = Date.now();
+  const args =
+    rawArgs && typeof rawArgs === 'object' && !Array.isArray(rawArgs)
+      ? (rawArgs as Record<string, unknown>)
+      : {};
+
+  const def = MCP_TOOLS.find((t) => t.name === toolName);
+  if (!def) {
+    const durationMs = Date.now() - started;
+    return {
+      ok: false,
+      error: `Unknown tool: ${toolName}`,
+      trace: { toolName, args, ok: false, summary: 'Unknown tool', durationMs },
+    };
+  }
+
+  if (!def.allowedRoles.includes(ctx.role)) {
+    const durationMs = Date.now() - started;
+    return {
+      ok: false,
+      error: `RBAC denied: role '${ctx.role}' is not permitted to invoke tool '${toolName}'.`,
+      trace: {
+        toolName,
+        args,
+        ok: false,
+        summary: `RBAC denied for role ${ctx.role}`,
+        durationMs,
+      },
+    };
+  }
+
+  try {
+    const result = def.execute(args, ctx);
+    const durationMs = Date.now() - started;
+    if (!result.ok) {
+      return {
+        ok: false,
+        error: result.error,
+        trace: { toolName, args, ok: false, summary: result.error, durationMs },
+      };
+    }
+    const summaryText = JSON.stringify(result.data).slice(0, 140);
+    return {
+      ok: true,
+      data: result.data,
+      trace: { toolName, args, ok: true, summary: summaryText, durationMs },
+    };
+  } catch (err) {
+    const durationMs = Date.now() - started;
+    const msg = err instanceof Error ? err.message : 'Tool execution error';
+    return {
+      ok: false,
+      error: msg,
+      trace: { toolName, args, ok: false, summary: msg, durationMs },
+    };
+  }
+}
