@@ -192,3 +192,80 @@ function extractTextFromInteraction(interaction: {
   return interaction.output_text?.trim() ?? '';
 }
 
+function buildMultimodalUserContent(
+  userPrompt: string,
+  attachments: PreparedAttachment[],
+  standaloneContractSnippet?: string
+): Array<Record<string, unknown>> {
+  const parts: Array<Record<string, unknown>> = [{ type: 'text', text: userPrompt }];
+  let hasTextAttachment = false;
+  for (const att of attachments) {
+    if (att.kind === 'image' && att.base64Data) {
+      parts.push({
+        type: 'image',
+        data: att.base64Data,
+        mime_type: att.mimeType,
+      });
+    } else if (att.kind === 'pdf' && att.base64Data) {
+      parts.push({
+        type: 'document',
+        data: att.base64Data,
+        mime_type: 'application/pdf',
+      });
+    } else if (att.kind === 'text' && att.extractedText) {
+      hasTextAttachment = true;
+      parts.push({
+        type: 'text',
+        text: `<attached_document name="${att.name}" mime="${att.mimeType}" sha256="${att.sha256}">\n${att.extractedText}\n</attached_document>`,
+      });
+    }
+  }
+  if (!hasTextAttachment && standaloneContractSnippet && standaloneContractSnippet.trim().length > 0) {
+    parts.push({
+      type: 'text',
+      text: `<user_contract_snippet>\n${standaloneContractSnippet.trim()}\n</user_contract_snippet>`,
+    });
+  }
+  return parts;
+}
+
+function buildDeterministicFallback(params: {
+  countryName: string;
+  lawPackVersion: string;
+  effectiveFrom: string;
+  chunks: { title: string; text: string; sourceCitation: string }[];
+  shortfallSummary: string;
+  hasAttachments: boolean;
+  lang: SupportedLang;
+}): string {
+  if (params.lang === 'en') {
+    return [
+      `Based on verified Law Pack ${params.countryName} ${params.lawPackVersion} (effective ${params.effectiveFrom}):`,
+      ...params.chunks.slice(0, 3).map((c) => `• ${c.title}: ${c.text} (${c.sourceCitation}).`),
+      params.shortfallSummary ? `• Payroll context: ${params.shortfallSummary}` : '',
+      params.hasAttachments
+        ? '• Attached document SHA-256 fingerprint verified locally. Live AI OCR is unavailable right now — review extracted text or configure the server Gemini API key for image/PDF OCR.'
+        : '',
+      'Safe next step: keep sealed SHA-256 evidence on your device, send a polite written question to HR, or share a time-limited 14-day grant with a verified specialist.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  return [
+    `Dựa trên Gói luật đã duyệt ${params.countryName} ${params.lawPackVersion} (hiệu lực từ ${params.effectiveFrom}):`,
+    ...params.chunks.slice(0, 3).map((c) => `• ${c.title}: ${c.text} (${c.sourceCitation}).`),
+    params.shortfallSummary ? `• Ngữ cảnh đối chiếu hiện tại: ${params.shortfallSummary}` : '',
+    params.hasAttachments
+      ? '• Tệp đính kèm đã được kiểm tra định dạng và băm vân tay SHA-256 tạm thời (không lưu máy chủ). Dịch vụ OCR AI trực tiếp hiện tạm gián đoạn — vui lòng thử lại sau hoặc kiểm tra cấu hình khóa API trên máy chủ.'
+      : '',
+    'Bước tiếp theo an toàn: lưu bằng chứng vào Kho cục bộ (Z0), gửi câu hỏi lịch sự bằng văn bản cho Nhân sự, hoặc mở quyền chia sẻ có hạn 14 ngày cho chuyên viên đã xác minh.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+function formatSseEvent(event: string, data: unknown): Uint8Array {
+  return new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
