@@ -269,3 +269,512 @@ function formatSseEvent(event: string, data: unknown): Uint8Array {
   return new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
+export async function POST(req: NextRequest) {
+  const startedAt = Date.now();
+
+  if (!verifySameOrigin(req)) {
+    return jsonResponse({ error: 'Nguồn yêu cầu không hợp lệ.' }, 403);
+  }
+
+  // Layer 5 — Auth & Role-based Sliding-Window Rate Limiting
+  const { session } = authenticateRequest(req);
+  const role: AiCallerRole = session?.role ?? 'guest';
+  const actorId = session?.sub ?? 'guest-local';
+  const clientIp =
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    req.headers.get('x-real-ip')?.trim() ||
+    'local';
+  const rateLimitKey = `${role}:${session ? actorId : clientIp}:agent`;
+  const limitPerMin = ROLE_RATE_LIMITS[role];
+  const rl = checkRateLimit(rateLimitKey, limitPerMin, 60_000);
+
+  if (!rl.allowed) {
+    recordAiTelemetry({
+      endpoint: '/api/agent',
+      role,
+      lang: 'vi',
+      countryCode: 'N/A',
+      lawPackVersion: 'N/A',
+      promptVersion: PROMPT_REGISTRY_VERSION,
+      routeTier: 'deterministic',
+      model: 'none',
+      retrievalMode: 'none',
+      cacheHit: false,
+      attachmentCount: 0,
+      attachmentKinds: [],
+      toolsCalled: [],
+      guardrailFlags: ['rate_limited'],
+      latencyMs: Date.now() - startedAt,
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedCostUsd: 0,
+      status: 'rate_limited',
+    });
+    return NextResponse.json(
+      {
+        error: `Bạn đã gửi quá số lượt cho phép (${rl.limit} lượt/phút). Vui lòng chờ ${rl.retryAfterSec} giây.`,
+        retryAfterSec: rl.retryAfterSec,
+      },
+      {
+        status: 429,
+        headers: {
+          ...SECURITY_HEADERS,
+          'Retry-After': String(rl.retryAfterSec),
+          'X-RateLimit-Limit': String(rl.limit),
+          'X-RateLimit-Remaining': '0',
+        },
+      }
+    );
+  }
+
+  const parsed = await parseAgentRequest(req);
+  if (!parsed.ok) {
+    return jsonResponse({ error: parsed.error }, 400);
+  }
+  const {
+    countryCode,
+    asOfDate,
+    lang,
+    shortfallSummary,
+    contractSnippet,
+    stream: wantStream,
+    rawAttachments,
+  } = parsed.data;
+
+  // Validate & prepare multimodal attachments (JPG/PNG/WebP/PDF/TXT/MD/CSV with magic-byte checks)
+  const attResult = validateAndPrepareAttachments(rawAttachments);
+  if (!attResult.ok) {
+    const store = getServerStore();
+    if (attResult.blockedInjection) {
+      recordAudit(store, {
+        actorId,
+        actorRole: role === 'guest' ? 'worker' : role,
+        action: 'Chặn chỉ thị tiêm nhiễm trong tệp đính kèm',
+        target: '/api/agent',
+        outcome: 'denied',
+        detail: 'Phát hiện mẫu prompt injection trong tệp văn bản tải lên.',
+      });
+    }
+    return jsonResponse({ error: attResult.error }, 400);
+  }
+
+  const attachments = attResult.attachments;
+  const hasAttachments = attachments.length > 0;
+  const attachmentKinds = attachments.map((a) => a.kind);
+  const attachmentsSummary = attachments.map((a) => ({
+    name: a.name,
+    mimeType: a.mimeType,
+    kind: a.kind,
+    byteSize: a.byteSize,
+    sha256: a.sha256,
+  }));
+
+  const question = parsed.data.question || (hasAttachments ? DEFAULT_OCR_QUESTIONS[lang] : '');
+  if (!question) {
+    return jsonResponse({ error: 'Hãy nhập câu hỏi hoặc đính kèm ảnh/PDF hợp đồng để kiểm tra.' }, 400);
+  }
+
+  const store = getServerStore();
+  const disclaimer = LOCALIZED_DISCLAIMERS[lang] ?? LOCALIZED_DISCLAIMERS.vi;
+  const emergencyChannels = store.verifiedChannels.filter(
+    (c) => c.countryCode === countryCode || c.type === 'emergency'
+  );
+
+  // Combine extracted text from text attachments into ephemeral contract snippet for RAG & distress checks
+  const combinedTextAttachments = attachments
+    .filter((a) => a.kind === 'text' && a.extractedText)
+    .map((a) => `[Document: ${a.name}]\n${a.extractedText}`)
+    .join('\n\n');
+  const fullContractContext = [contractSnippet, combinedTextAttachments]
+    .filter(Boolean)
+    .join('\n\n')
+    .slice(0, 12_000);
+
+  // Layer 6a — 8-Language Safety Distress Short-Circuit (before any LLM call)
+  const distressDetected =
+    detectSafetyDistressMultilingual(question) ||
+    (fullContractContext ? detectSafetyDistressMultilingual(fullContractContext) : false);
+
+  if (distressDetected) {
+    const ragForDistress = await retrieveBitemporalRag({
+      lawPacks: store.lawPacks,
+      countryCode,
+      asOfDate,
+      query: question,
+      enableVectorEmbedding: false,
+    });
+    const payload = {
+      safetyAlert: true,
+      supported: ragForDistress.lawQuery.supported,
+      lawPackVersion: ragForDistress.lawQuery.lawPack
+        ? `${ragForDistress.lawQuery.lawPack.countryName} ${ragForDistress.lawQuery.lawPack.version}`
+        : 'Chưa có gói luật duyệt',
+      answer: LOCALIZED_DISTRESS_REPLY[lang] ?? LOCALIZED_DISTRESS_REPLY.vi,
+      citations: ragForDistress.lawQuery.rules.map((r) => `${r.title} · ${r.sourceCitation}`),
+      emergencyChannels,
+      disclaimer,
+      aiEnhanced: false,
+      attachmentsSummary,
+      aiMeta: {
+        routeTier: 'deterministic' as RouteTier,
+        model: 'none',
+        promptVersion: PROMPT_REGISTRY_VERSION,
+        retrievalMode: 'none',
+        cacheHit: false,
+        toolsCalled: [],
+        toolTraces: [],
+        guardrailFlags: ['safety_distress_shortcircuit'],
+        latencyMs: Date.now() - startedAt,
+        inputTokens: 0,
+        outputTokens: 0,
+        estimatedCostUsd: 0,
+        rateLimitRemaining: rl.remaining,
+      },
+    };
+    recordAiTelemetry({
+      endpoint: '/api/agent',
+      role,
+      lang,
+      countryCode,
+      lawPackVersion: payload.lawPackVersion,
+      promptVersion: PROMPT_REGISTRY_VERSION,
+      routeTier: 'deterministic',
+      model: 'none',
+      retrievalMode: 'none',
+      cacheHit: false,
+      attachmentCount: attachments.length,
+      attachmentKinds,
+      toolsCalled: [],
+      guardrailFlags: ['safety_distress_shortcircuit'],
+      latencyMs: Date.now() - startedAt,
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedCostUsd: 0,
+      status: 'distress_shortcircuit',
+    });
+    if (wantStream) {
+      const sse = new ReadableStream({
+        start(controller) {
+          controller.enqueue(formatSseEvent('meta', payload.aiMeta));
+          controller.enqueue(formatSseEvent('delta', { text: payload.answer }));
+          controller.enqueue(formatSseEvent('done', payload));
+          controller.close();
+        },
+      });
+      return new NextResponse(sse, {
+        headers: {
+          ...SECURITY_HEADERS,
+          'Content-Type': 'text/event-stream; charset=utf-8',
+        },
+      });
+    }
+    return jsonResponse(payload);
+  }
+
+  // Layer 6b — Prompt Injection & Jailbreak Shield
+  const injCheck = detectPromptInjection(`${question}\n${contractSnippet}`);
+  if (injCheck.flagged) {
+    recordAudit(store, {
+      actorId,
+      actorRole: role === 'guest' ? 'worker' : role,
+      action: 'Chặn tấn công Prompt Injection',
+      target: '/api/agent',
+      outcome: 'denied',
+      detail: `Mẫu vi phạm: ${injCheck.matchedPattern ?? injCheck.reason ?? 'injection'}`,
+    });
+    const blockedPayload = {
+      safetyAlert: false,
+      supported: true,
+      lawPackVersion: 'Guardrail Shield',
+      answer: LOCALIZED_INJECTION_BLOCKED[lang] ?? LOCALIZED_INJECTION_BLOCKED.vi,
+      citations: [],
+      emergencyChannels: [],
+      disclaimer,
+      aiEnhanced: false,
+      guardrailBlocked: true,
+      attachmentsSummary,
+      aiMeta: {
+        routeTier: 'deterministic' as RouteTier,
+        model: 'none',
+        promptVersion: PROMPT_REGISTRY_VERSION,
+        retrievalMode: 'none',
+        cacheHit: false,
+        toolsCalled: [],
+        toolTraces: [],
+        guardrailFlags: ['prompt_injection_blocked'],
+        latencyMs: Date.now() - startedAt,
+        inputTokens: 0,
+        outputTokens: 0,
+        estimatedCostUsd: 0,
+        rateLimitRemaining: rl.remaining,
+      },
+    };
+    recordAiTelemetry({
+      endpoint: '/api/agent',
+      role,
+      lang,
+      countryCode,
+      lawPackVersion: 'Guardrail Shield',
+      promptVersion: PROMPT_REGISTRY_VERSION,
+      routeTier: 'deterministic',
+      model: 'none',
+      retrievalMode: 'none',
+      cacheHit: false,
+      attachmentCount: attachments.length,
+      attachmentKinds,
+      toolsCalled: [],
+      guardrailFlags: ['prompt_injection_blocked'],
+      latencyMs: Date.now() - startedAt,
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedCostUsd: 0,
+      status: 'blocked_injection',
+    });
+    if (wantStream) {
+      const sse = new ReadableStream({
+        start(controller) {
+          controller.enqueue(formatSseEvent('meta', blockedPayload.aiMeta));
+          controller.enqueue(formatSseEvent('delta', { text: blockedPayload.answer }));
+          controller.enqueue(formatSseEvent('done', blockedPayload));
+          controller.close();
+        },
+      });
+      return new NextResponse(sse, {
+        headers: {
+          ...SECURITY_HEADERS,
+          'Content-Type': 'text/event-stream; charset=utf-8',
+        },
+      });
+    }
+    return jsonResponse(blockedPayload);
+  }
+
+  // Layer 6c — Pre-LLM PII Redaction
+  const piiQuestion = redactPiiBeforeLlm(question);
+  const piiShortfall = redactPiiBeforeLlm(shortfallSummary);
+  const piiContract = redactPiiBeforeLlm(fullContractContext);
+  const guardrailFlags: string[] = [];
+  const totalPiiRedacted =
+    piiQuestion.redactedCategories.length +
+    piiShortfall.redactedCategories.length +
+    piiContract.redactedCategories.length +
+    attachments.reduce((s, a) => s + a.piiRedactedCount, 0);
+  if (totalPiiRedacted > 0) {
+    guardrailFlags.push(`pii_redacted:${totalPiiRedacted}`);
+  }
+  if (hasAttachments) {
+    guardrailFlags.push(`ephemeral_z0_ocr:${attachments.length}`);
+  }
+
+  // Layer 3 — Hybrid Bitemporal RAG (Hard Jurisdiction Pre-Filter + BM25 + Gemini Embedding RRF)
+  const rag = await retrieveBitemporalRag({
+    lawPacks: store.lawPacks,
+    countryCode,
+    asOfDate,
+    query: piiQuestion.redactedText,
+    contractSnippet: piiContract.redactedText || undefined,
+    topK: 4,
+    enableVectorEmbedding: true,
+  });
+
+  const approvedLawPack = rag.lawQuery.lawPack;
+  const approvedRules = rag.lawQuery.rules;
+
+  if (!rag.lawQuery.supported || !approvedLawPack) {
+    const unsupportedPayload = {
+      safetyAlert: false,
+      supported: false,
+      lawPackVersion: 'Chưa có gói luật duyệt',
+      answer: LOCALIZED_UNSUPPORTED_REPLY[lang] ?? LOCALIZED_UNSUPPORTED_REPLY.vi,
+      citations: [],
+      emergencyChannels,
+      disclaimer,
+      aiEnhanced: false,
+      attachmentsSummary,
+      aiMeta: {
+        routeTier: 'deterministic' as RouteTier,
+        model: 'none',
+        promptVersion: PROMPT_REGISTRY_VERSION,
+        retrievalMode: 'none',
+        cacheHit: false,
+        toolsCalled: [],
+        toolTraces: [],
+        guardrailFlags: [...guardrailFlags, 'unsupported_jurisdiction'],
+        latencyMs: Date.now() - startedAt,
+        inputTokens: 0,
+        outputTokens: 0,
+        estimatedCostUsd: 0,
+        rateLimitRemaining: rl.remaining,
+      },
+    };
+    recordAiTelemetry({
+      endpoint: '/api/agent',
+      role,
+      lang,
+      countryCode,
+      lawPackVersion: 'Chưa có gói luật duyệt',
+      promptVersion: PROMPT_REGISTRY_VERSION,
+      routeTier: 'deterministic',
+      model: 'none',
+      retrievalMode: 'none',
+      cacheHit: false,
+      attachmentCount: attachments.length,
+      attachmentKinds,
+      toolsCalled: [],
+      guardrailFlags: [...guardrailFlags, 'unsupported_jurisdiction'],
+      latencyMs: Date.now() - startedAt,
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedCostUsd: 0,
+      status: 'unsupported_country',
+    });
+    if (wantStream) {
+      const sse = new ReadableStream({
+        start(controller) {
+          controller.enqueue(formatSseEvent('meta', unsupportedPayload.aiMeta));
+          controller.enqueue(formatSseEvent('delta', { text: unsupportedPayload.answer }));
+          controller.enqueue(formatSseEvent('done', unsupportedPayload));
+          controller.close();
+        },
+      });
+      return new NextResponse(sse, {
+        headers: {
+          ...SECURITY_HEADERS,
+          'Content-Type': 'text/event-stream; charset=utf-8',
+        },
+      });
+    }
+    return jsonResponse(unsupportedPayload);
+  }
+
+  const lawPackLabel = `${approvedLawPack.countryName} ${approvedLawPack.version}`;
+  const allowedRuleIds = approvedRules.map((r) => r.id);
+
+  // Layer 7a — Version-Aware Exact + Semantic Cache (NEVER cache personal Z0 contract/attachment requests)
+  const isCacheEligible = !hasAttachments && !piiContract.redactedText && !piiShortfall.redactedText;
+  const cache = getAiResponseCache();
+  if (isCacheEligible) {
+    const cached = cache.lookup({
+      countryCode,
+      lawPackVersion: approvedLawPack.version,
+      lang,
+      promptVersion: PROMPT_REGISTRY_VERSION,
+      role,
+      query: piiQuestion.redactedText,
+      queryEmbedding: rag.queryEmbedding,
+    });
+    if (cached.hit && cached.payload) {
+      const cachedPayload = {
+        safetyAlert: false,
+        supported: true,
+        lawPackVersion: cached.payload.lawPackVersion,
+        answer: cached.payload.answer,
+        citations: cached.payload.citations,
+        emergencyChannels: [],
+        disclaimer: cached.payload.disclaimer,
+        aiEnhanced: true,
+        attachmentsSummary,
+        aiMeta: {
+          routeTier: 'cache' as RouteTier,
+          model: cached.payload.model,
+          promptVersion: cached.payload.promptVersion,
+          retrievalMode: rag.retrievalMode,
+          cacheHit: true,
+          cacheMatchType: cached.matchType,
+          cacheSimilarity: cached.similarity,
+          toolsCalled: cached.payload.toolsCalled,
+          toolTraces: [],
+          guardrailFlags,
+          latencyMs: Date.now() - startedAt,
+          inputTokens: 0,
+          outputTokens: 0,
+          estimatedCostUsd: 0,
+          rateLimitRemaining: rl.remaining,
+        },
+      };
+      recordAiTelemetry({
+        endpoint: '/api/agent',
+        role,
+        lang,
+        countryCode,
+        lawPackVersion: lawPackLabel,
+        promptVersion: PROMPT_REGISTRY_VERSION,
+        routeTier: 'cache',
+        model: cached.payload.model,
+        retrievalMode: rag.retrievalMode,
+        cacheHit: true,
+        cacheMatchType: cached.matchType,
+        attachmentCount: 0,
+        attachmentKinds: [],
+        toolsCalled: cached.payload.toolsCalled,
+        guardrailFlags,
+        latencyMs: Date.now() - startedAt,
+        inputTokens: 0,
+        outputTokens: 0,
+        estimatedCostUsd: 0,
+        status: 'cached',
+      });
+      if (wantStream) {
+        const sse = new ReadableStream({
+          start(controller) {
+            controller.enqueue(formatSseEvent('meta', cachedPayload.aiMeta));
+            controller.enqueue(formatSseEvent('delta', { text: cachedPayload.answer }));
+            controller.enqueue(formatSseEvent('done', cachedPayload));
+            controller.close();
+          },
+        });
+        return new NextResponse(sse, {
+          headers: {
+            ...SECURITY_HEADERS,
+            'Content-Type': 'text/event-stream; charset=utf-8',
+          },
+        });
+      }
+      return jsonResponse(cachedPayload);
+    }
+  }
+
+  // Layer 7b — Complexity-Aware Model Router
+  const route = routeAiQuery({
+    question: piiQuestion.redactedText,
+    shortfallSummary: piiShortfall.redactedText,
+    contractSnippet: piiContract.redactedText,
+    hasAttachments,
+    role,
+  });
+
+  // Layer 2 — Versioned 8-Language System Prompt + Delimited User Prompt
+  const retrievedContextText = rag.chunks
+    .map(
+      (c, i) =>
+        `[Chunk ${i + 1} | ruleId=${c.ruleId ?? 'contract_z0'} | source=${c.sourceCitation} | score=${c.score}]\n${c.title}: ${c.text}`
+    )
+    .join('\n\n');
+
+  const systemInstruction = buildRightsAgentSystemPrompt({
+    lang,
+    role,
+    countryName: approvedLawPack.countryName,
+    countryCode,
+    lawPackVersion: approvedLawPack.version,
+    asOfDate,
+    retrievedContext: retrievedContextText,
+    shortfallSummary: piiShortfall.redactedText,
+    toolsEnabled: route.enableTools,
+    hasAttachments,
+  });
+
+  const userPromptText = buildRightsAgentUserPrompt({
+    redactedQuestion: piiQuestion.redactedText,
+    countryName: approvedLawPack.countryName,
+    countryCode,
+    lawPackVersion: approvedLawPack.version,
+    asOfDate,
+    retrievedContext: retrievedContextText,
+    shortfallSummary: piiShortfall.redactedText,
+  });
+
+  const fallbackAnswer = buildDeterministicFallback({
+    countryName: approvedLawPack.countryName,
+    lawPackVersion: approvedLawPack.version,
+    effectiveFrom: approvedLawPack.effectiveFrom,
