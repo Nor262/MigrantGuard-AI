@@ -778,3 +778,386 @@ export async function POST(req: NextRequest) {
     countryName: approvedLawPack.countryName,
     lawPackVersion: approvedLawPack.version,
     effectiveFrom: approvedLawPack.effectiveFrom,
+    chunks: rag.chunks,
+    shortfallSummary: piiShortfall.redactedText,
+    hasAttachments,
+    lang,
+  });
+
+  const baseCitations = approvedRules.map((r) => `${r.title} · ${r.sourceCitation}`);
+
+  // Layer 1 — Gemini Client Check
+  const ai = getGeminiClient();
+  if (!ai) {
+    const missingKeyNotice =
+      lang === 'en'
+        ? 'Gemini API key is not configured on the server; showing deterministic verified Law Pack rules.'
+        : 'Chưa cấu hình GEMINI_API_KEY trên máy chủ; đang hiển thị đối chiếu quy tắc xác định từ Gói luật đã duyệt.';
+    const fallbackPayload = {
+      safetyAlert: false,
+      supported: true,
+      lawPackVersion: lawPackLabel,
+      answer: fallbackAnswer,
+      citations: baseCitations,
+      emergencyChannels: [],
+      disclaimer,
+      aiEnhanced: false,
+      aiNotice: missingKeyNotice,
+      aiErrorCode: 'MISSING_API_KEY',
+      attachmentsSummary,
+      aiMeta: {
+        routeTier: route.tier as RouteTier,
+        model: route.model,
+        promptVersion: PROMPT_REGISTRY_VERSION,
+        retrievalMode: rag.retrievalMode,
+        cacheHit: false,
+        toolsCalled: [],
+        toolTraces: [],
+        guardrailFlags,
+        latencyMs: Date.now() - startedAt,
+        inputTokens: 0,
+        outputTokens: 0,
+        estimatedCostUsd: 0,
+        rateLimitRemaining: rl.remaining,
+        errorCode: 'MISSING_API_KEY',
+      },
+    };
+    recordAiTelemetry({
+      endpoint: '/api/agent',
+      role,
+      lang,
+      countryCode,
+      lawPackVersion: lawPackLabel,
+      promptVersion: PROMPT_REGISTRY_VERSION,
+      routeTier: route.tier,
+      model: route.model,
+      retrievalMode: rag.retrievalMode,
+      cacheHit: false,
+      attachmentCount: attachments.length,
+      attachmentKinds,
+      toolsCalled: [],
+      guardrailFlags,
+      latencyMs: Date.now() - startedAt,
+      inputTokens: 0,
+      outputTokens: 0,
+      estimatedCostUsd: 0,
+      status: 'fallback',
+      errorCode: 'MISSING_API_KEY',
+    });
+    if (wantStream) {
+      const sse = new ReadableStream({
+        start(controller) {
+          controller.enqueue(formatSseEvent('meta', fallbackPayload.aiMeta));
+          controller.enqueue(formatSseEvent('notice', { code: 'MISSING_API_KEY', message: missingKeyNotice }));
+          controller.enqueue(formatSseEvent('delta', { text: fallbackAnswer }));
+          controller.enqueue(formatSseEvent('done', fallbackPayload));
+          controller.close();
+        },
+      });
+      return new NextResponse(sse, {
+        headers: {
+          ...SECURITY_HEADERS,
+          'Content-Type': 'text/event-stream; charset=utf-8',
+        },
+      });
+    }
+    return jsonResponse(fallbackPayload);
+  }
+
+  const tools = route.enableTools ? getGeminiToolDeclarations(role) : undefined;
+  const userContentParts = buildMultimodalUserContent(
+    userPromptText,
+    attachments,
+    piiContract.redactedText
+  );
+  const inputTokensEst =
+    estimateTokens(systemInstruction + userPromptText + piiContract.redactedText) +
+    attachments.filter((a) => a.kind !== 'text').length * 600;
+
+  // === STREAMING SSE EXECUTION (Layer 1 + Layer 4 Live Tool Traces + Layer 6 Output Guardrail) ===
+  if (wantStream) {
+    const sse = new ReadableStream({
+      async start(controller) {
+        const toolTraces: ToolTraceRecord[] = [];
+        const toolsCalled: string[] = [];
+
+        try {
+          controller.enqueue(
+            formatSseEvent('meta', {
+              routeTier: route.tier,
+              model: route.model,
+              thinkingLevel: route.thinkingLevel,
+              routeReason: route.reason,
+              promptVersion: PROMPT_REGISTRY_VERSION,
+              retrievalMode: rag.retrievalMode,
+              cacheHit: false,
+              attachmentsSummary,
+              rateLimitRemaining: rl.remaining,
+            })
+          );
+
+          const conversationSteps: Array<Record<string, unknown>> = [
+            { type: 'user_input', content: userContentParts },
+          ];
+
+          let rawAnswer = '';
+          let usedStreamDirect = false;
+
+          // If tools are enabled, resolve up to 2 tool-calling turns first with live tool SSE updates
+          if (tools && tools.length > 0) {
+            for (let turn = 0; turn < 2; turn++) {
+              const interaction = (await executeWithRetryAndTimeout(
+                () =>
+                  ai.interactions.create({
+                    model: route.model,
+                    input: conversationSteps as any,
+                    system_instruction: systemInstruction,
+                    tools: tools as any,
+                    generation_config: { thinking_level: route.thinkingLevel },
+                    store: false,
+                  }),
+                { timeoutMs: hasAttachments ? 60_000 : 25_000, maxRetries: 1 }
+              )) as {
+                output_text?: string;
+                steps?: Array<{
+                  type?: string;
+                  id?: string;
+                  name?: string;
+                  arguments?: Record<string, unknown>;
+                  content?: Array<{ type?: string; text?: string }>;
+                }>;
+              };
+
+              const fnCalls = (interaction.steps ?? []).filter((s) => s.type === 'function_call');
+              if (fnCalls.length === 0) {
+                rawAnswer = extractTextFromInteraction(interaction);
+                break;
+              }
+
+              conversationSteps.push(...(interaction.steps ?? []));
+              for (const call of fnCalls) {
+                const callName = call.name ?? 'unknown_tool';
+                controller.enqueue(
+                  formatSseEvent('tool_call', { name: callName, args: call.arguments ?? {} })
+                );
+                const execRes = executeMcpTool(callName, call.arguments ?? {}, {
+                  role,
+                  actorId,
+                  store,
+                  defaultCountryCode: countryCode,
+                  defaultAsOfDate: asOfDate,
+                });
+                toolTraces.push(execRes.trace);
+                toolsCalled.push(callName);
+                controller.enqueue(
+                  formatSseEvent('tool_result', {
+                    name: callName,
+                    ok: execRes.ok,
+                    durationMs: execRes.trace.durationMs,
+                  })
+                );
+                conversationSteps.push({
+                  type: 'function_result',
+                  call_id: call.id ?? callName,
+                  name: callName,
+                  result: JSON.stringify(execRes.ok ? execRes.data : { error: execRes.error }),
+                });
+              }
+            }
+          }
+
+          // Stream final text if we haven't received final prose yet
+          if (!rawAnswer) {
+            usedStreamDirect = true;
+            const streamResp = await executeWithRetryAndTimeout(
+              () =>
+                ai.interactions.create({
+                  model: route.model,
+                  input: conversationSteps as any,
+                  system_instruction: systemInstruction,
+                  generation_config: { thinking_level: route.thinkingLevel },
+                  stream: true,
+                  store: false,
+                }),
+              { timeoutMs: hasAttachments ? 60_000 : 25_000, maxRetries: 1 }
+            );
+
+            for await (const event of streamResp as AsyncIterable<{
+              event_type?: string;
+              delta?: { type?: string; text?: string };
+            }>) {
+              if (event.event_type === 'step.delta' && event.delta?.type === 'text' && event.delta.text) {
+                rawAnswer += event.delta.text;
+                controller.enqueue(formatSseEvent('delta', { text: event.delta.text }));
+              }
+            }
+          } else {
+            // Emit the non-streamed post-tool answer cleanly in chunks for responsive UX
+            controller.enqueue(formatSseEvent('delta', { text: rawAnswer }));
+          }
+
+          // Layer 6d — Output Guardrail (citation grounding, PII scrub, legal claim softening)
+          const matchedRuleIds = allowedRuleIds.filter((id) => rawAnswer.includes(id));
+          const guarded = validateAndSanitizeAiOutput({
+            rawAnswer: rawAnswer || fallbackAnswer,
+            citedRuleIds: matchedRuleIds,
+            approvedRules,
+            lang,
+          });
+          const allFlags = [...guardrailFlags, ...guarded.guardrailFlags];
+          const citations = guarded.verifiedCitations.length > 0 ? guarded.verifiedCitations : baseCitations;
+
+          const outputTokensEst = estimateTokens(guarded.answer);
+          const costUsd = estimateModelCostUsd(route.model, inputTokensEst, outputTokensEst);
+
+          if (isCacheEligible && rawAnswer.trim()) {
+            cache.set({
+              countryCode,
+              lawPackVersion: approvedLawPack.version,
+              lang,
+              promptVersion: PROMPT_REGISTRY_VERSION,
+              role,
+              query: piiQuestion.redactedText,
+              queryEmbedding: rag.queryEmbedding,
+              payload: {
+                answer: guarded.answer,
+                citations,
+                lawPackVersion: lawPackLabel,
+                disclaimer: guarded.disclaimer,
+                toolsCalled,
+                model: route.model,
+                promptVersion: PROMPT_REGISTRY_VERSION,
+              },
+            });
+          }
+
+          const finalPayload = {
+            safetyAlert: false,
+            supported: true,
+            lawPackVersion: lawPackLabel,
+            answer: guarded.answer,
+            citations,
+            emergencyChannels: [],
+            disclaimer: guarded.disclaimer,
+            aiEnhanced: Boolean(rawAnswer.trim()),
+            attachmentsSummary,
+            aiMeta: {
+              routeTier: route.tier as RouteTier,
+              model: route.model,
+              thinkingLevel: route.thinkingLevel,
+              routeReason: route.reason,
+              promptVersion: PROMPT_REGISTRY_VERSION,
+              retrievalMode: rag.retrievalMode,
+              cacheHit: false,
+              streamed: usedStreamDirect,
+              toolsCalled,
+              toolTraces: toolTraces.map((tr) => ({
+                toolName: tr.toolName,
+                ok: tr.ok,
+                durationMs: tr.durationMs,
+              })),
+              guardrailFlags: allFlags,
+              latencyMs: Date.now() - startedAt,
+              inputTokens: inputTokensEst,
+              outputTokens: outputTokensEst,
+              estimatedCostUsd: costUsd,
+              rateLimitRemaining: rl.remaining,
+            },
+          };
+
+          recordAiTelemetry({
+            endpoint: '/api/agent',
+            role,
+            lang,
+            countryCode,
+            lawPackVersion: lawPackLabel,
+            promptVersion: PROMPT_REGISTRY_VERSION,
+            routeTier: route.tier,
+            model: route.model,
+            retrievalMode: rag.retrievalMode,
+            cacheHit: false,
+            attachmentCount: attachments.length,
+            attachmentKinds,
+            toolsCalled,
+            guardrailFlags: allFlags,
+            latencyMs: Date.now() - startedAt,
+            inputTokens: inputTokensEst,
+            outputTokens: outputTokensEst,
+            estimatedCostUsd: costUsd,
+            status: 'ok',
+          });
+
+          controller.enqueue(formatSseEvent('done', finalPayload));
+        } catch (err) {
+          const classified: AiServiceError = classifyAiError(err);
+          const errorNotice =
+            lang === 'en'
+              ? `Live AI service notice (${classified.code}): showing verified deterministic Law Pack rules instead.`
+              : `Thông báo dịch vụ AI (${classified.code}): đang hiển thị đối chiếu quy tắc xác định từ Gói luật đã duyệt.`;
+
+          const fallbackPayload = {
+            safetyAlert: false,
+            supported: true,
+            lawPackVersion: lawPackLabel,
+            answer: fallbackAnswer,
+            citations: baseCitations,
+            emergencyChannels: [],
+            disclaimer,
+            aiEnhanced: false,
+            aiNotice: errorNotice,
+            aiErrorCode: classified.code,
+            attachmentsSummary,
+            aiMeta: {
+              routeTier: route.tier as RouteTier,
+              model: route.model,
+              promptVersion: PROMPT_REGISTRY_VERSION,
+              retrievalMode: rag.retrievalMode,
+              cacheHit: false,
+              toolsCalled,
+              toolTraces: toolTraces.map((tr) => ({
+                toolName: tr.toolName,
+                ok: tr.ok,
+                durationMs: tr.durationMs,
+              })),
+              guardrailFlags,
+              latencyMs: Date.now() - startedAt,
+              inputTokens: inputTokensEst,
+              outputTokens: 0,
+              estimatedCostUsd: 0,
+              rateLimitRemaining: rl.remaining,
+              errorCode: classified.code,
+            },
+          };
+
+          recordAiTelemetry({
+            endpoint: '/api/agent',
+            role,
+            lang,
+            countryCode,
+            lawPackVersion: lawPackLabel,
+            promptVersion: PROMPT_REGISTRY_VERSION,
+            routeTier: route.tier,
+            model: route.model,
+            retrievalMode: rag.retrievalMode,
+            cacheHit: false,
+            attachmentCount: attachments.length,
+            attachmentKinds,
+            toolsCalled,
+            guardrailFlags,
+            latencyMs: Date.now() - startedAt,
+            inputTokens: inputTokensEst,
+            outputTokens: 0,
+            estimatedCostUsd: 0,
+            status: 'error',
+            errorCode: classified.code,
+          });
+
+          controller.enqueue(formatSseEvent('notice', { code: classified.code, message: errorNotice }));
+          controller.enqueue(formatSseEvent('delta', { text: fallbackAnswer }));
+          controller.enqueue(formatSseEvent('done', fallbackPayload));
+        } finally {
+          controller.close();
+        }
+      },
+    });
+
