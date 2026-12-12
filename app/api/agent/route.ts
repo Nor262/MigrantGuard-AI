@@ -1161,3 +1161,259 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    return new NextResponse(sse, {
+      headers: {
+        ...SECURITY_HEADERS,
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'X-RateLimit-Limit': String(rl.limit),
+        'X-RateLimit-Remaining': String(rl.remaining),
+      },
+    });
+  }
+
+  // === NON-STREAMING STRUCTURED EXECUTION ===
+  const toolTraces: ToolTraceRecord[] = [];
+  const toolsCalled: string[] = [];
+
+  try {
+    const conversationSteps: Array<Record<string, unknown>> = [
+      { type: 'user_input', content: userContentParts },
+    ];
+
+    let rawText = '';
+    const useStructuredJson = !tools || tools.length === 0;
+
+    if (useStructuredJson) {
+      const interaction = (await executeWithRetryAndTimeout(
+        () =>
+          ai.interactions.create({
+            model: route.model,
+            input: conversationSteps as any,
+            system_instruction: systemInstruction,
+            generation_config: { thinking_level: route.thinkingLevel },
+            response_format: {
+              type: 'text',
+              mime_type: 'application/json',
+              schema: RIGHTS_AGENT_OUTPUT_SCHEMA as any,
+            },
+            store: false,
+          }),
+        { timeoutMs: hasAttachments ? 60_000 : 25_000, maxRetries: 2 }
+      )) as { output_text?: string; steps?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }> };
+      rawText = extractTextFromInteraction(interaction);
+    } else {
+      for (let turn = 0; turn < 3; turn++) {
+        const interaction = (await executeWithRetryAndTimeout(
+          () =>
+            ai.interactions.create({
+              model: route.model,
+              input: conversationSteps as any,
+              system_instruction: systemInstruction,
+              tools: tools as any,
+              generation_config: { thinking_level: route.thinkingLevel },
+              store: false,
+            }),
+          { timeoutMs: hasAttachments ? 60_000 : 25_000, maxRetries: 1 }
+        )) as {
+          output_text?: string;
+          steps?: Array<{
+            type?: string;
+            id?: string;
+            name?: string;
+            arguments?: Record<string, unknown>;
+            content?: Array<{ type?: string; text?: string }>;
+          }>;
+        };
+
+        const fnCalls = (interaction.steps ?? []).filter((s) => s.type === 'function_call');
+        if (fnCalls.length === 0) {
+          rawText = extractTextFromInteraction(interaction);
+          break;
+        }
+        conversationSteps.push(...(interaction.steps ?? []));
+        for (const call of fnCalls) {
+          const callName = call.name ?? 'unknown_tool';
+          const execRes = executeMcpTool(callName, call.arguments ?? {}, {
+            role,
+            actorId,
+            store,
+            defaultCountryCode: countryCode,
+            defaultAsOfDate: asOfDate,
+          });
+          toolTraces.push(execRes.trace);
+          toolsCalled.push(callName);
+          conversationSteps.push({
+            type: 'function_result',
+            call_id: call.id ?? callName,
+            name: callName,
+            result: JSON.stringify(execRes.ok ? execRes.data : { error: execRes.error }),
+          });
+        }
+      }
+    }
+
+    const structured = useStructuredJson ? parseStructuredAgentJson(rawText) : null;
+    const answerText = structured?.answer || rawText || fallbackAnswer;
+    const citedIds = structured?.citedRuleIds ?? allowedRuleIds.filter((id) => answerText.includes(id));
+
+    const guarded = validateAndSanitizeAiOutput({
+      rawAnswer: answerText,
+      citedRuleIds: citedIds,
+      approvedRules,
+      lang,
+    });
+    const allFlags = [...guardrailFlags, ...guarded.guardrailFlags];
+    const citations = guarded.verifiedCitations.length > 0 ? guarded.verifiedCitations : baseCitations;
+
+    const outputTokensEst = estimateTokens(guarded.answer);
+    const costUsd = estimateModelCostUsd(route.model, inputTokensEst, outputTokensEst);
+
+    if (isCacheEligible && rawText.trim()) {
+      cache.set({
+        countryCode,
+        lawPackVersion: approvedLawPack.version,
+        lang,
+        promptVersion: PROMPT_REGISTRY_VERSION,
+        role,
+        query: piiQuestion.redactedText,
+        queryEmbedding: rag.queryEmbedding,
+        payload: {
+          answer: guarded.answer,
+          citations,
+          lawPackVersion: lawPackLabel,
+          disclaimer: guarded.disclaimer,
+          needsHumanSpecialist: structured?.needsHumanSpecialist,
+          confidence: structured?.confidence,
+          toolsCalled,
+          model: route.model,
+          promptVersion: PROMPT_REGISTRY_VERSION,
+        },
+      });
+    }
+
+    recordAiTelemetry({
+      endpoint: '/api/agent',
+      role,
+      lang,
+      countryCode,
+      lawPackVersion: lawPackLabel,
+      promptVersion: PROMPT_REGISTRY_VERSION,
+      routeTier: route.tier,
+      model: route.model,
+      retrievalMode: rag.retrievalMode,
+      cacheHit: false,
+      attachmentCount: attachments.length,
+      attachmentKinds,
+      toolsCalled,
+      guardrailFlags: allFlags,
+      latencyMs: Date.now() - startedAt,
+      inputTokens: inputTokensEst,
+      outputTokens: outputTokensEst,
+      estimatedCostUsd: costUsd,
+      status: 'ok',
+    });
+
+    return NextResponse.json(
+      {
+        safetyAlert: false,
+        supported: true,
+        lawPackVersion: lawPackLabel,
+        answer: guarded.answer,
+        citations,
+        emergencyChannels: [],
+        disclaimer: guarded.disclaimer,
+        needsHumanSpecialist: structured?.needsHumanSpecialist ?? false,
+        confidence: structured?.confidence ?? 'high',
+        aiEnhanced: Boolean(rawText.trim()),
+        attachmentsSummary,
+        aiMeta: {
+          routeTier: route.tier,
+          model: route.model,
+          thinkingLevel: route.thinkingLevel,
+          routeReason: route.reason,
+          promptVersion: PROMPT_REGISTRY_VERSION,
+          retrievalMode: rag.retrievalMode,
+          cacheHit: false,
+          toolsCalled,
+          toolTraces: toolTraces.map((tr) => ({
+            toolName: tr.toolName,
+            ok: tr.ok,
+            durationMs: tr.durationMs,
+          })),
+          guardrailFlags: allFlags,
+          latencyMs: Date.now() - startedAt,
+          inputTokens: inputTokensEst,
+          outputTokens: outputTokensEst,
+          estimatedCostUsd: costUsd,
+          rateLimitRemaining: rl.remaining,
+        },
+      },
+      {
+        status: 200,
+        headers: {
+          ...SECURITY_HEADERS,
+          'X-RateLimit-Limit': String(rl.limit),
+          'X-RateLimit-Remaining': String(rl.remaining),
+        },
+      }
+    );
+  } catch (err) {
+    const classified = classifyAiError(err);
+    recordAiTelemetry({
+      endpoint: '/api/agent',
+      role,
+      lang,
+      countryCode,
+      lawPackVersion: lawPackLabel,
+      promptVersion: PROMPT_REGISTRY_VERSION,
+      routeTier: route.tier,
+      model: route.model,
+      retrievalMode: rag.retrievalMode,
+      cacheHit: false,
+      attachmentCount: attachments.length,
+      attachmentKinds,
+      toolsCalled,
+      guardrailFlags,
+      latencyMs: Date.now() - startedAt,
+      inputTokens: inputTokensEst,
+      outputTokens: 0,
+      estimatedCostUsd: 0,
+      status: 'error',
+      errorCode: classified.code,
+    });
+
+    return jsonResponse({
+      safetyAlert: false,
+      supported: true,
+      lawPackVersion: lawPackLabel,
+      answer: fallbackAnswer,
+      citations: baseCitations,
+      emergencyChannels: [],
+      disclaimer,
+      aiEnhanced: false,
+      aiErrorCode: classified.code,
+      aiNotice: `Thông báo dịch vụ AI (${classified.code}): đang hiển thị đối chiếu quy tắc xác định từ Gói luật đã duyệt.`,
+      attachmentsSummary,
+      aiMeta: {
+        routeTier: route.tier,
+        model: route.model,
+        promptVersion: PROMPT_REGISTRY_VERSION,
+        retrievalMode: rag.retrievalMode,
+        cacheHit: false,
+        toolsCalled,
+        toolTraces: toolTraces.map((tr) => ({
+          toolName: tr.toolName,
+          ok: tr.ok,
+          durationMs: tr.durationMs,
+        })),
+        guardrailFlags,
+        latencyMs: Date.now() - startedAt,
+        inputTokens: inputTokensEst,
+        outputTokens: 0,
+        estimatedCostUsd: 0,
+        rateLimitRemaining: rl.remaining,
+        errorCode: classified.code,
+      },
+    });
+  }
+}
