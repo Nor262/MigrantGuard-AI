@@ -464,3 +464,485 @@ export function AuthFlow({
         <span
           key={idx}
           className={`h-1.5 rounded-full transition-all ${
+            idx < step
+              ? 'bg-gradient-to-r from-[#5B84BF] to-[#D98BA6]'
+              : 'bg-[#E4EAF5]'
+          }`}
+        />
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-white">
+      {/* Left Split Visual Column (.al + .card2) matching design reference */}
+      <aside className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-gradient-to-br from-[#2B3656] via-[#343F5C] to-[#5470A8] mg-guilloche text-white p-10 relative overflow-hidden">
+        <BrandMark inverted onClick={onBackLanding} />
+
+        <div className="rounded-[38px] bg-white/10 border border-white/[0.18] backdrop-blur-md p-8 space-y-5 shadow-[0_24px_56px_-18px_rgba(12,18,38,.38)] text-center">
+          <div className="px-2 pt-1 flex items-center justify-center">
+            {side.art}
+          </div>
+          <div className="space-y-2.5">
+            <h2 className="font-display text-2xl font-extrabold leading-snug tracking-[-0.02em] break-words">
+              {side.title}
+            </h2>
+            <p className="text-sm text-white/80 leading-relaxed break-words">
+              {side.desc}
+            </p>
+          </div>
+          {side.dots ? (
+            <div className="flex items-center justify-center gap-2 pt-2" aria-hidden="true">
+              {Array.from({ length: side.dots.total }).map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`h-2 rounded-full transition-all ${
+                    idx === side.dots?.active
+                      ? 'w-7 bg-[#F3C6D3]'
+                      : 'w-2 bg-white/30'
+                  }`}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-1.5 pt-3 border-t border-white/15 text-xs text-[#D9EBFB] text-left">
+              <p>· {t('authSideB1')}</p>
+              <p>· {t('authSideB2')}</p>
+              <p>· {t('authSideB3')}</p>
+            </div>
+          )}
+        </div>
+
+        <p className="text-xs text-white/65">{t('authSideFoot')}</p>
+      </aside>
+
+      {/* Right Split Form Column */}
+      <section className="lg:col-span-7 flex flex-col justify-center items-center px-5 py-8 sm:px-10">
+        <div className="w-full max-w-[460px] space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <button
+              type="button"
+              onClick={onBackLanding}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#46567F] hover:text-[#2B3656] transition-colors"
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>{t('authBackHome')}</span>
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1 h-8 px-2 rounded-xl bg-[#F3F6FC] border border-[#E2E8F4] text-xs font-semibold text-[#2B3656]">
+                <Globe size={13} className="text-[#5B84BF] shrink-0" aria-hidden="true" />
+                <span className="sr-only">{t('selectLanguage')}</span>
+                <select
+                  aria-label={t('selectLanguage')}
+                  value={lang}
+                  onChange={(e) => handleLangChange(e.target.value as SupportedLang)}
+                  className="bg-transparent text-xs font-semibold text-[#2B3656] focus:outline-none cursor-pointer max-w-[100px]"
+                >
+                  {LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F3F6FC] border border-[#E2E8F4]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setMode('login');
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+                    mode !== 'privileged'
+                      ? 'bg-white text-[#2B3656] shadow-sm'
+                      : 'text-[#6B7794] hover:text-[#2B3656]'
+                  }`}
+                >
+                  {t('authTabWorker')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setMode('privileged');
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+                    mode === 'privileged'
+                      ? 'bg-white text-[#2B3656] shadow-sm'
+                      : 'text-[#6B7794] hover:text-[#2B3656]'
+                  }`}
+                >
+                  {t('authTabPrivileged')}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {error && (
+            <div
+              role="alert"
+              className="rounded-2xl bg-[#FDECEF] border border-[#E8BCC8] px-4 py-3 text-sm text-[#9B2C3F] flex items-start gap-2.5"
+            >
+              <AlertCircle size={18} className="mt-0.5 shrink-0" />
+              <span className="break-words">{error}</span>
+            </div>
+          )}
+
+          {/* LOGIN */}
+          {mode === 'login' && (
+            <motion.form
+              key="login"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              onSubmit={handleLogin}
+              className="space-y-4"
+            >
+              <div>
+                <h1 className="font-display text-3xl font-extrabold text-[#2B3656]">
+                  {t('authLoginTitle')}
+                </h1>
+                <p className="text-sm text-[#6B7794] mt-1">{t('authLoginSub')}</p>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="login-contact" className="text-xs font-semibold text-[#343F5C]">
+                  {t('authContactLabel')}
+                </label>
+                <div className="relative">
+                  <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7794]" />
+                  <input
+                    id="login-contact"
+                    type="text"
+                    value={contact}
+                    onChange={(e) => setContact(e.target.value)}
+                    placeholder={t('authContactPlaceholder')}
+                    className="w-full h-12 pl-10 pr-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF] focus:ring-4 focus:ring-[#99BEE0]/25"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="login-pw" className="text-xs font-semibold text-[#343F5C]">
+                  {t('authPasswordLabel')}
+                </label>
+                <div className="relative">
+                  <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7794]" />
+                  <input
+                    id="login-pw"
+                    type={showPw ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t('authPasswordPlaceholder')}
+                    className="w-full h-12 pl-10 pr-12 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF] focus:ring-4 focus:ring-[#99BEE0]/25"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw((v) => !v)}
+                    aria-label={showPw ? t('authHidePw') : t('authShowPw')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#6B7794] hover:text-[#2B3656]"
+                  >
+                    {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <label className="inline-flex items-center gap-2 text-[#46567F] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={rememberDevice}
+                    onChange={(e) => setRememberDevice(e.target.checked)}
+                    className="h-4 w-4 rounded accent-[#2B3656]"
+                  />
+                  <span>{t('authRemember')}</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setMode('forgot_1');
+                  }}
+                  className="font-semibold text-[#5B84BF] hover:underline"
+                >
+                  {t('authForgotLink')}
+                </button>
+              </div>
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow hover:opacity-95 disabled:opacity-50 transition"
+              >
+                {busy ? t('authVerifying') : t('login')}
+              </button>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setMode('passkey');
+                  }}
+                  className="h-11 px-3 rounded-2xl border border-[#D5DDEE] bg-white text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] inline-flex items-center justify-center gap-1.5"
+                >
+                  <Fingerprint size={15} className="shrink-0" />
+                  <span className="truncate">{t('authUsePasskey')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onEnterLocalOnly({
+                      displayName: 'Lan (Z0)',
+                      countryCode: 'TW',
+                      currency: 'VND',
+                      stage: 'working',
+                      dataMode: 'local_only',
+                      language: lang,
+                    })
+                  }
+                  className="h-11 px-3 rounded-2xl border border-[#D5DDEE] bg-[#EFF4FE] text-xs font-semibold text-[#2B3656] hover:bg-[#D9EBFB] inline-flex items-center justify-center gap-1.5"
+                >
+                  <HardDrive size={15} className="shrink-0" />
+                  <span className="truncate">{t('authUseLocalOnly')}</span>
+                </button>
+              </div>
+
+              <p className="text-center text-sm text-[#6B7794] pt-2">
+                {t('authNoAccount')}{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setMode('signup_1');
+                  }}
+                  className="font-semibold text-[#5B84BF] hover:underline"
+                >
+                  {t('authSignupFree')}
+                </button>
+              </p>
+            </motion.form>
+          )}
+
+          {/* SIGNUP STEP 1/4 */}
+          {mode === 'signup_1' && (
+            <motion.form
+              key="signup_1"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              onSubmit={handleSignupStep1}
+              className="space-y-4"
+            >
+              {renderStepProgress(1, 4)}
+              <div>
+                <p className="text-xs font-semibold text-[#5B84BF]">{t('authStep1Badge')}</p>
+                <h1 className="font-display text-3xl font-extrabold text-[#2B3656] mt-1">
+                  {t('authStep1Title')}
+                </h1>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="su-name" className="text-xs font-semibold text-[#343F5C]">
+                  {t('authDisplayNameLabel')}
+                </label>
+                <input
+                  id="su-name"
+                  type="text"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder={t('authDisplayNamePlaceholder')}
+                  className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="su-contact" className="text-xs font-semibold text-[#343F5C]">
+                  {t('authContactLabel')}
+                </label>
+                <input
+                  id="su-contact"
+                  type="text"
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                  placeholder={t('authContactPlaceholder')}
+                  className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="su-pw" className="text-xs font-semibold text-[#343F5C]">
+                  {t('authPwMin10')}
+                </label>
+                <div className="relative">
+                  <input
+                    id="su-pw"
+                    type={showPw ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t('authPwMin10Placeholder')}
+                    className="w-full h-12 pl-4 pr-12 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw((v) => !v)}
+                    aria-label={showPw ? t('authHidePw') : t('authShowPw')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#6B7794]"
+                  >
+                    {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+                <div className="flex items-center justify-between text-xs pt-1">
+                  <div className="flex gap-1.5 flex-1 mr-3">
+                    {[1, 2, 3, 4].map((bar) => (
+                      <div
+                        key={bar}
+                        className={`h-1.5 flex-1 rounded-full ${
+                          strength.score >= bar
+                            ? strength.score >= 3
+                              ? 'bg-[#5DBB9C]'
+                              : 'bg-[#E7B24C]'
+                            : 'bg-[#E2E8F4]'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <span className="font-mono font-semibold text-[#46567F]">{strength.score}/4</span>
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2.5 text-xs text-[#46567F] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded accent-[#2B3656] shrink-0"
+                />
+                <span className="break-words">{t('authTermsAgree')}</span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow hover:opacity-95 disabled:opacity-50"
+              >
+                {busy ? t('authCreating') : t('continueBtn')}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setMode('signup_3');
+                }}
+                className="w-full h-11 rounded-2xl border border-[#D5DDEE] bg-[#EFF4FE] text-xs font-semibold text-[#2B3656] hover:bg-[#D9EBFB]"
+              >
+                {t('authLocalNoAccount')}
+              </button>
+
+              <p className="text-center text-sm text-[#6B7794]">
+                {t('authHaveAccount')}{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setMode('login');
+                  }}
+                  className="font-semibold text-[#5B84BF] hover:underline"
+                >
+                  {t('login')}
+                </button>
+              </p>
+            </motion.form>
+          )}
+
+          {/* SIGNUP STEP 2/4: OTP */}
+          {mode === 'signup_2' && (
+            <form onSubmit={handleVerifyOtp} className="space-y-5">
+              {renderStepProgress(2, 4)}
+              <div>
+                <p className="text-xs font-semibold text-[#5B84BF]">{t('authStep2Badge')}</p>
+                <h1 className="font-display text-2xl font-extrabold text-[#2B3656] mt-1">
+                  {t('authStep2Title')}
+                </h1>
+                <p className="text-xs text-[#6B7794] mt-1">
+                  {t('authStep2Sent', { contact })}
+                </p>
+                {otpHint && (
+                  <p className="mt-2 text-xs font-mono text-[#25775C] bg-[#DDF3EA] px-3 py-1.5 rounded-xl inline-block">
+                    {t('authOtpPreview', { code: otpHint })}
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-6 gap-2">
+                {otpDigits.map((digit, idx) => (
+                  <input
+                    key={idx}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    aria-label={`OTP ${idx + 1}`}
+                    value={digit}
+                    onChange={(e) => handleOtpInput(idx, e.target.value)}
+                    className="h-14 text-center font-display text-2xl font-bold rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] focus:outline-none focus:border-[#5B84BF]"
+                  />
+                ))}
+              </div>
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
+              >
+                {t('authVerifyBtn')}
+              </button>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5B84BF] font-semibold">
+                <button type="button" onClick={() => setMode('signup_1')} className="hover:underline">
+                  {t('authChangeContact')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (otpHint) setOtpDigits(otpHint.split(''));
+                  }}
+                  className="hover:underline"
+                >
+                  {t('authQuickFillOtp')}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* SIGNUP STEP 3/4: Work Context */}
+          {mode === 'signup_3' && (
+            <div className="space-y-4">
+              {renderStepProgress(3, 4)}
+              <div>
+                <p className="text-xs font-semibold text-[#5B84BF]">{t('authStep3Badge')}</p>
+                <h1 className="font-display text-2xl font-extrabold text-[#2B3656] mt-1">
+                  {t('authStep3Title')}
+                </h1>
+                <p className="text-xs text-[#6B7794] mt-1">{t('authStep3Sub')}</p>
+              </div>
+
+              {/* 8-Language chips matching design reference Step 3 (.chs) */}
+              <div className="space-y-1.5">
+                <span className="text-xs font-semibold text-[#343F5C] block">
+                  {t('selectLanguage')}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {LANGUAGES.map((l) => (
+                    <button
+                      key={l.code}
+                      type="button"
+                      onClick={() => handleLangChange(l.code)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                        lang === l.code
+                          ? 'bg-[#2B3656] text-white border-[#2B3656] shadow-sm'
+                          : 'bg-[#F8FAFE] text-[#46567F] border-[#D5DDEE] hover:bg-[#EFF4FE]'
+                      }`}
+                    >
+                      {l.label}
+                    </button>
