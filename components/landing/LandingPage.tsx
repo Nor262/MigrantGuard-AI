@@ -408,3 +408,389 @@ export function LandingPage({
                       {t('heroFloat2Title')}
                     </div>
                     <div className="text-[11.5px] text-[#6B7794] mt-0.5">{t('heroFloat2Sub')}</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenLocalWorker}
+                  className="mg-glass-float p-3.5 flex items-center gap-3 text-left"
+                >
+                  <span className="w-9 h-9 rounded-[12px] bg-[#E6EEFB] text-[#3F6AAE] inline-flex items-center justify-center shrink-0">
+                    <FileText size={18} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-bold text-[13px] text-[#26304D] leading-snug">
+                      {t('heroFloat3Title')}
+                    </div>
+                    <div className="text-[11.5px] text-[#6B7794] mt-0.5">{t('heroFloat3Sub')}</div>
+                  </div>
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* === CORRIDOR MARQUEE (.strip) — seamless dual-track infinite loop across wide viewports === */}
+        <section
+          aria-label={t('navCov')}
+          data-testid="corridor-marquee"
+          className="mg-strip-mask overflow-hidden py-5 mt-1 w-full"
+        >
+          <div className="flex w-max mg-animate-marquee">
+            {[0, 1].map((trackIdx) => (
+              <div
+                key={trackIdx}
+                aria-hidden={trackIdx === 1}
+                className="flex items-center gap-3.5 pr-3.5 shrink-0"
+              >
+                {[...CORRIDOR_CODES, ...CORRIDOR_CODES].map((code, idx) => (
+                  <span
+                    key={`${trackIdx}-${code}-${idx}`}
+                    className="px-5 py-3 bg-white rounded-full font-semibold text-sm text-[#46567F] shadow-[0_0_0_1px_#E2E8F4] whitespace-nowrap shrink-0"
+                  >
+                    {countryLabel(code)}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* === 4-COLUMN WHITE STAT BAR (.statbar) === */}
+        <section className="max-w-[1224px] mx-auto px-5 sm:px-8 lg:px-0 mt-7">
+          <div className="grid grid-cols-2 lg:grid-cols-4 bg-white rounded-[32px] shadow-[0_0_0_1px_rgba(43,54,86,0.06),0_20px_40px_-28px_rgba(43,54,86,0.4)] overflow-hidden divide-y sm:divide-y-0 divide-[#E8EDF6]">
+            {[
+              { val: t('metric1Val'), desc: t('metric1Desc') },
+              { val: t('metric2Val'), desc: t('metric2Desc') },
+              { val: t('metric3Val'), desc: t('metric3Desc') },
+              { val: t('metric4Val'), desc: t('metric4Desc') },
+            ].map((item, idx) => (
+              <div
+                key={item.val}
+                className={`px-6 py-6 sm:px-7 flex flex-col gap-1 ${
+                  idx > 0 ? 'lg:border-l border-[#E8EDF6]' : ''
+                } ${idx % 2 === 1 ? 'border-l border-[#E8EDF6] lg:border-l' : ''}`}
+              >
+                <b className="font-display text-[24px] sm:text-[26px] font-extrabold tracking-[-0.02em] text-[#26304D]">
+                  {item.val}
+                </b>
+                <span className="text-[13px] text-[#6B7794] leading-snug">{item.desc}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* === 12-COLUMN PASTEL BENTO GRID (.bento) === */}
+        <section id="features" className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[90px]">
+          <h2 className="font-display font-extrabold text-[32px] sm:text-[44px] leading-[1.06] tracking-[-0.03em] text-[#26304D] max-w-[720px]">
+            {t('featuresTitle')}
+          </h2>
+          <p className="text-[16px] leading-[1.6] text-[#46567F] max-w-[600px] mt-3.5">
+            {t('featuresSub')}
+          </p>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-11">
+            {/* Bento 1 (c7): Kiểm tra lương (#EFE9F7) */}
+            <div className="lg:col-span-7 rounded-[34px] bg-[#EFE9F7] p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.05)] hover:-translate-y-1 hover:shadow-[0_26px_44px_-28px_rgba(43,54,86,0.45)] transition-all duration-200 flex flex-col md:flex-row items-stretch md:items-center gap-5">
+              <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+                <h3 className="font-display text-[23px] font-extrabold tracking-[-0.02em] text-[#26304D]">
+                  {t('feat1Title')}
+                </h3>
+                <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('feat1Desc')}</p>
+
+                <div className="bg-white rounded-[20px] p-4 flex flex-col gap-2.5 mt-2 shadow-[0_10px_24px_-16px_rgba(43,54,86,0.4)]">
+                  <div className="flex items-center justify-between gap-2 text-[13px] text-[#46567F]">
+                    <span>{t('feat1Col1')}</span>
+                    <b className="font-display text-[15px] text-[#2B3656] whitespace-nowrap tabular-nums">
+                      8.420.000 ₫
+                    </b>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[13px] text-[#46567F]">
+                    <span>{t('feat1Col2')}</span>
+                    <b className="font-display text-[15px] text-[#2B3656] whitespace-nowrap tabular-nums">
+                      7.180.000 ₫
+                    </b>
+                  </div>
+                  <div className="flex h-[9px] rounded-full overflow-hidden bg-[#E8EDF6]">
+                    <span className="bg-[#5B84BF]" style={{ width: '85%' }} />
+                    <span className="bg-[#E8BCC8]" style={{ width: '15%' }} />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[13px] text-[#46567F]">
+                    <span>{t('feat1Col3')}</span>
+                    <b className="font-display text-[15px] text-[#C2546E] whitespace-nowrap tabular-nums">
+                      −1.240.000 ₫
+                    </b>
+                  </div>
+                </div>
+              </div>
+              <div className="w-full md:w-[205px] shrink-0 flex justify-center">
+                <PayrollCheckIllustration className="w-[190px] md:w-full h-auto" />
+              </div>
+            </div>
+
+            {/* Bento 2 (c5): Luật theo từng nơi (#E3EEFB) */}
+            <div className="lg:col-span-5 rounded-[34px] bg-[#E3EEFB] p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.05)] hover:-translate-y-1 hover:shadow-[0_26px_44px_-28px_rgba(43,54,86,0.45)] transition-all duration-200 flex flex-col sm:flex-row lg:flex-row items-center gap-4">
+              <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+                <h3 className="font-display text-[23px] font-extrabold tracking-[-0.02em] text-[#26304D]">
+                  {t('feat2Title')}
+                </h3>
+                <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('feat2Desc')}</p>
+              </div>
+              <div className="w-[170px] shrink-0 flex justify-center">
+                <JurisdictionLawIllustration className="w-full h-auto" />
+              </div>
+            </div>
+
+            {/* Bento 3 (c4): Kho bằng chứng (#FBE9EF) */}
+            <div className="lg:col-span-4 rounded-[34px] bg-[#FBE9EF] p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.05)] hover:-translate-y-1 hover:shadow-[0_26px_44px_-28px_rgba(43,54,86,0.45)] transition-all duration-200 flex flex-col gap-3">
+              <h3 className="font-display text-[23px] font-extrabold tracking-[-0.02em] text-[#26304D]">
+                {t('feat3Title')}
+              </h3>
+              <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('feat3Desc')}</p>
+              <div className="flex flex-col gap-3 mt-2">
+                {[
+                  { date: '03/12', text: t('bentoTl1Text') },
+                  { date: '05/12', text: t('bentoTl2Text') },
+                  { date: '11/12', text: t('bentoTl3Text') },
+                ].map((ev) => (
+                  <div key={ev.date} className="grid grid-cols-[14px_1fr] gap-x-2.5 items-start text-[12.5px]">
+                    <span className="mt-1 w-2.5 h-2.5 rounded-full bg-[#D98BA6] shadow-[0_0_0_4px_rgba(217,139,166,0.25)]" />
+                    <div>
+                      <b className="block text-[#26304D] font-bold">{ev.date}</b>
+                      <span className="text-[#6B7794]">{ev.text}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Bento 4 (c4): Chuyên viên đồng hành (#E3F5EE) */}
+            <div className="lg:col-span-4 rounded-[34px] bg-[#E3F5EE] p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.05)] hover:-translate-y-1 hover:shadow-[0_26px_44px_-28px_rgba(43,54,86,0.45)] transition-all duration-200 flex flex-col gap-2.5">
+              <h3 className="font-display text-[23px] font-extrabold tracking-[-0.02em] text-[#26304D]">
+                {t('feat4Title')}
+              </h3>
+              <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('feat4Desc')}</p>
+              <div className="mt-auto pt-3 flex justify-center">
+                <SpecialistSupportIllustration className="w-[180px] max-w-full h-auto" />
+              </div>
+            </div>
+
+            {/* Bento 5 (c4): Riêng tư từ đầu (#2B3656 Dark Navy) */}
+            <div className="lg:col-span-4 rounded-[34px] bg-[#2B3656] text-white p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.08)] hover:-translate-y-1 hover:shadow-[0_26px_44px_-28px_rgba(43,54,86,0.55)] transition-all duration-200 flex flex-col gap-2.5">
+              <h3 className="font-display text-[23px] font-extrabold tracking-[-0.02em] text-white">
+                {t('feat5Title')}
+              </h3>
+              <p className="text-[14.5px] leading-[1.6] text-[#C7D0EE]">{t('feat5Desc')}</p>
+              <div className="mt-auto pt-3 flex justify-center">
+                <PrivacyLockIllustration className="w-[180px] max-w-full h-auto" />
+              </div>
+            </div>
+
+            {/* Bento 6 (c5): Nhiều ngôn ngữ (#E3EEFB — interactive 8-language switcher chips!) */}
+            <div className="lg:col-span-5 rounded-[34px] bg-[#E3EEFB] p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.05)] hover:-translate-y-1 hover:shadow-[0_26px_44px_-28px_rgba(43,54,86,0.45)] transition-all duration-200 flex flex-col gap-3">
+              <h3 className="font-display text-[23px] font-extrabold tracking-[-0.02em] text-[#26304D]">
+                {t('feat6Title')}
+              </h3>
+              <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('feat6Desc')}</p>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {LANGUAGES.map((l) => (
+                  <button
+                    key={l.code}
+                    type="button"
+                    onClick={() => onLangChange(l.code)}
+                    className={`rounded-full px-3.5 py-2 text-[12.5px] transition-all ${
+                      lang === l.code
+                        ? 'bg-white text-[#2B3656] font-bold shadow-[0_0_0_1.5px_#5B84BF,0_6px_14px_-8px_rgba(43,54,86,0.35)]'
+                        : 'bg-white text-[#46567F] font-semibold hover:bg-[#F8FAFE] hover:text-[#2B3656]'
+                    }`}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Bento 7 (c7): Đọc hợp đồng (#F3EEFA) */}
+            <div className="lg:col-span-7 rounded-[34px] bg-[#F3EEFA] p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.05)] hover:-translate-y-1 hover:shadow-[0_26px_44px_-28px_rgba(43,54,86,0.45)] transition-all duration-200 flex flex-col md:flex-row items-center gap-5">
+              <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+                <h3 className="font-display text-[23px] font-extrabold tracking-[-0.02em] text-[#26304D]">
+                  {t('feat7Title')}
+                </h3>
+                <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('feat7Desc')}</p>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-[#DDF3EA] text-[#25775C]">
+                    {t('bentoContractC1')}
+                  </span>
+                  <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-[#FCEBCF] text-[#9A6A12]">
+                    {t('bentoContractC2')}
+                  </span>
+                  <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-[#E8EDF6] text-[#46567F]">
+                    {t('bentoContractC3')}
+                  </span>
+                </div>
+              </div>
+              <div className="w-[195px] shrink-0 flex justify-center">
+                <MobileAppIllustration className="w-full h-auto" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* === HOW IT WORKS (.hbox — 3-column unified white box with giant numerals & SVGs) === */}
+        <section id="how-it-works" className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[90px]">
+          <h2 className="font-display font-extrabold text-[32px] sm:text-[44px] leading-[1.06] tracking-[-0.03em] text-[#26304D] max-w-[720px]">
+            {t('howRefTitle')}
+          </h2>
+          <p className="text-[16px] leading-[1.6] text-[#46567F] max-w-[600px] mt-3.5">
+            {t('howRefSub')}
+          </p>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 mt-11 bg-white rounded-[38px] shadow-[0_0_0_1px_rgba(43,54,86,0.06),0_24px_48px_-30px_rgba(43,54,86,0.4)] overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-[#E8EDF6]">
+            {[
+              {
+                num: '1',
+                title: t('step1Title'),
+                desc: t('step1Desc'),
+                visual: <MobileAppIllustration className="w-[204px] max-w-full h-auto" />,
+              },
+              {
+                num: '2',
+                title: t('step2Title'),
+                desc: t('step2Desc'),
+                visual: <JurisdictionLawIllustration className="w-[204px] max-w-full h-auto" />,
+              },
+              {
+                num: '3',
+                title: t('step3Title'),
+                desc: t('step3Desc'),
+                visual: <SpecialistSupportIllustration className="w-[204px] max-w-full h-auto" />,
+              },
+            ].map((step) => (
+              <div key={step.num} className="relative p-7 sm:p-8 flex flex-col gap-2">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none select-none absolute right-6 top-3.5 font-display font-extrabold text-[68px] leading-none text-[#EEF2FA]"
+                >
+                  {step.num}
+                </span>
+                <div className="relative z-10 min-h-[170px] flex items-center justify-center">
+                  {step.visual}
+                </div>
+                <h3 className="font-display text-[22px] font-extrabold text-[#26304D] mt-2">
+                  {step.title}
+                </h3>
+                <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{step.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* === LAW COVERAGE BY JURISDICTION (.covg) === */}
+        <section id="law-coverage" className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[90px]">
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-4">
+            <div className="rounded-[36px] bg-[#E3EEFB] p-8 sm:p-9 flex flex-col gap-3">
+              <h2 className="font-display font-extrabold text-[30px] sm:text-[38px] leading-[1.08] tracking-[-0.03em] text-[#26304D]">
+                {t('covTitle')}
+              </h2>
+              <p className="text-[15.5px] leading-[1.6] text-[#46567F]">{t('covDesc')}</p>
+              <div className="flex flex-wrap gap-2 mt-1">
+                <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-[#DDF3EA] text-[#25775C]">
+                  {t('statusApproved')}
+                </span>
+                <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-[#FCEBCF] text-[#9A6A12]">
+                  {t('statusPending')}
+                </span>
+                <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-[#E8EDF6] text-[#6B7794]">
+                  {t('statusUnsupported')}
+                </span>
+              </div>
+              <div className="mt-2 flex justify-center">
+                <CorridorGlobeIllustration className="w-full max-w-[260px] h-auto" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {lawCoverageItems.map((c) => (
+                <div
+                  key={c.code}
+                  className="bg-white rounded-[28px] p-6 flex flex-col justify-between gap-5 shadow-[0_0_0_1px_rgba(43,54,86,0.06)] hover:-translate-y-1 transition-transform"
+                >
+                  <b className="font-display text-[21px] font-extrabold text-[#26304D]">
+                    {countryLabel(c.code)}
+                  </b>
+                  <span
+                    className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold w-fit ${
+                      c.status === 'approved'
+                        ? 'bg-[#DDF3EA] text-[#25775C]'
+                        : c.status === 'pending'
+                        ? 'bg-[#FCEBCF] text-[#9A6A12]'
+                        : 'bg-[#E8EDF6] text-[#6B7794]'
+                    }`}
+                  >
+                    {c.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* === DARK PRIVACY ARCHITECTURE BANNER (.dk) === */}
+        <section id="privacy" className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[100px]">
+          <div className="mg-guilloche rounded-[40px] sm:rounded-[46px] bg-gradient-to-br from-[#2B3656] via-[#343F5C] to-[#4A5A8C] text-white p-8 sm:p-14 lg:p-[64px] grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
+            <div>
+              <h2 className="font-display font-extrabold text-[32px] sm:text-[42px] leading-[1.08] tracking-[-0.03em] text-white">
+                {t('privTitle')}
+              </h2>
+              <p className="text-[16px] leading-[1.6] text-[#C7D0EE] mt-3.5 max-w-[520px]">
+                {t('privEyebrow')}
+              </p>
+
+              <div className="flex flex-col gap-3.5 mt-7">
+                {[t('privBullet1'), t('privBullet2'), t('privBullet3')].map((pt) => (
+                  <div key={pt} className="flex items-start gap-3.5 text-[14.5px] leading-[1.55] text-[#E3E9FA]">
+                    <span className="w-[26px] h-[26px] rounded-[9px] bg-[#E8BCC8]/25 text-[#F3C6D3] inline-flex items-center justify-center shrink-0 mt-0.5">
+                      <Check size={14} strokeWidth={2.4} aria-hidden="true" />
+                    </span>
+                    <span>{pt}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-8">
+                <button
+                  type="button"
+                  onClick={onStartSignup}
+                  className="inline-flex items-center justify-center min-h-[48px] px-6 rounded-[14px] bg-gradient-to-br from-[#E8BCC8] to-[#D9A0B4] text-[#2B3656] font-bold text-sm hover:opacity-95 active:scale-[0.97] transition"
+                >
+                  {t('privCta')}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {[
+                { title: t('zone0Title'), desc: t('zone0Desc') },
+                { title: t('zone1Title'), desc: t('zone1Desc') },
+                { title: t('zone2Title'), desc: t('zone2Desc') },
+                { title: t('zone3Title'), desc: t('zone3Desc') },
+              ].map((z) => (
+                <div
+                  key={z.title}
+                  className="bg-white/[0.09] border border-white/[0.14] rounded-[24px] p-5 backdrop-blur-sm"
+                >
+                  <b className="block font-display text-[24px] sm:text-[26px] font-extrabold text-[#F3C6D3] leading-tight">
+                    {z.title}
+                  </b>
+                  <span className="block text-[13px] text-[#C7D0EE] leading-relaxed mt-2">
+                    {z.desc}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* === DUO ROLE CARDS (.duo — Specialist & Admin Portals) === */}
+        <section className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[90px]">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
