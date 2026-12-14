@@ -946,3 +946,338 @@ export function AuthFlow({
                     >
                       {l.label}
                     </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="su-country" className="text-xs font-semibold text-[#343F5C]">
+                  {t('authCountryLabel')}
+                </label>
+                <select
+                  id="su-country"
+                  value={countryCode}
+                  onChange={(e) => setCountryCode(e.target.value)}
+                  className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+                >
+                  <option value="TW">{`${countryLabel('TW')} (${t('statusApproved')})`}</option>
+                  <option value="KR">{`${countryLabel('KR')} (${t('statusApproved')})`}</option>
+                  <option value="MY">{`${countryLabel('MY')} (${t('statusApproved')})`}</option>
+                  <option value="JP">{`${countryLabel('JP')} (${t('statusPendingReview')})`}</option>
+                  <option value="SG">{`${countryLabel('SG')} (${t('statusPendingReview')})`}</option>
+                  <option value="SA">{`${countryLabel('SA')} (${t('statusUnsupported')})`}</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="su-currency" className="text-xs font-semibold text-[#343F5C]">
+                  {t('authCurrencyLabel')}
+                </label>
+                <select
+                  id="su-currency"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+                >
+                  <option value="VND">VND (₫)</option>
+                  <option value="TWD">TWD (NT$)</option>
+                  <option value="KRW">KRW (₩)</option>
+                  <option value="JPY">JPY (¥)</option>
+                  <option value="MYR">MYR (RM)</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="text-xs font-semibold text-[#343F5C] block">
+                  {t('authStageLabel')}
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      ['pre_departure', t('stagePreDeparture')],
+                      ['contract_signing', t('stageContractSigning')],
+                      ['working', t('stageWorking')],
+                      ['wage_and_rights', t('stageWageRights')],
+                      ['returning', t('stageReturning')],
+                    ] as const
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setStage(val)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                        stage === val
+                          ? 'bg-[#2B3656] text-white border-[#2B3656]'
+                          : 'bg-white text-[#46567F] border-[#D5DDEE] hover:bg-[#EFF4FE]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setMode('signup_4')}
+                  className="mg-btn-primary flex-1 min-w-[140px] h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
+                >
+                  {t('continueBtn')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode('signup_4')}
+                  className="px-4 h-12 rounded-2xl border border-[#D5DDEE] text-xs font-semibold text-[#46567F] hover:bg-[#EFF4FE] transition"
+                >
+                  {t('authSkipStep')}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* SIGNUP STEP 4/4: Data Mode */}
+          {mode === 'signup_4' && (
+            <div className="space-y-4">
+              {renderStepProgress(4, 4)}
+              <div>
+                <p className="text-xs font-semibold text-[#5B84BF]">{t('authStep4Badge')}</p>
+                <h1 className="font-display text-2xl font-extrabold text-[#2B3656] mt-1">
+                  {t('authStep4Title')}
+                </h1>
+              </div>
+
+              <div className="space-y-2.5">
+                {(
+                  [
+                    ['local_only', t('modeLocalTitle'), t('modeLocalDesc'), HardDrive, 'bg-[#E3EEFB] text-[#5B84BF]'],
+                    ['with_specialist', t('modeSpecTitle'), t('modeSpecDesc'), Users, 'bg-[#E3F5EE] text-[#25775C]'],
+                    ['multi_device', t('modeSyncTitle'), t('modeSyncDesc'), Cloud, 'bg-[#EFE9F7] text-[#6B5B95]'],
+                  ] as const
+                ).map(([val, title, desc, Icon, iconStyle]) => {
+                  const selected = dataMode === val;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setDataMode(val)}
+                      className={`w-full text-left p-4 rounded-2xl border transition flex items-start gap-3.5 ${
+                        selected
+                          ? 'border-[#5B84BF] bg-[#EFF4FE] ring-2 ring-[#99BEE0]/30'
+                          : 'border-[#E2E8F4] bg-white hover:bg-[#F8FAFE]'
+                      }`}
+                    >
+                      <span
+                        className={`h-10 w-10 rounded-xl shrink-0 inline-flex items-center justify-center ${iconStyle}`}
+                      >
+                        <Icon size={18} aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-sm text-[#2B3656] break-words">{title}</p>
+                        <p className="text-xs text-[#6B7794] mt-1 break-words leading-relaxed">{desc}</p>
+                      </div>
+                      <span
+                        className={`h-5 w-5 rounded-full border shrink-0 mt-0.5 inline-flex items-center justify-center ${
+                          selected
+                            ? 'bg-[#2B3656] border-[#2B3656] text-white'
+                            : 'border-[#CBD5E8] bg-white'
+                        }`}
+                      >
+                        {selected && <Check size={12} aria-hidden="true" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="rounded-2xl bg-[#F3F6FC] border border-[#E2E8F4] px-4 py-3 text-xs text-[#46567F] flex items-start gap-2.5">
+                <Info size={15} className="text-[#5B84BF] shrink-0 mt-0.5" aria-hidden="true" />
+                <span className="leading-relaxed break-words">{t('authLockNextHint')}</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setMode('signup_done')}
+                className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
+              >
+                {t('authFinishBtn')}
+              </button>
+            </div>
+          )}
+
+          {/* SIGNUP DONE */}
+          {mode === 'signup_done' && (
+            <div className="space-y-5 text-center py-2">
+              <AccountReadyIllustration className="w-44 h-auto mx-auto mg-animate-float" />
+              <div>
+                <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
+                  {t('authDoneTitle')}
+                </h1>
+                <p className="text-sm text-[#6B7794] mt-1">{t('authDoneDesc')}</p>
+              </div>
+              {generatedPhrase && (
+                <div className="rounded-2xl bg-[#FCEBCF]/60 border border-[#E7B24C]/50 p-4 text-left space-y-1.5">
+                  <p className="text-xs font-semibold text-[#9A6A12]">{t('authPhraseLabel')}</p>
+                  <p
+                    data-testid="recovery-phrase-box"
+                    className="font-mono text-xs text-[#2B3656] break-words select-all"
+                  >
+                    {generatedPhrase}
+                  </p>
+                </div>
+              )}
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={handleFinishSignup}
+                  className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
+                >
+                  {t('authEnterWorkspace')}
+                </button>
+                <button
+                  type="button"
+                  onClick={onBackLanding}
+                  className="w-full h-11 rounded-2xl border border-[#D5DDEE] bg-white text-xs font-semibold text-[#46567F] hover:bg-[#EFF4FE] transition"
+                >
+                  {t('authReturnHome')}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* FORGOT PASSWORD 1-3 */}
+          {mode === 'forgot_1' && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setError(null);
+                if (!forgotContact.trim()) {
+                  setError(t('errContactRequired'));
+                  return;
+                }
+                setBusy(true);
+                try {
+                  const res = await fetch('/api/auth', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'request-reset', contact: forgotContact }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) {
+                    setError(data.error ?? t('errServerOffline'));
+                    return;
+                  }
+                  setMode('forgot_2');
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="space-y-4"
+            >
+              <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
+                {t('authForgot1Title')}
+              </h1>
+              <input
+                type="text"
+                value={forgotContact}
+                onChange={(e) => setForgotContact(e.target.value)}
+                placeholder={t('authForgot1Placeholder')}
+                className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+              />
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm disabled:opacity-50"
+              >
+                {busy ? t('authSendingCode') : t('continueBtn')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setMode('recover');
+                }}
+                className="w-full text-xs font-semibold text-[#5B84BF] hover:underline"
+              >
+                {t('authUse12Words')}
+              </button>
+            </form>
+          )}
+
+          {mode === 'forgot_2' && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setError(null);
+                const words = forgotRecoveryPhrase.trim().split(/\s+/).filter(Boolean);
+                if (words.length !== 12) {
+                  setError(t('err12Words'));
+                  return;
+                }
+                setBusy(true);
+                try {
+                  const res = await fetch('/api/auth', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      action: 'reset-password',
+                      contact: forgotContact,
+                      recoveryPhrase: forgotRecoveryPhrase,
+                      newPassword: forgotNewPw,
+                    }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) {
+                    setError(data.error ?? t('err12Words'));
+                    return;
+                  }
+                  setMode('forgot_3');
+                } catch {
+                  setError(t('errServerOffline'));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="space-y-4"
+            >
+              <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
+                {t('authForgot2Title')}
+              </h1>
+              <p className="text-xs text-[#46567F] bg-[#EFF4FE] border border-[#99BEE0] px-3.5 py-2.5 rounded-2xl leading-relaxed">
+                {t('authForgotSafeHint')}
+              </p>
+              <textarea
+                rows={3}
+                value={forgotRecoveryPhrase}
+                onChange={(e) => setForgotRecoveryPhrase(e.target.value)}
+                placeholder={t('authRecoverPhrasePh')}
+                className="w-full p-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
+              />
+              <input
+                type="password"
+                value={forgotNewPw}
+                onChange={(e) => setForgotNewPw(e.target.value)}
+                placeholder={t('authNewPwPlaceholder')}
+                className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+              />
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm disabled:opacity-50"
+              >
+                {busy ? t('authVerifying') : t('authChangePwBtn')}
+              </button>
+            </form>
+          )}
+
+          {mode === 'forgot_3' && (
+            <div className="space-y-4 text-center py-2">
+              <AccountReadyIllustration className="w-40 h-auto mx-auto mg-animate-float" />
+              <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
+                {t('authForgot3Title')}
+              </h1>
+              <p className="text-sm text-[#6B7794]">{t('authForgot3Desc')}</p>
+              <button
+                type="button"
+                onClick={() => setMode('login')}
+                className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
