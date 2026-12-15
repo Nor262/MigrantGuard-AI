@@ -794,3 +794,379 @@ export function LandingPage({
         {/* === DUO ROLE CARDS (.duo — Specialist & Admin Portals) === */}
         <section className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[90px]">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="rounded-[34px] bg-[#E3F5EE] p-8 sm:p-9 shadow-[0_0_0_1px_rgba(43,54,86,0.05)] flex flex-col gap-3">
+              <h3 className="font-display text-[24px] font-extrabold text-[#26304D]">
+                {t('roleSpecTitle')}
+              </h3>
+              <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('roleSpecDesc')}</p>
+              <ul className="space-y-2.5 my-2 text-[14.5px] text-[#33406A]">
+                {[t('roleSpecB1'), t('roleSpecB2'), t('roleSpecB3')].map((item) => (
+                  <li key={item} className="flex items-start gap-3">
+                    <span className="mt-1.5 w-3 h-3 rounded-[5px] bg-[#2B3656]/85 shrink-0" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-auto pt-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenPrivilegedAuth('specialist')}
+                  className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[14px] bg-white text-[#2B3656] text-sm font-bold shadow-[inset_0_0_0_1.5px_#D5DDEE] hover:bg-[#EFF4FE] transition"
+                >
+                  {t('roleSpecBtn')}
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-[34px] bg-[#FBE9EF] p-8 sm:p-9 shadow-[0_0_0_1px_rgba(43,54,86,0.05)] flex flex-col gap-3">
+              <h3 className="font-display text-[24px] font-extrabold text-[#26304D]">
+                {t('roleAdminTitle')}
+              </h3>
+              <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('roleAdminDesc')}</p>
+              <ul className="space-y-2.5 my-2 text-[14.5px] text-[#33406A]">
+                {[t('roleAdminB1'), t('roleAdminB2'), t('roleAdminB3')].map((item) => (
+                  <li key={item} className="flex items-start gap-3">
+                    <span className="mt-1.5 w-3 h-3 rounded-[5px] bg-[#2B3656]/85 shrink-0" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-auto pt-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenPrivilegedAuth('admin')}
+                  className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[14px] bg-white text-[#2B3656] text-sm font-bold shadow-[inset_0_0_0_1.5px_#D5DDEE] hover:bg-[#EFF4FE] transition"
+                >
+                  {t('roleAdminBtn')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* === ILLUSTRATIVE STORIES (.stg) === */}
+        <section className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[90px]">
+          <h2 className="font-display font-extrabold text-[32px] sm:text-[44px] leading-[1.06] tracking-[-0.03em] text-[#26304D]">
+            {t('scenTitle')}
+          </h2>
+          <p className="text-[15.5px] leading-[1.6] text-[#46567F] mt-2.5">
+            {t('scenDisclaimer')}
+          </p>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-10">
+            {[
+              { initial: 'L', bg: '#5B84BF', quote: t('scen1Quote'), meta: t('scen1Meta') },
+              { initial: 'H', bg: '#D98BA6', quote: t('scen2Quote'), meta: t('scen2Meta') },
+              { initial: 'M', bg: '#9A8FD0', quote: t('scen3Quote'), meta: t('scen3Meta') },
+            ].map((s) => (
+              <div
+                key={s.initial}
+                className="bg-white rounded-[32px] p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.06)] flex flex-col justify-between gap-6"
+              >
+                <p className="font-display text-[18px] leading-[1.45] tracking-[-0.01em] text-[#26304D]">
+                  {s.quote}
+                </p>
+                <div className="flex items-center gap-3">
+                  <span
+                    className="w-[42px] h-[42px] rounded-full text-white font-bold inline-flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: s.bg }}
+                  >
+                    {s.initial}
+                  </span>
+                  <div className="text-[13px] text-[#6B7794] leading-snug">{s.meta}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* === MOBILE APP BANNER (.appb) === */}
+        <section className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[90px]">
+          <div className="mg-guilloche rounded-[40px] bg-gradient-to-br from-[#343F5C] to-[#5470A8] p-8 sm:p-14 grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-8 items-center">
+            <div>
+              <h2 className="font-display font-extrabold text-[32px] sm:text-[42px] leading-[1.08] tracking-[-0.03em] text-white">
+                {t('mobileShowcaseTitle')}
+              </h2>
+              <p className="text-[16px] leading-[1.6] text-[#C7D0EE] mt-3.5 max-w-[540px]">
+                {t('mobileShowcaseDesc')}
+              </p>
+              <div className="flex flex-wrap gap-3 mt-7">
+                <button
+                  type="button"
+                  onClick={onStartSignup}
+                  className="inline-flex flex-col items-start bg-black text-white border border-white/30 rounded-[16px] px-5 py-2.5 min-w-[164px] hover:bg-black/85 transition"
+                >
+                  <small className="text-[10.5px] opacity-80">{t('mobileDownloadOn')}</small>
+                  <b className="text-[17px] leading-tight">App Store</b>
+                </button>
+                <button
+                  type="button"
+                  onClick={onStartSignup}
+                  className="inline-flex flex-col items-start bg-black text-white border border-white/30 rounded-[16px] px-5 py-2.5 min-w-[164px] hover:bg-black/85 transition"
+                >
+                  <small className="text-[10.5px] opacity-80">{t('mobileDownloadOn')}</small>
+                  <b className="text-[17px] leading-tight">Google Play</b>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenLocalWorker}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-[16px] bg-white/15 border border-white/25 text-white text-sm font-semibold hover:bg-white/25 transition"
+                >
+                  <ArrowRight size={16} aria-hidden="true" />
+                  <span>{t('heroCtaPrimary')}</span>
+                </button>
+              </div>
+            </div>
+            <div className="flex justify-center">
+              <MobileAppIllustration className="w-full max-w-[300px] h-auto mg-animate-float" />
+            </div>
+          </div>
+        </section>
+
+        {/* === 2-COLUMN FAQ (.faqg) === */}
+        <section id="faq" className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[90px]">
+          <div className="grid grid-cols-1 lg:grid-cols-[0.8fr_1.4fr] gap-10 lg:gap-12 items-start">
+            <div>
+              <h2 className="font-display font-extrabold text-[32px] sm:text-[42px] leading-[1.08] tracking-[-0.03em] text-[#26304D]">
+                {t('faqEyebrow')}
+              </h2>
+              <p className="text-[15.5px] leading-[1.6] text-[#46567F] mt-3">
+                {t('faqRefSub')}
+              </p>
+              <div className="mt-5">
+                <button
+                  type="button"
+                  onClick={onOpenLocalWorker}
+                  className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[14px] bg-white text-[#2B3656] text-sm font-bold shadow-[inset_0_0_0_1.5px_#D5DDEE] hover:bg-[#EFF4FE] transition"
+                >
+                  {t('faqContactSupport')}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              {faqItems.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div
+                    key={item.q}
+                    className="bg-white rounded-[22px] shadow-[0_0_0_1px_rgba(43,54,86,0.07)] overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full text-left px-6 py-5 text-[16px] font-bold text-[#26304D] flex items-center justify-between gap-4"
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown
+                        size={18}
+                        className={`shrink-0 text-[#5B84BF] transition-transform duration-200 ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-6 pb-5 text-[14.5px] leading-[1.65] text-[#5A6784]">
+                        {item.a}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* === FINAL GRADIENT CTA BANNER (.ctab) === */}
+        <section className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[100px]">
+          <div className="rounded-[40px] sm:rounded-[46px] bg-gradient-to-br from-[#DBD4E6] via-[#E8BCC8] to-[#99BEE0] p-8 sm:p-14 lg:p-16 flex flex-col lg:flex-row items-center gap-8 lg:gap-10 overflow-hidden">
+            <div className="flex-1 text-center lg:text-left">
+              <h2 className="font-display font-extrabold text-[30px] sm:text-[42px] leading-[1.08] tracking-[-0.03em] text-[#26304D]">
+                {t('finalCtaTitle')}
+              </h2>
+              <p className="text-[16px] leading-[1.6] text-[#46567F] mt-3 max-w-[560px] mx-auto lg:mx-0">
+                {t('finalCtaDesc')}
+              </p>
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 mt-7">
+                <button
+                  type="button"
+                  onClick={onStartSignup}
+                  className="mg-btn-primary inline-flex items-center justify-center gap-2 min-h-[54px] px-7 rounded-[16px] text-[15.5px] font-bold"
+                >
+                  <span>{t('finalCtaBtn')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  className="inline-flex items-center justify-center min-h-[54px] px-7 rounded-[16px] bg-white text-[#2B3656] text-[15.5px] font-bold shadow-[inset_0_0_0_1.5px_#D5DDEE] hover:bg-[#EFF4FE] transition"
+                >
+                  {t('login')}
+                </button>
+              </div>
+            </div>
+            <div className="w-[240px] sm:w-[260px] shrink-0">
+              <HeroShieldIllustration className="w-full h-auto mg-animate-float" />
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* === 5-COLUMN DARK NAVY FOOTER (.foot2) === */}
+      <footer className="mt-[90px] bg-[#2B3656] text-[#C7D0EE] pt-14 pb-8 px-5 sm:px-10 lg:px-12">
+        <div className="max-w-[1224px] mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.6fr_repeat(4,1fr)] gap-9">
+            {/* Brand + Newsletter + Socials */}
+            <div>
+              <BrandMark inverted />
+              <p className="mt-3.5 mb-4 text-[13.5px] leading-[1.65] max-w-[340px]">
+                {t('footerDesc')}
+              </p>
+              <form onSubmit={handleNewsletter} className="flex gap-2 max-w-[340px]">
+                <input
+                  type="email"
+                  value={newsletterEmail}
+                  onChange={(e) => setNewsletterEmail(e.target.value)}
+                  placeholder={t('newsletterPlaceholder')}
+                  aria-label={t('newsletterPlaceholder')}
+                  className="flex-1 min-w-0 h-[46px] rounded-[14px] border border-white/20 bg-white/[0.08] px-3.5 text-[13.5px] text-white placeholder:text-[#8E9BC0] focus:outline-none focus:border-[#E8BCC8]"
+                />
+                <button
+                  type="submit"
+                  className="rounded-[14px] bg-[#E8BCC8] text-[#2B3656] font-bold text-sm px-4 hover:opacity-95 transition whitespace-nowrap"
+                >
+                  {newsletterDone ? t('newsletterDone') : t('newsletterBtn')}
+                </button>
+              </form>
+              <div className="flex gap-2.5 mt-4">
+                {(['F', 'Z', 'Y', 'T'] as const).map((ch) => (
+                  <button
+                    key={ch}
+                    type="button"
+                    onClick={() => onNotify(t('footerLinkToast', { label: ch }), 'info')}
+                    className="w-10 h-10 rounded-[13px] border border-white/20 bg-white/[0.06] text-white font-bold text-sm hover:bg-white/[0.16] transition"
+                  >
+                    {ch}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Col 1: Sản phẩm */}
+            <div className="flex flex-col gap-0.5">
+              <b className="text-white text-sm mb-2.5">{t('footerCol1')}</b>
+              {[
+                { label: t('footerLinkPay'), action: onOpenLocalWorker },
+                { label: t('footerLinkContract'), action: onOpenLocalWorker },
+                { label: t('footerLinkVault'), action: onOpenLocalWorker },
+                { label: t('footerLinkLaw'), action: onOpenLocalWorker },
+                { label: t('footerLinkSpec'), action: () => onOpenPrivilegedAuth('specialist') },
+              ].map((lnk) => (
+                <button
+                  key={lnk.label}
+                  type="button"
+                  onClick={lnk.action}
+                  className="text-left text-[13.5px] text-[#C7D0EE] py-1.5 hover:text-white transition-colors"
+                >
+                  {lnk.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Col 2: Tài nguyên */}
+            <div className="flex flex-col gap-0.5">
+              <b className="text-white text-sm mb-2.5">{t('footerCol2')}</b>
+              {[
+                { label: t('footerLinkGuide'), action: onStartSignup },
+                { label: t('footerLinkRights'), action: onOpenLocalWorker },
+                { label: t('footerLinkHrDraft'), action: onOpenLocalWorker },
+                { label: t('footerLinkEmergency'), action: onOpenLocalWorker },
+                { label: t('footerLinkChangelog'), action: () => onNotify(t('footerLinkToast', { label: t('footerLinkChangelog') }), 'info') },
+              ].map((lnk) => (
+                <button
+                  key={lnk.label}
+                  type="button"
+                  onClick={lnk.action}
+                  className="text-left text-[13.5px] text-[#C7D0EE] py-1.5 hover:text-white transition-colors"
+                >
+                  {lnk.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Col 3: Về chúng tôi */}
+            <div className="flex flex-col gap-0.5">
+              <b className="text-white text-sm mb-2.5">{t('footerColAbout')}</b>
+              {[
+                { label: t('footerLinkMission'), action: () => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' }) },
+                { label: t('footerLinkZones'), action: () => document.getElementById('privacy')?.scrollIntoView({ behavior: 'smooth' }) },
+                { label: t('footerLinkPartners'), action: () => onOpenPrivilegedAuth('specialist') },
+                { label: t('footerLinkContact'), action: onOpenLocalWorker },
+              ].map((lnk) => (
+                <button
+                  key={lnk.label}
+                  type="button"
+                  onClick={lnk.action}
+                  className="text-left text-[13.5px] text-[#C7D0EE] py-1.5 hover:text-white transition-colors"
+                >
+                  {lnk.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Col 4: Pháp lý */}
+            <div className="flex flex-col gap-0.5">
+              <b className="text-white text-sm mb-2.5">{t('footerColLegal')}</b>
+              {[
+                { label: t('footerLinkTerms'), action: () => onNotify(t('footerLinkToast', { label: t('footerLinkTerms') }), 'info') },
+                { label: t('footerLinkPrivacy'), action: () => document.getElementById('privacy')?.scrollIntoView({ behavior: 'smooth' }) },
+                { label: t('footerLinkCookie'), action: () => onNotify(t('footerLinkToast', { label: t('footerLinkCookie') }), 'info') },
+                { label: t('footerLinkDisclaimer'), action: () => onNotify(t('footerLinkToast', { label: t('footerLinkDisclaimer') }), 'info') },
+                { label: t('footerLinkTransparency'), action: () => onOpenPrivilegedAuth('admin') },
+              ].map((lnk) => (
+                <button
+                  key={lnk.label}
+                  type="button"
+                  onClick={lnk.action}
+                  className="text-left text-[13.5px] text-[#C7D0EE] py-1.5 hover:text-white transition-colors"
+                >
+                  {lnk.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Emergency Rose Notice (.fmid) */}
+          <div className="mt-11 px-6 py-5 rounded-[22px] bg-[#E8BCC8]/[0.14] border border-[#E8BCC8]/30 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 text-[13.5px] leading-[1.55]">
+            <b className="text-[#F3C6D3] whitespace-nowrap">{t('emergencyTitle')}</b>
+            <span>{t('emergencyDesc')}</span>
+          </div>
+
+          {/* Bottom Bar (.fbot) with synced 8-Language Selector */}
+          <div className="mt-6 pt-5 border-t border-white/[0.12] flex flex-wrap items-center gap-4 text-[12.5px]">
+            <span>{t('footerCopyright')}</span>
+            <span className="flex-1" />
+            <label className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-3 py-2 text-white text-[12.5px]">
+              <Globe size={15} className="shrink-0" aria-hidden="true" />
+              <span className="sr-only">{t('selectLanguage')}</span>
+              <select
+                data-testid="footer-lang-select"
+                aria-label={t('selectLanguage')}
+                value={lang}
+                onChange={(e) => onLangChange(e.target.value as SupportedLang)}
+                className="bg-[#2B3656] text-white font-semibold focus:outline-none cursor-pointer"
+              >
+                {LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
