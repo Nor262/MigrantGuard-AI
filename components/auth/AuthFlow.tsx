@@ -1281,3 +1281,179 @@ export function AuthFlow({
                 type="button"
                 onClick={() => setMode('login')}
                 className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
+              >
+                {t('authBackLogin')}
+              </button>
+            </div>
+          )}
+
+          {/* RECOVERY PHRASE */}
+          {mode === 'recover' && (
+            <form onSubmit={handleRecoverySubmit} className="space-y-4">
+              <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
+                {t('authRecoverTitle')}
+              </h1>
+              <p className="text-xs text-[#9A6A12] bg-[#FCEBCF] rounded-2xl px-4 py-3">
+                {t('authRecoverWarn')}
+              </p>
+              <input
+                type="text"
+                value={recoveryContact}
+                onChange={(e) => setRecoveryContact(e.target.value)}
+                placeholder={t('authRecoverContactPh')}
+                className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+              />
+              <textarea
+                rows={3}
+                value={recoveryPhrase}
+                onChange={(e) => setRecoveryPhrase(e.target.value)}
+                placeholder={t('authRecoverPhrasePh')}
+                className="w-full p-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
+              />
+              <button
+                type="submit"
+                disabled={busy}
+                className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
+              >
+                {t('authRecoverBtn')}
+              </button>
+            </form>
+          )}
+
+          {/* PASSKEY */}
+          {mode === 'passkey' && (
+            <div className="space-y-5 text-center py-2">
+              <AccountVerifyIllustration className="w-44 h-auto mx-auto mg-animate-float" />
+              <div>
+                <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
+                  {t('authPasskeyTitle')}
+                </h1>
+                <p className="text-sm text-[#6B7794] mt-1">{t('authPasskeyDesc')}</p>
+              </div>
+              <button
+                type="button"
+                onClick={handlePasskeyWorker}
+                disabled={busy}
+                className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
+              >
+                {busy ? t('authVerifying') : t('authPasskeyBtn')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('login')}
+                className="text-xs font-semibold text-[#5B84BF] hover:underline"
+              >
+                {t('authUsePwInstead')}
+              </button>
+            </div>
+          )}
+
+          {/* PRIVILEGED ROLE CLAIM / LOGIN */}
+          {mode === 'privileged' && (
+            <form onSubmit={handlePrivilegedSubmit} className="space-y-4">
+              <div>
+                <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
+                  {t('authPrivTitle')}
+                </h1>
+                <p className="text-xs text-[#6B7794] mt-1">{t('authPrivDesc')}</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setPrivRole('specialist');
+                  }}
+                  className={`p-3 rounded-2xl border text-left transition ${
+                    privRole === 'specialist'
+                      ? 'border-[#5B84BF] bg-[#EFF4FE]'
+                      : 'border-[#E2E8F4] bg-white'
+                  }`}
+                >
+                  <UserCheck size={17} className="text-[#5B84BF]" />
+                  <p className="font-semibold text-sm mt-1.5 break-words">{t('authRoleSpec')}</p>
+                  <p className="text-[11px] text-[#6B7794] break-words">{t('authRoleSpecSub')}</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setPrivRole('admin');
+                  }}
+                  className={`p-3 rounded-2xl border text-left transition ${
+                    privRole === 'admin'
+                      ? 'border-[#5B84BF] bg-[#EFF4FE]'
+                      : 'border-[#E2E8F4] bg-white'
+                  }`}
+                >
+                  <Shield size={17} className="text-[#5B84BF]" />
+                  <p className="font-semibold text-sm mt-1.5 break-words">{t('authRoleAdmin')}</p>
+                  <p className="text-[11px] text-[#6B7794] break-words">{t('authRoleAdminSub')}</p>
+                </button>
+              </div>
+
+              <div className="rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] p-4 text-xs text-[#46567F] space-y-1">
+                {isPrivClaimMode ? (
+                  <>
+                    <p className="font-semibold text-[#2B3656]">
+                      {t('authPrivClaimTitle', { role: activePrivRoleLabel })}
+                    </p>
+                    <p>{t('authPrivClaimDesc')}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold text-[#2B3656]">
+                      {t('authPrivLoginTitle', { role: activePrivRoleLabel })}
+                    </p>
+                    <p>{t('authPrivLoginDesc')}</p>
+                  </>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="priv-pass" className="text-xs font-semibold text-[#343F5C]">
+                  {isPrivClaimMode ? t('authPrivNewPwLabel') : t('authPrivPassLabel')}
+                </label>
+                <div className="relative">
+                  <KeyRound
+                    size={16}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7794]"
+                  />
+                  <input
+                    id="priv-pass"
+                    type={showPw ? 'text' : 'password'}
+                    value={privPasscode}
+                    onChange={(e) => setPrivPasscode(e.target.value)}
+                    placeholder={t('authPrivPassPh')}
+                    className="w-full h-12 pl-10 pr-12 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw((v) => !v)}
+                    aria-label={showPw ? t('authHidePw') : t('authShowPw')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#6B7794]"
+                  >
+                    {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow disabled:opacity-50"
+              >
+                {busy
+                  ? t('authVerifying')
+                  : isPrivClaimMode
+                  ? t('authPrivClaimBtn')
+                  : t('authPrivLoginBtn')}
+              </button>
+            </form>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
