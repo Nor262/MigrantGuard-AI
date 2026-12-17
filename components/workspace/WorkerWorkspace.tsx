@@ -395,3 +395,400 @@ export function WorkerWorkspace({
     if (res) {
       setCorrectionTarget(null);
       setCorrectionReason('');
+    }
+  };
+
+  const handleAddContext = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await mutateWorker({
+      action: 'add-context',
+      countryCode: newCtxCountry,
+      countryName: countryLabel(newCtxCountry),
+      region: newCtxRegion.trim() || '—',
+      industry: newCtxIndustry.trim() || '—',
+      startDate: newCtxStart,
+    });
+    if (res) {
+      const overlap = Boolean(res.overlapWarning);
+      setCtxOverlapWarning(overlap);
+      onNotify(overlap ? t('wCtxOverlapWarn') : t('wCtxSaveBtn'), overlap ? 'warn' : 'ok');
+      setNewCtxRegion('');
+      setNewCtxIndustry('');
+    }
+  };
+
+  const regHours = reconcileResult
+    ? (reconcileResult.hoursSummary.regularMinutes / 60).toFixed(1)
+    : '0.0';
+  const otHours = reconcileResult
+    ? (
+        (reconcileResult.hoursSummary.overtimeMinutes +
+          reconcileResult.hoursSummary.nightMinutes +
+          reconcileResult.hoursSummary.holidayMinutes) /
+        60
+      ).toFixed(1)
+    : '0.0';
+
+  const renderEmptyProfileCard = () => (
+    <div
+      data-testid="worker-empty-state"
+      className="bg-white rounded-[28px] border border-dashed border-[#99BEE0] p-8 mg-card-shadow text-center space-y-4"
+    >
+      <div className="w-12 h-12 rounded-2xl bg-[#EFF4FE] text-[#5B84BF] inline-flex items-center justify-center mx-auto">
+        <FilePlus2 size={22} />
+      </div>
+      <div className="max-w-lg mx-auto space-y-1.5">
+        <h2 className="font-display text-xl font-extrabold text-[#26304D]">{t('wEmptyTitle')}</h2>
+        <p className="text-sm text-[#6B7794] leading-relaxed">{t('wEmptyDesc')}</p>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <button
+          type="button"
+          data-testid="worker-create-contract-btn"
+          onClick={() => setCreateContractOpen(true)}
+          className="px-5 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-bold inline-flex items-center gap-2 hover:opacity-95 transition"
+        >
+          <Plus size={15} />
+          <span>{t('wEmptyCreateContract')}</span>
+        </button>
+        <button
+          type="button"
+          data-testid="worker-load-starter-btn"
+          onClick={() =>
+            mutateWorker({ action: 'init-starter-profile' }, t('wEmptyLoadStarter'))
+          }
+          className="px-5 py-2.5 rounded-2xl border border-[#5B84BF] bg-[#EFF4FE] text-[#2B3656] text-xs font-bold inline-flex items-center gap-2 hover:bg-[#D9EBFB] transition"
+        >
+          <Sparkles size={14} />
+          <span>{t('wEmptyLoadStarter')}</span>
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <AppShell
+      user={user}
+      isLocalOnly={!authToken}
+      lang={lang}
+      onLangChange={onLangChange}
+      navGroups={navGroups}
+      activeScreen={activeScreen}
+      onSelectScreen={setActiveScreen}
+      notifications={notifications}
+      onMarkNotificationRead={(id) =>
+        setReadNotifIds((prev) => new Set(prev).add(id))
+      }
+      onSwitchWorkspace={onSwitchWorkspace}
+      onLogout={onLogout}
+    >
+      {loading ? (
+        <div
+          aria-busy="true"
+          aria-label={t('wNavOverview')}
+          className="space-y-6"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1.35fr_1fr_1fr_1fr] gap-4">
+            <div className="h-[154px] rounded-[26px] bg-[#DCE7F7]/70 animate-pulse" />
+            <div className="h-[154px] rounded-[26px] bg-white border border-[#E2E8F4] animate-pulse" />
+            <div className="h-[154px] rounded-[26px] bg-white border border-[#E2E8F4] animate-pulse" />
+            <div className="h-[154px] rounded-[26px] bg-white border border-[#E2E8F4] animate-pulse" />
+          </div>
+          <div className="h-[240px] rounded-[26px] bg-white border border-[#E2E8F4] animate-pulse" />
+        </div>
+      ) : (
+        <>
+          {/* === OVERVIEW === */}
+          {activeScreen === 'overview' && (
+            <div className="space-y-6">
+              {!workspace.contract && renderEmptyProfileCard()}
+
+              {/* KPI Row */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1.35fr_1fr_1fr_1fr] gap-4">
+                <div className="relative overflow-hidden rounded-[26px] mg-kpi-hero mg-guilloche text-white p-5 sm:p-6 shadow-[0_18px_36px_-22px_rgba(43,54,86,0.65)] flex flex-col justify-between min-h-[154px] min-w-0">
+                  <HeroSealWatermark className="pointer-events-none absolute -right-[16px] -top-[20px] w-[132px] h-[132px] text-white/[0.15] -rotate-12" />
+                  <div className="relative z-10 flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-xl bg-white/[0.14] text-white inline-flex items-center justify-center shrink-0">
+                      <Wallet size={15} aria-hidden="true" />
+                    </span>
+                    <p className="text-[13px] text-white/90 font-semibold truncate">
+                      {t('wKpiShortfall')}
+                    </p>
+                  </div>
+                  <p className="relative z-10 font-display text-[28px] sm:text-[30px] font-extrabold tabular-nums break-words mt-3 leading-none">
+                    {reconcileResult
+                      ? formatMoneyMinor(reconcileResult.shortfallMinor, reconcileResult.currency)
+                      : '0 ₫'}
+                  </p>
+                  <div className="relative z-10 flex items-end justify-between gap-2 mt-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveScreen('payguard')}
+                      className="text-xs font-semibold text-[#F3C6D3] hover:underline text-left"
+                    >
+                      {t('wKpiOpenPayguard')}
+                    </button>
+                    <SparklineChart data={sparklines.shortfallSeries} stroke="#F3C6D3" />
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-[26px] border border-[#E2E8F4] p-5 mg-card-shadow flex flex-col justify-between min-h-[154px] min-w-0">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-9 h-9 rounded-xl bg-[#E3EEFB] text-[#3F6AAE] inline-flex items-center justify-center shrink-0">
+                      <Calculator size={16} aria-hidden="true" />
+                    </span>
+                    <p className="text-[13px] text-[#5A6784] font-semibold leading-snug">
+                      {t('wKpiExpected')}
+                    </p>
+                  </div>
+                  <p className="font-display text-2xl font-extrabold text-[#26304D] tabular-nums break-words mt-3 leading-none">
+                    {reconcileResult
+                      ? formatMoneyMinor(
+                          reconcileResult.expectedTotalMinor,
+                          reconcileResult.currency
+                        )
+                      : '0 ₫'}
+                  </p>
+                  <div className="flex items-end justify-between gap-2 mt-2">
+                    <p className="text-xs text-[#6B7794] truncate">
+                      {t('wKpiReceived', {
+                        amount: reconcileResult
+                          ? formatMoneyMinor(
+                              reconcileResult.actualPaidMinor,
+                              reconcileResult.currency
+                            )
+                          : '0 ₫',
+                      })}
+                    </p>
+                    <SparklineChart data={sparklines.expectedSeries} stroke="#5B84BF" />
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-[26px] border border-[#E2E8F4] p-5 mg-card-shadow flex flex-col justify-between min-h-[154px] min-w-0">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-9 h-9 rounded-xl bg-[#E3F5EE] text-[#2F8A6D] inline-flex items-center justify-center shrink-0">
+                      <FolderLock size={16} aria-hidden="true" />
+                    </span>
+                    <p className="text-[13px] text-[#5A6784] font-semibold leading-snug">
+                      {t('wKpiVault')}
+                    </p>
+                  </div>
+                  <p className="font-display text-2xl font-extrabold text-[#26304D] tabular-nums mt-3 leading-none">
+                    {t('wKpiVaultItems', { count: workspace.evidenceChain.length })}
+                  </p>
+                  <div className="flex items-end justify-between gap-2 mt-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveScreen('evidence')}
+                      className="text-xs font-semibold text-[#25775C] hover:underline text-left"
+                    >
+                      {t('wKpiChainValid')}
+                    </button>
+                    <SparklineChart data={sparklines.vaultSeries} stroke="#5DBB9C" />
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-[26px] border border-[#E2E8F4] p-5 mg-card-shadow flex flex-col justify-between min-h-[154px] min-w-0">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-9 h-9 rounded-xl bg-[#FDECEF] text-[#C2546E] inline-flex items-center justify-center shrink-0">
+                      <ShieldCheck size={16} aria-hidden="true" />
+                    </span>
+                    <p className="text-[13px] text-[#5A6784] font-semibold leading-snug">
+                      {t('wKpiGrants')}
+                    </p>
+                  </div>
+                  <p className="font-display text-2xl font-extrabold text-[#26304D] tabular-nums mt-3 leading-none">
+                    {t('wKpiGrantCount', {
+                      count: grants.filter((g) => g.status === 'active').length,
+                    })}
+                  </p>
+                  <div className="flex items-end justify-between gap-2 mt-2">
+                    <p className="text-xs text-[#6B7794] truncate">{t('wKpiGrantHint')}</p>
+                    <SparklineChart data={sparklines.grantSeries} stroke="#D98BA6" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Dynamic Ratio Bar & Quick Next Actions */}
+              {reconcileResult && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                  <div className="lg:col-span-7 bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="font-display text-lg font-bold">{t('wStructureTitle')}</h2>
+                      <button
+                        type="button"
+                        onClick={() => setGuardProofOpen(true)}
+                        className="text-xs font-semibold text-[#5B84BF] hover:underline inline-flex items-center gap-1"
+                      >
+                        <HelpCircle size={14} />
+                        <span>{t('wWhyDiff')}</span>
+                      </button>
+                    </div>
+                    <RatioSplitBar segments={ratioSegments} />
+                    <div className="pt-2 border-t border-[#E2E8F4] flex flex-wrap gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setActiveScreen('payguard')}
+                        className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
+                      >
+                        {t('wBtnDetailReconcile')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveScreen('contract')}
+                        className="px-4 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
+                      >
+                        {t('wBtnCompareAddendum')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveScreen('agent')}
+                        className="px-4 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
+                      >
+                        {t('wBtnAskAgent')}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-5 bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+                    <h2 className="font-display text-lg font-bold">{t('wTodoTitle')}</h2>
+                    <ul className="space-y-3 text-sm">
+                      <li className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[#2B3656]">
+                            {workspace.contract
+                              ? `${workspace.contract.clauses.filter((c) => c.status !== 'verified').length} / ${workspace.contract.clauses.length} · ${workspace.contract.title}`
+                              : t('wNavContract')}
+                          </p>
+                          <p className="text-xs text-[#6B7794]">
+                            {workspace.contract
+                              ? workspace.contract.clauses
+                                  .filter((c) => c.status !== 'verified')
+                                  .map((c) => c.title)
+                                  .slice(0, 2)
+                                  .join(' · ') || workspace.contract.version
+                              : t('wEmptyDesc')}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveScreen('contract')}
+                          className="text-xs font-semibold text-[#5B84BF] hover:underline shrink-0"
+                        >
+                          {t('view')}
+                        </button>
+                      </li>
+                      <li className="flex items-start justify-between gap-3 pt-3 border-t border-[#E2E8F4]">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[#2B3656]">
+                            {rcnEval.violations.length > 0
+                              ? t('wRcnConflicts', { count: rcnEval.violations.length })
+                              : t('wRcnFeasible')}
+                          </p>
+                          <p className="text-xs text-[#6B7794]">
+                            {rcnEval.violations[0]?.counterexample ?? t('wRcnFeasible')}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveScreen('rcn')}
+                          className="text-xs font-semibold text-[#5B84BF] hover:underline shrink-0"
+                        >
+                          {t('check')}
+                        </button>
+                      </li>
+                      <li className="flex items-start justify-between gap-3 pt-3 border-t border-[#E2E8F4]">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[#2B3656]">
+                            {activeLawPack
+                              ? `${countryLabel(activeLawPack.countryCode)} ${activeLawPack.version}`
+                              : t('wNavLegal')}
+                          </p>
+                          <p className="text-xs text-[#6B7794]">
+                            {activeLawPack
+                              ? `${t('wLegalEffectiveFrom', { date: activeLawPack.effectiveFrom })} · ${t('statusApproved')}`
+                              : t('statusUnsupported')}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setActiveScreen('legal')}
+                          className="text-xs font-semibold text-[#5B84BF] hover:underline shrink-0"
+                        >
+                          {t('lookup')}
+                        </button>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* === CONTRACT DNA & ADDENDUM DIFF === */}
+          {activeScreen === 'contract' && (
+            <div className="space-y-6">
+              {!workspace.contract ? (
+                renderEmptyProfileCard()
+              ) : (
+                <>
+                  <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[#5B84BF]">
+                        {workspace.contract.version}
+                      </p>
+                      <h2 className="font-display text-xl font-bold mt-0.5">
+                        {workspace.contract.title}
+                      </h2>
+                      <p className="text-xs text-[#6B7794] mt-1">
+                        {t('wContractEmployer', {
+                          employer: workspace.contract.employerAlias,
+                          rate: formatMoneyMinor(
+                            workspace.contract.baseHourlyMinor,
+                            workspace.contract.currency
+                          ),
+                        })}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setActiveScreen('agent')}
+                        className="px-4 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
+                      >
+                        {t('wAgentContractScanCta')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowAddendumDiff((v) => !v)}
+                        className="px-4 py-2.5 rounded-2xl bg-[#EFF4FE] border border-[#5B84BF] text-xs font-semibold text-[#2B3656] hover:bg-[#D9EBFB] transition"
+                      >
+                        {showAddendumDiff ? t('wContractHideDiff') : t('wContractShowDiff')}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    {workspace.contract.clauses.map((cl) => (
+                      <div
+                        key={cl.id}
+                        className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow space-y-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <h3 className="font-display text-base font-bold text-[#2B3656]">
+                              {cl.title}
+                            </h3>
+                            <p className="text-xs text-[#6B7794]">{cl.sourceRef}</p>
+                          </div>
+                          <StatusLabel
+                            tone={
+                              cl.status === 'verified'
+                                ? 'ok'
+                                : cl.status === 'insufficient_data'
+                                ? 'neutral'
+                                : 'warn'
+                            }
+                            label={
+                              cl.status === 'verified'
+                                ? t('statusVerified')
