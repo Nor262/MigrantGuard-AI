@@ -1189,3 +1189,401 @@ export function WorkerWorkspace({
                         {reconcileResult.lines.map((line) => (
                           <tr key={line.key} className="hover:bg-[#F8FAFE]">
                             <td className="py-4 px-5">
+                              <p className="font-semibold text-[#2B3656]">{line.label}</p>
+                              <p className="text-xs text-[#6B7794] mt-0.5">{line.explanation}</p>
+                            </td>
+                            <td className="py-4 px-4 text-right font-mono tabular-nums whitespace-nowrap text-[#2B3656]">
+                              {formatMoneyMinor(line.expectedMinor, reconcileResult.currency)}
+                            </td>
+                            <td className="py-4 px-4 text-right font-mono tabular-nums whitespace-nowrap text-[#46567F]">
+                              {formatMoneyMinor(line.payslipMinor, reconcileResult.currency)}
+                            </td>
+                            <td
+                              className={`py-4 px-4 text-right font-mono font-bold tabular-nums whitespace-nowrap ${
+                                line.status === 'discrepancy'
+                                  ? 'text-[#9B2C3F]'
+                                  : line.status === 'insufficient_data'
+                                  ? 'text-[#9A6A12]'
+                                  : 'text-[#25775C]'
+                              }`}
+                            >
+                              {formatMoneyMinor(line.deltaMinor, reconcileResult.currency)}
+                            </td>
+                            <td className="py-4 px-5">
+                              <StatusLabel
+                                tone={
+                                  line.status === 'match'
+                                    ? 'ok'
+                                    : line.status === 'discrepancy'
+                                    ? 'danger'
+                                    : 'warn'
+                                }
+                                label={
+                                  line.status === 'match'
+                                    ? t('statusMatchShort')
+                                    : line.status === 'discrepancy'
+                                    ? t('statusDiscrepancyShort')
+                                    : t('statusInsufficient')
+                                }
+                              />
+                              {line.ruleCitation && (
+                                <p className="text-[11px] text-[#6B7794] mt-1">
+                                  {line.ruleCitation}
+                                </p>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Bilingual HR Inquiry Draft Card */}
+                  <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-display text-lg font-bold">{t('wHrDraftTitle')}</h3>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(
+                            `${reconcileResult.guardProof.bilingualDraftVi}\n\n---\n\n${reconcileResult.guardProof.bilingualDraftTarget}`
+                          );
+                          onNotify(t('wHrDraftCopied'), 'ok');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
+                      >
+                        <Copy size={14} />
+                        <span>{t('wHrDraftCopy')}</span>
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                      <div className="rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] p-4 whitespace-pre-line text-[#2B3656] leading-relaxed">
+                        <p className="text-xs font-bold text-[#5B84BF] mb-2">Tiếng Việt</p>
+                        {reconcileResult.guardProof.bilingualDraftVi}
+                      </div>
+                      <div className="rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] p-4 whitespace-pre-line text-[#2B3656] leading-relaxed">
+                        <p className="text-xs font-bold text-[#5B84BF] mb-2">
+                          {reconcileResult.guardProof.targetLangLabel}
+                        </p>
+                        {reconcileResult.guardProof.bilingualDraftTarget}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* === EMPLOYMENT CONTEXTS (DEC-03 OVERLAP) === */}
+          {activeScreen === 'contexts' && (
+            <div className="space-y-6">
+              {ctxOverlapWarning && (
+                <div className="rounded-2xl bg-[#FCEBCF] border border-[#E7B24C] px-5 py-4 text-xs text-[#9A6A12] flex items-center gap-2.5">
+                  <AlertTriangle size={17} className="shrink-0" />
+                  <span>{t('wCtxOverlapWarn')}</span>
+                </div>
+              )}
+
+              <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+                <h2 className="font-display text-xl font-bold">{t('wCtxHistoryTitle')}</h2>
+                {workspace.contexts.length === 0 ? (
+                  <p className="text-sm text-[#6B7794]">{t('wEmptyDesc')}</p>
+                ) : (
+                  <div className="divide-y divide-[#E2E8F4]">
+                    {workspace.contexts.map((ctx) => (
+                      <div
+                        key={ctx.id}
+                        className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                      >
+                        <div>
+                          <p className="font-semibold text-sm text-[#2B3656]">
+                            {countryLabel(ctx.countryCode)} · {ctx.region} ({ctx.industry})
+                          </p>
+                          <p className="text-xs text-[#6B7794] font-mono">
+                            {ctx.startDate} → {ctx.endDate ?? t('wCtxPresent')}
+                          </p>
+                        </div>
+                        <StatusLabel
+                          tone={
+                            ctx.status === 'active'
+                              ? 'ok'
+                              : ctx.status === 'overlap_warning'
+                              ? 'warn'
+                              : 'neutral'
+                          }
+                          label={
+                            ctx.status === 'active'
+                              ? t('statusActiveApplying')
+                              : ctx.status === 'overlap_warning'
+                              ? t('statusOverlapWarning')
+                              : t('statusEnded')
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <form
+                onSubmit={handleAddContext}
+                className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4"
+              >
+                <h3 className="font-display text-base font-bold">{t('wCtxAddTitle')}</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(130px,0.9fr)_minmax(160px,1.2fr)_minmax(160px,1.2fr)_minmax(150px,1fr)_auto] gap-3 items-center">
+                  <select
+                    aria-label={t('authCountryLabel')}
+                    value={newCtxCountry}
+                    onChange={(e) => setNewCtxCountry(e.target.value)}
+                    className="h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm min-w-0"
+                  >
+                    <option value="TW">{countryLabel('TW')}</option>
+                    <option value="KR">{countryLabel('KR')}</option>
+                    <option value="MY">{countryLabel('MY')}</option>
+                    <option value="JP">{countryLabel('JP')}</option>
+                  </select>
+                  <input
+                    type="text"
+                    aria-label={t('wCtxRegionPh')}
+                    value={newCtxRegion}
+                    onChange={(e) => setNewCtxRegion(e.target.value)}
+                    placeholder={t('wCtxRegionPh')}
+                    className="h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm min-w-0"
+                  />
+                  <input
+                    type="text"
+                    aria-label={t('wCtxIndustryPh')}
+                    value={newCtxIndustry}
+                    onChange={(e) => setNewCtxIndustry(e.target.value)}
+                    placeholder={t('wCtxIndustryPh')}
+                    className="h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm min-w-0"
+                  />
+                  <input
+                    type="date"
+                    aria-label={t('wShiftDate')}
+                    value={newCtxStart}
+                    onChange={(e) => setNewCtxStart(e.target.value)}
+                    className="h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono min-w-0"
+                  />
+                  <button
+                    type="submit"
+                    className="h-11 px-5 rounded-xl bg-[#2B3656] text-white text-xs font-semibold whitespace-nowrap hover:opacity-95 transition"
+                  >
+                    {t('wCtxSaveBtn')}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* Delegated Legal & Agent Views */}
+          {(activeScreen === 'legal' ||
+            activeScreen === 'agent' ||
+            activeScreen === 'err' ||
+            activeScreen === 'rcn') && (
+            <WorkerLegalAndAgent
+              activeScreen={activeScreen}
+              authToken={authToken ?? undefined}
+              lawPacks={lawPacks}
+              reconcileResult={reconcileResult}
+              activeTasks={workspace.activeTasks}
+              onUpdateTaskStatus={(id, status) =>
+                mutateWorker({ action: 'update-task', taskId: id, status })
+              }
+              rcnMilestones={workspace.rcnMilestones}
+              onUpdateRcnDay={(id, dayOffset) =>
+                mutateWorker({ action: 'update-rcn-day', milestoneId: id, dayOffset })
+              }
+              onSealDocumentToVault={(doc) => {
+                mutateWorker(
+                  {
+                    action: 'seal-evidence',
+                    title: doc.name,
+                    category: 'contract',
+                    summary: `${doc.mimeType} · ${doc.sha256.slice(0, 26)}…`,
+                    payload: `ephemeral_ocr_seal|${doc.mimeType}|${doc.sha256}`,
+                  },
+                  t('wAgentSealDocDone')
+                );
+              }}
+              onNotify={onNotify}
+            />
+          )}
+
+          {/* Delegated Evidence, Finance, Radar, Support & Settings Views */}
+          {(activeScreen === 'evidence' ||
+            activeScreen === 'salary_twin' ||
+            activeScreen === 'costs' ||
+            activeScreen === 'loans' ||
+            activeScreen === 'radar' ||
+            activeScreen === 'my_cases' ||
+            activeScreen === 'channels' ||
+            activeScreen === 'settings') && (
+            <WorkerEvidenceAndFinance
+              activeScreen={activeScreen}
+              user={user}
+              authToken={authToken}
+              evidenceChain={workspace.evidenceChain}
+              onSealEvidence={(input) =>
+                mutateWorker(
+                  { action: 'seal-evidence', ...input },
+                  `${t('statusSealed')} · SHA-256`
+                )
+              }
+              onTombstoneEvidence={(evidenceId) =>
+                mutateWorker(
+                  { action: 'tombstone-evidence', evidenceId },
+                  t('statusTombstoned')
+                )
+              }
+              grants={grants}
+              onGrantsChanged={setGrants}
+              supportCases={supportCases}
+              onCasesChanged={setSupportCases}
+              offers={workspace.salaryOffers}
+              costLedger={workspace.costLedger}
+              onAddCostItem={(input) =>
+                mutateWorker({ action: 'add-cost', ...input }, t('wCostAddBtn'))
+              }
+              loans={workspace.loans}
+              channels={verifiedChannels}
+              reconcileResult={reconcileResult}
+              onNotify={onNotify}
+            />
+          )}
+
+          {/* Create First Contract Modal (for newly registered empty-state worker) */}
+          <Modal
+            open={createContractOpen}
+            onClose={() => setCreateContractOpen(false)}
+            title={t('wCreateContractTitle')}
+            description={t('wEmptyDesc')}
+          >
+            <form onSubmit={handleCreateContract} className="space-y-4">
+              <div className="space-y-1">
+                <label htmlFor="ctr-title" className="text-xs font-semibold text-[#343F5C]">
+                  {t('wContractTitleLabel')}
+                </label>
+                <input
+                  id="ctr-title"
+                  type="text"
+                  required
+                  value={ctrTitle}
+                  onChange={(e) => setCtrTitle(e.target.value)}
+                  placeholder="Hợp đồng lao động lắp ráp điện tử"
+                  className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label htmlFor="ctr-emp" className="text-xs font-semibold text-[#343F5C]">
+                    {t('wContractEmployerLabel')}
+                  </label>
+                  <input
+                    id="ctr-emp"
+                    type="text"
+                    required
+                    value={ctrEmployer}
+                    onChange={(e) => setCtrEmployer(e.target.value)}
+                    placeholder="Xưởng A (Đài Bắc)"
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="ctr-country" className="text-xs font-semibold text-[#343F5C]">
+                    {t('authCountryLabel')}
+                  </label>
+                  <select
+                    id="ctr-country"
+                    value={ctrCountry}
+                    onChange={(e) => setCtrCountry(e.target.value)}
+                    className="w-full h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+                  >
+                    <option value="TW">{countryLabel('TW')}</option>
+                    <option value="KR">{countryLabel('KR')}</option>
+                    <option value="JP">{countryLabel('JP')}</option>
+                    <option value="MY">{countryLabel('MY')}</option>
+                  </select>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="ctr-rate" className="text-xs font-semibold text-[#343F5C]">
+                  {t('wContractHourlyLabel')}
+                </label>
+                <input
+                  id="ctr-rate"
+                  type="number"
+                  required
+                  min={1000}
+                  value={ctrHourly}
+                  onChange={(e) => setCtrHourly(e.target.value)}
+                  className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCreateContractOpen(false)}
+                  className="px-4 py-2.5 rounded-xl border border-[#D5DDEE] text-xs font-semibold"
+                >
+                  {t('cancel')}
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-[#2B3656] text-white text-xs font-semibold"
+                >
+                  {t('wEmptyCreateContract')}
+                </button>
+              </div>
+            </form>
+          </Modal>
+
+          {/* GuardProof "Why?" Modal */}
+          {reconcileResult && (
+            <Modal
+              open={guardProofOpen}
+              onClose={() => setGuardProofOpen(false)}
+              maxWidthClass="max-w-2xl"
+              title={t('wGuardProofTitle')}
+              description={t('wGuardProofDesc', {
+                hash: reconcileResult.guardProof.traceHash,
+                ver: reconcileResult.guardProof.lawPackVersion,
+                date: reconcileResult.guardProof.lawEffectiveFrom,
+              })}
+            >
+              <div className="space-y-3">
+                {reconcileResult.guardProof.checks.map((chk) => (
+                  <div
+                    key={chk.id}
+                    className="p-3.5 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] flex items-start justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#2B3656]">{chk.name}</p>
+                      <p className="text-xs text-[#6B7794] mt-0.5">{chk.detail}</p>
+                    </div>
+                    <StatusLabel
+                      tone={
+                        chk.passed === true
+                          ? 'ok'
+                          : chk.passed === false
+                          ? 'danger'
+                          : 'warn'
+                      }
+                      label={
+                        chk.passed === true
+                          ? t('statusPassed')
+                          : chk.passed === false
+                          ? t('statusNeedsCheck')
+                          : t('statusInsufficient')
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            </Modal>
+          )}
+        </>
+      )}
+    </AppShell>
+  );
+}
