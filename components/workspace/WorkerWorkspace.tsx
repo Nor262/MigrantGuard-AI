@@ -792,3 +792,400 @@ export function WorkerWorkspace({
                             label={
                               cl.status === 'verified'
                                 ? t('statusVerified')
+                                : cl.status === 'insufficient_data'
+                                ? t('statusInsufficient')
+                                : t('statusNeedsQuestion')
+                            }
+                          />
+                        </div>
+                        <div
+                          className={`grid grid-cols-1 ${
+                            showAddendumDiff && cl.addendumText ? 'md:grid-cols-2' : ''
+                          } gap-3 text-sm`}
+                        >
+                          <div className="rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] p-3.5">
+                            <p className="text-[11px] font-bold text-[#6B7794] mb-1">
+                              {t('wContractOriginal')}
+                            </p>
+                            <p className="text-[#2B3656]">{cl.extractedText}</p>
+                          </div>
+                          {showAddendumDiff && cl.addendumText && (
+                            <div
+                              className={`rounded-2xl border p-3.5 ${
+                                cl.changeLabel === 'unfavorable'
+                                  ? 'bg-[#FDECEF]/70 border-[#E8BCC8]'
+                                  : cl.changeLabel === 'favorable'
+                                  ? 'bg-[#DDF3EA]/60 border-[#5DBB9C]'
+                                  : 'bg-[#F8FAFE] border-[#E2E8F4]'
+                              }`}
+                            >
+                              <p className="text-[11px] font-bold text-[#46567F] mb-1">
+                                {t('wContractAddendum')} ·{' '}
+                                {cl.changeLabel === 'unfavorable'
+                                  ? t('wChangeUnfavorable')
+                                  : cl.changeLabel === 'favorable'
+                                  ? t('wChangeFavorable')
+                                  : cl.changeLabel === 'unchanged'
+                                  ? t('wChangeUnchanged')
+                                  : t('wChangeNeedsClarify')}
+                              </p>
+                              <p className="text-[#2B3656]">{cl.addendumText}</p>
+                            </div>
+                          )}
+                        </div>
+                        {cl.note && (
+                          <p className="text-xs font-medium text-[#9A6A12]">
+                            {t('wSuggestionPrefix')} {cl.note}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* === WORK LOG (OVERNIGHT SHIFTS + LOCK + APPEND-ONLY CORRECTIONS) === */}
+          {activeScreen === 'worklog' && (
+            <div className="space-y-6">
+              <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <h2 className="font-display text-xl font-bold">{t('wWorklogTitle')}</h2>
+                  <p className="text-sm text-[#6B7794] mt-1 tabular-nums">
+                    {t('wWorklogSummary', { reg: regHours, ot: otHours })}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAddShiftOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold shrink-0 hover:opacity-95 transition"
+                >
+                  <Plus size={15} />
+                  <span>{t('wWorklogAddBtn')}</span>
+                </button>
+              </div>
+
+              {workspace.workLogs.length === 0 ? (
+                <div className="bg-white rounded-[28px] border border-dashed border-[#D5DDEE] p-8 text-center text-sm text-[#6B7794]">
+                  {t('wEmptyWorklog')}
+                </div>
+              ) : (
+                <div className="bg-white rounded-[28px] border border-[#E2E8F4] divide-y divide-[#E2E8F4] mg-card-shadow">
+                  {workspace.workLogs.map((ev) => {
+                    const effMins = getEffectiveEventMinutes(ev);
+                    return (
+                      <div
+                        key={ev.id}
+                        className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className="font-mono font-bold text-[#2B3656]">{ev.date}</span>
+                            <span className="text-[#6B7794]">
+                              {ev.startTime} → {ev.endTime} (
+                              {t('wWorklogBreak', { mins: ev.breakMinutes })})
+                            </span>
+                            <StatusLabel
+                              tone={ev.locked ? 'info' : 'ok'}
+                              icon={ev.locked ? 'lock' : 'clock'}
+                              label={ev.locked ? t('statusLocked') : t('statusOpen')}
+                            />
+                          </div>
+                          <p className="text-sm font-semibold text-[#2B3656]">{ev.note}</p>
+                          {ev.corrections.length > 0 && (
+                            <p className="text-xs text-[#6B7794]">
+                              {t('wWorklogLatestCorr', {
+                                reason: ev.corrections[ev.corrections.length - 1].reason,
+                              })}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3 shrink-0">
+                          <strong className="font-display text-lg text-[#2B3656] tabular-nums">
+                            {t('wWorklogHoursUnit', { hours: (effMins / 60).toFixed(1) })}
+                          </strong>
+                          {ev.locked ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCorrectionTarget(ev);
+                                setCorrectionHours((effMins / 60).toFixed(1));
+                              }}
+                              className="px-3 py-1.5 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
+                            >
+                              {t('wWorklogCorrectBtn')}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                mutateWorker(
+                                  { action: 'lock-shift', shiftId: ev.id },
+                                  t('statusLocked')
+                                )
+                              }
+                              className="px-3 py-1.5 rounded-xl bg-[#EFF4FE] text-xs font-semibold text-[#2B3656] inline-flex items-center gap-1 hover:bg-[#D9EBFB] transition"
+                            >
+                              <Lock size={12} />
+                              <span>{t('wWorklogLockBtn')}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Add shift modal */}
+              <Modal
+                open={addShiftOpen}
+                onClose={() => setAddShiftOpen(false)}
+                title={t('wShiftModalTitle')}
+                description={t('wShiftModalDesc')}
+              >
+                <form onSubmit={handleAddShift} className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label htmlFor="sh-date" className="text-xs font-semibold">
+                        {t('wShiftDate')}
+                      </label>
+                      <input
+                        id="sh-date"
+                        type="date"
+                        value={newShiftDate}
+                        onChange={(e) => setNewShiftDate(e.target.value)}
+                        className="w-full h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="sh-type" className="text-xs font-semibold">
+                        {t('wShiftType')}
+                      </label>
+                      <select
+                        id="sh-type"
+                        value={newShiftType}
+                        onChange={(e) =>
+                          setNewShiftType(e.target.value as WorkLogEvent['shiftType'])
+                        }
+                        className="w-full h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+                      >
+                        <option value="regular">{t('wShiftTypeReg')}</option>
+                        <option value="overtime">{t('wShiftTypeOt')}</option>
+                        <option value="night">{t('wShiftTypeNight')}</option>
+                        <option value="holiday">{t('wShiftTypeHoliday')}</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <label htmlFor="sh-start" className="text-xs font-semibold">
+                        {t('wShiftStart')}
+                      </label>
+                      <input
+                        id="sh-start"
+                        type="text"
+                        value={newShiftStart}
+                        onChange={(e) => setNewShiftStart(e.target.value)}
+                        className="w-full h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="sh-end" className="text-xs font-semibold">
+                        {t('wShiftEnd')}
+                      </label>
+                      <input
+                        id="sh-end"
+                        type="text"
+                        value={newShiftEnd}
+                        onChange={(e) => setNewShiftEnd(e.target.value)}
+                        className="w-full h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label htmlFor="sh-brk" className="text-xs font-semibold">
+                        {t('wShiftBreak')}
+                      </label>
+                      <input
+                        id="sh-brk"
+                        type="number"
+                        min={0}
+                        value={newShiftBreak}
+                        onChange={(e) => setNewShiftBreak(Number(e.target.value) || 0)}
+                        className="w-full h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAddShiftOpen(false)}
+                      className="px-4 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold"
+                    >
+                      {t('cancel')}
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold"
+                    >
+                      {t('wShiftSave')}
+                    </button>
+                  </div>
+                </form>
+              </Modal>
+
+              {/* Post-lock Append-only Correction Modal */}
+              <Modal
+                open={Boolean(correctionTarget)}
+                onClose={() => setCorrectionTarget(null)}
+                title={t('wCorrModalTitle')}
+                description={t('wCorrModalDesc')}
+              >
+                <form onSubmit={handleAppendCorrection} className="space-y-4">
+                  <div className="space-y-1">
+                    <label htmlFor="cor-hrs" className="text-xs font-semibold">
+                      {t('wCorrHoursLabel')}
+                    </label>
+                    <input
+                      id="cor-hrs"
+                      type="number"
+                      step="0.5"
+                      value={correctionHours}
+                      onChange={(e) => setCorrectionHours(e.target.value)}
+                      className="w-full h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="cor-rsn" className="text-xs font-semibold">
+                      {t('wCorrReasonLabel')}
+                    </label>
+                    <textarea
+                      id="cor-rsn"
+                      rows={2}
+                      value={correctionReason}
+                      onChange={(e) => setCorrectionReason(e.target.value)}
+                      placeholder={t('wCorrReasonPh')}
+                      className="w-full p-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setCorrectionTarget(null)}
+                      className="px-4 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold"
+                    >
+                      {t('cancel')}
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold"
+                    >
+                      {t('wCorrSaveBtn')}
+                    </button>
+                  </div>
+                </form>
+              </Modal>
+            </div>
+          )}
+
+          {/* === PAYGUARD AI (4-SOURCE RECONCILE + COMPARISON CHART + GUARDPROOF) === */}
+          {activeScreen === 'payguard' && (
+            <div className="space-y-6">
+              {!reconcileResult || !workspace.payslip ? (
+                renderEmptyProfileCard()
+              ) : (
+                <>
+                  <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <h2 className="font-display text-xl font-bold">
+                          {t('wPayguardTitle', { period: reconcileResult.period })}
+                        </h2>
+                        <StatusLabel
+                          tone={
+                            reconcileResult.status === 'match'
+                              ? 'ok'
+                              : reconcileResult.status === 'discrepancy'
+                              ? 'danger'
+                              : 'warn'
+                          }
+                          label={
+                            reconcileResult.status === 'match'
+                              ? t('statusMatch')
+                              : reconcileResult.status === 'discrepancy'
+                              ? t('statusDiscrepancy')
+                              : t('statusInsufficient')
+                          }
+                        />
+                      </div>
+                      <p className="text-sm text-[#6B7794]">{reconcileResult.guardProof.summary}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          mutateWorker({
+                            action: 'update-payslip',
+                            actualPaidMinor:
+                              workspace.payslip?.actualPaidMinor === null ? 7180000 : null,
+                          })
+                        }
+                        className="px-3.5 py-2.5 rounded-2xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
+                      >
+                        {workspace.payslip.actualPaidMinor === null
+                          ? t('wPayguardRestorePaid')
+                          : t('wPayguardTestMissing')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGuardProofOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
+                      >
+                        <ShieldCheck size={15} />
+                        <span>{t('wPayguardOpenProof')}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Dynamic Expected vs Payslip Comparison Chart */}
+                  <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+                    <h3 className="font-display text-base font-bold text-[#26304D]">
+                      {t('wPayChartTitle')}
+                    </h3>
+                    <PayGuardComparisonChart
+                      expectedLabel={t('wPayColExpected')}
+                      payslipLabel={t('wPayColPayslip')}
+                      items={reconcileResult.lines.map((line) => ({
+                        key: line.key,
+                        label: line.label,
+                        expectedMinor: line.expectedMinor ?? 0,
+                        payslipMinor: line.payslipMinor ?? 0,
+                        expectedText: formatMoneyMinor(line.expectedMinor, reconcileResult.currency),
+                        payslipText: formatMoneyMinor(line.payslipMinor, reconcileResult.currency),
+                      }))}
+                    />
+                  </div>
+
+                  {/* 4-Source Line Table */}
+                  <div className="bg-white rounded-[28px] border border-[#E2E8F4] mg-card-shadow overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#E2E8F4] text-xs text-[#6B7794]">
+                          <th className="py-3.5 px-5 font-semibold">{t('wPayColItem')}</th>
+                          <th className="py-3.5 px-4 font-semibold text-right">
+                            {t('wPayColExpected')}
+                          </th>
+                          <th className="py-3.5 px-4 font-semibold text-right">
+                            {t('wPayColPayslip')}
+                          </th>
+                          <th className="py-3.5 px-4 font-semibold text-right">
+                            {t('wPayColDelta')}
+                          </th>
+                          <th className="py-3.5 px-5 font-semibold">{t('wPayColStatus')}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E2E8F4] text-sm">
+                        {reconcileResult.lines.map((line) => (
+                          <tr key={line.key} className="hover:bg-[#F8FAFE]">
+                            <td className="py-4 px-5">
