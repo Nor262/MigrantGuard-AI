@@ -935,3 +935,628 @@ export function WorkerEvidenceAndFinance({
                         {item.date}
                         {item.corridorCapMinor !== null
                           ? ` · ${formatMoneyMinor(item.corridorCapMinor, item.currency)}`
+                          : ''}
+                      </p>
+                      {item.note && <p className="text-xs text-[#46567F]">{item.note}</p>}
+                    </div>
+                    <strong className="font-display text-lg text-[#2B3656] tabular-nums shrink-0">
+                      {formatMoneyMinor(item.amountMinor, item.currency)}
+                    </strong>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // === LOANS & FAMILY SHARING ===
+    if (activeScreen === 'loans') {
+      const familyGrants = grants.filter((g) => g.recipientType === 'family');
+      return (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+              <h2 className="font-display text-lg font-bold flex items-center gap-2">
+                <Coins size={18} className="text-[#5B84BF] shrink-0" />
+                <span>{t('wLoanTitle')}</span>
+              </h2>
+              {loans.length === 0 ? (
+                <p className="text-xs text-[#6B7794]">{t('wEmptyDesc')}</p>
+              ) : (
+                loans.map((loan) => {
+                  const paidPct = Math.round(
+                    ((loan.principalMinor - loan.remainingMinor) / loan.principalMinor) * 100
+                  );
+                  return (
+                    <div key={loan.id} className="space-y-3">
+                      <p className="font-semibold text-sm text-[#2B3656]">{loan.lender}</p>
+                      <div className="flex justify-between text-xs tabular-nums">
+                        <span className="text-[#6B7794]">{t('wLoanRemaining')}</span>
+                        <strong className="text-[#2B3656]">
+                          {formatMoneyMinor(loan.remainingMinor, loan.currency)} /{' '}
+                          {formatMoneyMinor(loan.principalMinor, loan.currency)}
+                        </strong>
+                      </div>
+                      <div className="h-2.5 rounded-full bg-[#EFF4FE] overflow-hidden">
+                        <div className="h-full bg-[#5DBB9C]" style={{ width: `${paidPct}%` }} />
+                      </div>
+                      <p className="text-xs text-[#6B7794]">
+                        {t('wLoanMeta', {
+                          monthly: formatMoneyMinor(loan.monthlyPaymentMinor, loan.currency),
+                          rate: loan.interestPct,
+                          day: loan.dueDay,
+                        })}
+                      </p>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold flex items-center gap-2">
+                  <Users size={18} className="text-[#5B84BF] shrink-0" />
+                  <span>{t('wFamilyTitle')}</span>
+                </h2>
+                <button
+                  type="button"
+                  data-testid="loans-grant-btn"
+                  onClick={() => {
+                    setConsentRecipientType('family');
+                    setConsentPurpose(t('wFamilyTitle'));
+                    setConsentOpen(true);
+                  }}
+                  className="text-xs font-semibold text-[#5B84BF] hover:underline"
+                >
+                  {t('wFamilyGrantNew')}
+                </button>
+              </div>
+              <p className="text-xs text-[#6B7794]">{t('wFamilyDesc')}</p>
+              {familyGrants.map((fg) => (
+                <div
+                  key={fg.id}
+                  className="p-4 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm text-[#2B3656] truncate">
+                      {fg.recipientName}
+                    </p>
+                    <p className="text-xs text-[#6B7794]">
+                      {t('wFamilyExpires', { date: fg.expiresAt.slice(0, 10) })}
+                    </p>
+                  </div>
+                  {fg.status === 'active' ? (
+                    <button
+                      type="button"
+                      onClick={() => handleRevokeGrant(fg.id)}
+                      className="px-3 py-1.5 rounded-xl bg-[#FDECEF] text-[#9B2C3F] text-xs font-semibold shrink-0"
+                    >
+                      {t('wVaultRevokeShort')}
+                    </button>
+                  ) : (
+                    <StatusLabel tone="danger" label={t('statusRevoked')} />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // === WAGE RADAR (MODE A LOCAL DP + K-ANONYMITY + DISTRIBUTION CHART) ===
+    if (activeScreen === 'radar') {
+      return (
+        <div className="space-y-6">
+          <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1 min-w-0">
+              <h2 className="font-display text-xl font-bold flex items-center gap-2">
+                <Radio size={20} className="text-[#5B84BF] shrink-0" />
+                <span>{t('wRadarTitle')}</span>
+              </h2>
+              <p className="text-sm text-[#6B7794]">{t('wRadarDesc')}</p>
+            </div>
+            <div className="text-left md:text-right text-xs font-mono shrink-0">
+              <p className="text-[#46567F]">
+                {t('wRadarBudget')} <strong>{radarEpsilon}</strong> / {radarMaxEps}
+              </p>
+              <p className="text-[#6B7794]">{t('wRadarModeB')}</p>
+            </div>
+          </div>
+
+          {radarCells.length > 0 && (
+            <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+              <h3 className="font-display text-base font-bold text-[#26304D]">
+                {t('wRadarChartTitle')}
+              </h3>
+              <WageRadarDistributionChart
+                medianLabel={t('wRadarMedian')}
+                shortfallLabel={t('wRadarShortfallRate')}
+                suppressedLabel={t('wRadarSuppressed')}
+                items={radarCells.map((cell) => ({
+                  id: cell.id,
+                  label: `${countryLabel(cell.countryCode)} · ${cell.industry}`,
+                  medianMinor: cell.medianMonthlyMinor,
+                  medianText: formatMoneyMinor(cell.medianMonthlyMinor, cell.currency),
+                  shortfallPct: cell.overtimeShortfallRatePct,
+                  sampleCount: cell.sampleCount,
+                  suppressed: cell.suppressed,
+                }))}
+              />
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {radarCells.map((cell) => (
+              <div
+                key={cell.id}
+                className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-display font-bold text-base text-[#2B3656]">
+                    {countryLabel(cell.countryCode)} · {cell.industry}
+                  </span>
+                  <span className="text-xs font-mono text-[#6B7794] tabular-nums">
+                    n = {cell.sampleCount} (k ≥ {cell.minK})
+                  </span>
+                </div>
+                {cell.suppressed ? (
+                  <div className="rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] p-4 flex items-center gap-2 text-xs font-semibold text-[#6B7794]">
+                    <Lock size={15} className="shrink-0" />
+                    <span>{t('wRadarSuppressed')}</span>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3 tabular-nums">
+                    <div className="rounded-2xl bg-[#EFF4FE] p-3.5">
+                      <span className="text-[11px] text-[#46567F] block">{t('wRadarMedian')}</span>
+                      <strong className="font-display text-lg text-[#2B3656]">
+                        {formatMoneyMinor(cell.medianMonthlyMinor, cell.currency)}
+                      </strong>
+                    </div>
+                    <div className="rounded-2xl bg-[#FDECEF] p-3.5">
+                      <span className="text-[11px] text-[#9B2C3F] block">
+                        {t('wRadarShortfallRate')}
+                      </span>
+                      <strong className="font-display text-lg text-[#9B2C3F]">
+                        {cell.overtimeShortfallRatePct}%
+                      </strong>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <form
+            onSubmit={handleSubmitRadar}
+            className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4"
+          >
+            <h3 className="font-display text-base font-bold">{t('wRadarContribTitle')}</h3>
+            <div className="grid grid-cols-1 md:grid-cols-[minmax(180px,1.5fr)_minmax(150px,1fr)_auto_auto] gap-3 items-center">
+              <select
+                aria-label={t('wRadarTitle')}
+                value={radarTargetCell}
+                onChange={(e) => setRadarTargetCell(e.target.value)}
+                className="h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-xs font-semibold min-w-0"
+              >
+                {radarCells.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {countryLabel(c.countryCode)} · {c.industry}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="number"
+                aria-label={t('wRadarMedian')}
+                value={radarMonthlyInput}
+                onChange={(e) => setRadarMonthlyInput(e.target.value)}
+                className="h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono min-w-0"
+              />
+              <label className="inline-flex items-center gap-2 h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#E2E8F4] text-xs text-[#343F5C] whitespace-nowrap cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={radarShortfall}
+                  onChange={(e) => setRadarShortfall(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                <span>{t('wRadarHadShortfall')}</span>
+              </label>
+              <button
+                type="submit"
+                disabled={radarBusy}
+                className="h-11 px-5 rounded-xl bg-[#2B3656] text-white text-xs font-semibold disabled:opacity-50 whitespace-nowrap hover:opacity-95 transition"
+              >
+                {radarBusy ? t('wRadarSending') : t('wRadarSendBtn')}
+              </button>
+            </div>
+          </form>
+        </div>
+      );
+    }
+
+    // === MY SUPPORT CASES ===
+    if (activeScreen === 'my_cases') {
+      return (
+        <div className="space-y-5">
+          <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className="font-display text-xl font-bold">{t('wMyCasesTitle')}</h2>
+              <p className="text-sm text-[#6B7794] mt-1">{t('wMyCasesDesc')}</p>
+            </div>
+            <button
+              type="button"
+              data-testid="mycases-consent-btn"
+              onClick={() => {
+                setConsentRecipientType('specialist');
+                setConsentOpen(true);
+              }}
+              className="px-4 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold shrink-0 hover:opacity-95 transition"
+            >
+              {t('wMyCasesNewBtn')}
+            </button>
+          </div>
+
+          {supportCases.length === 0 ? (
+            <div className="bg-white rounded-[28px] border border-dashed border-[#D5DDEE] p-8 text-center text-sm text-[#6B7794]">
+              {t('wEmptyCases')}
+            </div>
+          ) : (
+            supportCases.map((c) => (
+              <div
+                key={c.id}
+                className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-mono text-[#5B84BF] font-bold">
+                      {c.code} · {c.casePackHash}
+                    </p>
+                    <h3 className="font-display text-lg font-bold text-[#2B3656]">{c.topic}</h3>
+                  </div>
+                  <StatusLabel
+                    tone={c.status === 'closed' ? 'neutral' : 'ok'}
+                    label={c.assignedSpecialistName ?? t('wMyCasesWaiting')}
+                  />
+                </div>
+
+                <div className="space-y-2.5">
+                  {c.messages.map((m) => (
+                    <div
+                      key={m.id}
+                      className={`p-3.5 rounded-2xl text-sm ${
+                        m.senderRole === 'worker'
+                          ? 'bg-[#EFF4FE] text-[#2B3656] ml-4 sm:ml-6'
+                          : 'bg-[#F8FAFE] border border-[#E2E8F4] text-[#343F5C] mr-4 sm:mr-6'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7794] mb-1">
+                        <strong>{m.senderName}</strong>
+                        {m.checklistVerified && (
+                          <span className="text-[#25775C] font-semibold inline-flex items-center gap-1">
+                            <CheckCircle2 size={12} /> {t('wMyCasesVerified6')}
+                          </span>
+                        )}
+                      </div>
+                      <p className="leading-relaxed">{m.text}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    aria-label={t('wMyCasesReplyPh')}
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    placeholder={t('wMyCasesReplyPh')}
+                    className="flex-1 min-w-0 h-11 px-4 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleSendWorkerMessage(c.id)}
+                    className="h-11 px-4 rounded-xl bg-[#2B3656] text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+                  >
+                    <Send size={14} />
+                    <span>{t('send')}</span>
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      );
+    }
+
+    // === VERIFIED SUPPORT CHANNELS ===
+    if (activeScreen === 'channels') {
+      return (
+        <div className="space-y-5">
+          <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow">
+            <h2 className="font-display text-xl font-bold flex items-center gap-2">
+              <HeartHandshake size={20} className="text-[#5B84BF] shrink-0" />
+              <span>{t('wChannelsTitle')}</span>
+            </h2>
+            <p className="text-sm text-[#6B7794] mt-1">{t('wChannelsDesc')}</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {channels.map((ch) => (
+              <div
+                key={ch.id}
+                className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs text-[#6B7794]">
+                    <span className="font-semibold text-[#5B84BF]">
+                      {countryLabel(ch.countryCode)}
+                    </span>
+                    <span>{t('wChannelsVerified', { date: ch.verifiedAt })}</span>
+                  </div>
+                  <h3 className="font-display text-base font-bold text-[#2B3656]">{ch.name}</h3>
+                  <p className="text-xs text-[#6B7794]">
+                    {t('wChannelsLangHours', {
+                      langs: ch.languages.join(', '),
+                      hours: ch.hours,
+                    })}
+                  </p>
+                </div>
+                <a
+                  href={`tel:${ch.phone.replace(/\s+/g, '')}`}
+                  className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-90 transition"
+                >
+                  <PhoneCall size={14} />
+                  <span>{t('wChannelsCall', { phone: ch.phone })}</span>
+                </a>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // === SETTINGS & PRIVACY (WITH INTERACTIVE 8-LANGUAGE SELECTOR) ===
+    return (
+      <div className="space-y-6">
+        <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-5">
+          <h2 className="font-display text-xl font-bold flex items-center gap-2">
+            <Settings size={20} className="text-[#5B84BF] shrink-0" />
+            <span>{t('wSettingsTitle')}</span>
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div className="p-4 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] space-y-1">
+              <p className="text-xs text-[#6B7794]">{t('wSettingsStorageLabel')}</p>
+              <p className="font-bold text-[#2B3656]">
+                {user.dataMode === 'local_only'
+                  ? t('wSettingsModeLocal')
+                  : user.dataMode === 'with_specialist'
+                  ? t('wSettingsModeSpec')
+                  : t('wSettingsModeSync')}
+              </p>
+            </div>
+            <div className="p-4 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] space-y-1">
+              <p className="text-xs text-[#6B7794]">{t('wSettingsIntegrityLabel')}</p>
+              <p className="font-bold text-[#25775C] flex items-center gap-1.5">
+                <ShieldCheck size={16} className="shrink-0" />
+                <span>{t('wSettingsIntegrityCount', { count: chainCheck.checkedCount })}</span>
+              </p>
+            </div>
+          </div>
+
+          {/* Interactive 8-Language Selector Card */}
+          <div className="p-4 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] space-y-3">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#2B3656]">
+              <Globe size={15} className="text-[#5B84BF] shrink-0" />
+              <span>{t('wSettingsLangLabel')}</span>
+            </div>
+            <div
+              data-testid="settings-lang-grid"
+              className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+            >
+              {languages.map((item) => {
+                const active = item.code === lang;
+                return (
+                  <button
+                    key={item.code}
+                    type="button"
+                    onClick={() => setLang(item.code)}
+                    className={`px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition flex items-center justify-between gap-2 ${
+                      active
+                        ? 'border-[#2B3656] bg-[#EFF4FE] text-[#2B3656] shadow-xs'
+                        : 'border-[#E2E8F4] bg-white text-[#46567F] hover:bg-[#EFF4FE]/60'
+                    }`}
+                  >
+                    <span className="truncate">{item.label}</span>
+                    {active && <CheckCircle2 size={14} className="text-[#25775C] shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                const payload = JSON.stringify(
+                  { exportedAt: new Date().toISOString(), evidenceChain, grants },
+                  null,
+                  2
+                );
+                const blob = new Blob([payload], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `migrantguard-z0-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                onNotify(t('wSettingsExportJson'), 'ok');
+              }}
+              className="px-4 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold inline-flex items-center gap-2 hover:opacity-95 transition"
+            >
+              <FileCheck2 size={15} />
+              <span>{t('wSettingsExportJson')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNotify(t('authRecoverWarn'), 'info')}
+              className="px-4 py-2.5 rounded-2xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
+            >
+              {t('wSettingsRecoveryBtn')}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <>
+      {renderScreen()}
+
+      {/* Root-mounted Z1 Consent Gateway Modal */}
+      <Modal
+        open={consentOpen}
+        onClose={() => setConsentOpen(false)}
+        maxWidthClass="max-w-2xl"
+        title={t('wConsentTitle')}
+        description={t('wConsentDesc')}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setConsentOpen(false)}
+              className="px-4 py-2.5 rounded-xl border border-[#D5DDEE] text-xs font-semibold"
+            >
+              {t('cancel')}
+            </button>
+            <button
+              type="button"
+              disabled={consentBusy}
+              onClick={handleCreateConsentGrant}
+              className="px-5 py-2.5 rounded-xl bg-[#2B3656] text-white text-xs font-semibold disabled:opacity-50"
+            >
+              {consentBusy
+                ? t('wConsentCreating')
+                : t('wConsentConfirmBtn', { days: consentDays })}
+            </button>
+          </>
+        }
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <label htmlFor="cg-rec" className="text-xs font-semibold text-[#343F5C]">
+              {t('wConsentRecipient')}
+            </label>
+            <select
+              id="cg-rec"
+              value={consentRecipientType}
+              onChange={(e) =>
+                setConsentRecipientType(e.target.value as 'specialist' | 'family')
+              }
+              className="w-full h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-xs font-semibold"
+            >
+              <option value="specialist">{t('wConsentRecSpec')}</option>
+              <option value="family">{t('wConsentRecFam')}</option>
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="cg-days" className="text-xs font-semibold text-[#343F5C]">
+              {t('wConsentDays')}
+            </label>
+            <input
+              id="cg-days"
+              type="number"
+              min={1}
+              max={30}
+              value={consentDays}
+              onChange={(e) =>
+                setConsentDays(Math.max(1, Math.min(30, Number(e.target.value) || 14)))
+              }
+              className="w-full h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono tabular-nums"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <label htmlFor="cg-purpose" className="text-xs font-semibold text-[#343F5C]">
+            {t('wConsentPurpose')}
+          </label>
+          <input
+            id="cg-purpose"
+            type="text"
+            value={consentPurpose}
+            onChange={(e) => setConsentPurpose(e.target.value)}
+            className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-xs font-bold text-[#2B3656]">{t('wConsentRedactionTitle')}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F8FAFE] border border-[#E2E8F4]">
+              <input
+                type="checkbox"
+                checked={redactIdentity}
+                onChange={(e) => setRedactIdentity(e.target.checked)}
+              />
+              <span>{t('wConsentRedactId')}</span>
+            </label>
+            <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F8FAFE] border border-[#E2E8F4]">
+              <input
+                type="checkbox"
+                checked={redactEmployer}
+                onChange={(e) => setRedactEmployer(e.target.checked)}
+              />
+              <span>{t('wConsentRedactEmp')}</span>
+            </label>
+            <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F8FAFE] border border-[#E2E8F4]">
+              <input
+                type="checkbox"
+                checked={includePayrollDiff}
+                onChange={(e) => setIncludePayrollDiff(e.target.checked)}
+              />
+              <span>{t('wConsentIncPay')}</span>
+            </label>
+            <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F8FAFE] border border-[#E2E8F4]">
+              <input
+                type="checkbox"
+                checked={includeEvidenceHashes}
+                onChange={(e) => setIncludeEvidenceHashes(e.target.checked)}
+              />
+              <span>{t('wConsentIncHash')}</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] p-4 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-bold text-[#2B3656]">{t('wConsentPreviewTitle')}</span>
+            <span className="font-mono text-[#5B84BF]">Hash: {selectivePack.casePackHash}</span>
+          </div>
+          {selectivePack.fields
+            .filter((f) => f.included)
+            .map((f) => (
+              <div key={f.key} className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-[#6B7794]">{f.label}</span>
+                <span className="font-semibold text-[#2B3656] text-right">
+                  {f.redacted ? f.redactedValue : f.value}
+                </span>
+              </div>
+            ))}
+        </div>
+
+        <label className="flex items-start gap-2.5 text-xs text-[#2B3656] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={consentConfirmed}
+            onChange={(e) => setConsentConfirmed(e.target.checked)}
+            className="mt-0.5 h-4 w-4"
+          />
+          <span>{t('wConsentCheckLabel', { days: consentDays })}</span>
+        </label>
+      </Modal>
+    </>
+  );
+}
