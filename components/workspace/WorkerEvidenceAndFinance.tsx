@@ -466,3 +466,472 @@ export function WorkerEvidenceAndFinance({
       return (
         <div className="space-y-6">
           <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="font-display text-xl font-bold">{t('wVaultTitle')}</h2>
+                <StatusLabel
+                  tone={chainCheck.valid ? 'ok' : 'danger'}
+                  label={chainCheck.valid ? t('wVaultValid') : t('wVaultBroken')}
+                />
+              </div>
+              <p className="text-sm text-[#6B7794]">{chainCheck.message}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setAddEvOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
+              >
+                <Plus size={15} />
+                <span>{t('wVaultAddBtn')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setConsentOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border border-[#5B84BF] bg-[#EFF4FE] text-[#2B3656] text-xs font-semibold hover:bg-[#D9EBFB] transition"
+              >
+                <Share2 size={15} />
+                <span>{t('wVaultShareBtn')}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Hash Chain List */}
+          {evidenceChain.length === 0 ? (
+            <div className="bg-white rounded-[28px] border border-dashed border-[#D5DDEE] p-8 text-center text-sm text-[#6B7794]">
+              {t('wEmptyVault')}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {evidenceChain.map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#6B7794]">
+                      <span className="font-mono font-bold text-[#5B84BF]">
+                        #{item.index + 1} · {item.id}
+                      </span>
+                      <span>·</span>
+                      <span>{item.capturedAt.slice(0, 10)}</span>
+                      <span>·</span>
+                      <StatusLabel
+                        tone={item.status === 'sealed' ? 'ok' : 'neutral'}
+                        icon={item.status === 'sealed' ? 'lock' : 'check'}
+                        label={
+                          item.status === 'sealed' ? t('statusSealed') : t('statusTombstoned')
+                        }
+                      />
+                    </div>
+                    <h3 className="font-display text-base font-bold text-[#2B3656]">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm text-[#46567F]">{item.summary}</p>
+                    <p className="font-mono text-[11px] text-[#6B7794] truncate">
+                      SHA-256: {item.hash.slice(0, 28)}… · Prev: {item.prevHash.slice(0, 12)}…
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(item.hash);
+                        onNotify(`${t('copy')} SHA-256`, 'info');
+                      }}
+                      className="px-3 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] inline-flex items-center gap-1 transition"
+                    >
+                      <Copy size={13} />
+                      <span>{t('wVaultCopyHash')}</span>
+                    </button>
+                    {item.status === 'sealed' && (
+                      <button
+                        type="button"
+                        onClick={() => setTombstoneTarget(item)}
+                        className="px-3 py-2 rounded-xl border border-[#E8BCC8] bg-[#FDECEF] text-xs font-semibold text-[#9B2C3F] hover:opacity-90 inline-flex items-center gap-1 transition"
+                      >
+                        <Trash2 size={13} />
+                        <span>{t('wVaultTombstoneBtn')}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Outbound Share Log */}
+          <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+            <div>
+              <h3 className="font-display text-lg font-bold">{t('wVaultLogTitle')}</h3>
+              <p className="text-xs text-[#6B7794] mt-0.5">{t('wVaultLogDesc')}</p>
+            </div>
+            {grants.length === 0 ? (
+              <p className="text-xs text-[#6B7794] py-2">{t('wEmptyCases')}</p>
+            ) : (
+              <div className="divide-y divide-[#E2E8F4]">
+                {grants.map((g) => (
+                  <div
+                    key={g.id}
+                    className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-sm text-[#2B3656]">
+                          {g.recipientName}
+                        </span>
+                        <StatusLabel
+                          tone={g.status === 'active' ? 'ok' : 'danger'}
+                          label={g.status === 'active' ? t('statusActive') : t('statusRevoked')}
+                        />
+                      </div>
+                      <p className="text-xs text-[#46567F]">{g.purpose}</p>
+                      <p className="text-[11px] font-mono text-[#6B7794] break-all">
+                        {g.recipientFingerprint} ·{' '}
+                        {t('wFamilyExpires', { date: g.expiresAt.slice(0, 10) })}
+                      </p>
+                    </div>
+                    {g.status === 'active' && (
+                      <button
+                        type="button"
+                        onClick={() => handleRevokeGrant(g.id)}
+                        className="px-4 py-2 rounded-xl bg-[#FDECEF] border border-[#E8BCC8] text-[#9B2C3F] text-xs font-semibold hover:opacity-90 whitespace-nowrap shrink-0 transition"
+                      >
+                        {t('wVaultRevokeNow')}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Add Evidence Modal */}
+          <Modal
+            open={addEvOpen}
+            onClose={() => setAddEvOpen(false)}
+            title={t('wVaultAddModalTitle')}
+            description={t('wVaultAddModalDesc')}
+          >
+            <form id="seal-ev-form" onSubmit={handleSealEvidence} className="space-y-4">
+              <div className="space-y-1">
+                <label htmlFor="ev-title" className="text-xs font-semibold text-[#343F5C]">
+                  {t('wVaultFieldTitle')}
+                </label>
+                <input
+                  id="ev-title"
+                  type="text"
+                  value={evTitle}
+                  onChange={(e) => setEvTitle(e.target.value)}
+                  placeholder={t('wVaultFieldTitlePh')}
+                  className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+                />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="ev-cat" className="text-xs font-semibold text-[#343F5C]">
+                  {t('wVaultFieldCat')}
+                </label>
+                <select
+                  id="ev-cat"
+                  value={evCategory}
+                  onChange={(e) => setEvCategory(e.target.value as EvidenceItem['category'])}
+                  className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+                >
+                  <option value="payslip">{t('wVaultCatPayslip')}</option>
+                  <option value="timesheet">{t('wVaultCatTimesheet')}</option>
+                  <option value="contract">{t('wVaultCatContract')}</option>
+                  <option value="transfer">{t('wVaultCatTransfer')}</option>
+                  <option value="message">{t('wVaultCatMessage')}</option>
+                  <option value="correction">{t('wVaultCatCorrection')}</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="ev-sum" className="text-xs font-semibold text-[#343F5C]">
+                  {t('wVaultFieldSummary')}
+                </label>
+                <textarea
+                  id="ev-sum"
+                  rows={2}
+                  value={evSummary}
+                  onChange={(e) => setEvSummary(e.target.value)}
+                  placeholder={t('wVaultFieldSummaryPh')}
+                  className="w-full p-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+                />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="ev-pay" className="text-xs font-semibold text-[#343F5C]">
+                  {t('wVaultFieldPayload')}
+                </label>
+                <input
+                  id="ev-pay"
+                  type="text"
+                  value={evPayload}
+                  onChange={(e) => setEvPayload(e.target.value)}
+                  placeholder="shift_18_11=8h;signed_by=supervisor"
+                  className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAddEvOpen(false)}
+                  className="px-4 py-2.5 rounded-xl border border-[#D5DDEE] text-xs font-semibold"
+                >
+                  {t('cancel')}
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2.5 rounded-xl bg-[#2B3656] text-white text-xs font-semibold"
+                >
+                  {t('wVaultSealNow')}
+                </button>
+              </div>
+            </form>
+          </Modal>
+
+          {/* Tombstone Confirm Modal */}
+          <Modal
+            open={Boolean(tombstoneTarget)}
+            onClose={() => setTombstoneTarget(null)}
+            tone="danger"
+            title={t('wTombTitle')}
+            description={t('wTombDesc')}
+            footer={
+              <>
+                <button
+                  type="button"
+                  onClick={() => setTombstoneTarget(null)}
+                  className="px-4 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold"
+                >
+                  {t('cancel')}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmTombstone}
+                  className="px-4 py-2 rounded-xl bg-[#9B2C3F] text-white text-xs font-semibold"
+                >
+                  {t('wTombConfirm')}
+                </button>
+              </>
+            }
+          >
+            <p className="text-sm text-[#343F5C]">
+              {t('wTombSelected')} <strong>{tombstoneTarget?.title}</strong>
+            </p>
+          </Modal>
+        </div>
+      );
+    }
+
+    // === SALARY TWIN ===
+    if (activeScreen === 'salary_twin') {
+      return (
+        <div className="space-y-6">
+          <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-2">
+            <h2 className="font-display text-xl font-bold">{t('wTwinTitle')}</h2>
+            <p className="text-sm text-[#6B7794]">{t('wTwinDesc')}</p>
+          </div>
+
+          {offers.length === 0 ? (
+            <div className="bg-white rounded-[28px] border border-dashed border-[#D5DDEE] p-8 text-center text-sm text-[#6B7794]">
+              {t('wEmptyDesc')}
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                {offers.map((offer) => {
+                  const netSavings =
+                    offer.monthlyGrossMinor -
+                    offer.estimatedDeductionsMinor -
+                    offer.livingCostMinor;
+                  const paybackMonths =
+                    netSavings > 0 ? Math.ceil(offer.recruitmentCostMinor / netSavings) : null;
+                  return (
+                    <div
+                      key={offer.id}
+                      className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#5B84BF]">
+                          {countryLabel(offer.countryCode)}
+                        </span>
+                        <StatusLabel
+                          tone={offer.lawPackStatus === 'approved' ? 'ok' : 'warn'}
+                          label={
+                            offer.lawPackStatus === 'approved'
+                              ? t('statusApproved')
+                              : t('statusPending')
+                          }
+                        />
+                      </div>
+                      <h3 className="font-display text-lg font-bold text-[#2B3656]">
+                        {offer.name}
+                      </h3>
+                      <div className="space-y-2 text-xs tabular-nums">
+                        <div className="flex justify-between gap-2">
+                          <span className="text-[#6B7794]">{t('wTwinGross')}</span>
+                          <strong className="text-[#2B3656]">
+                            {formatMoneyMinor(offer.monthlyGrossMinor, offer.currency)}
+                          </strong>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <span className="text-[#6B7794]">{t('wTwinDeduct')}</span>
+                          <span className="text-[#9B2C3F]">
+                            −
+                            {formatMoneyMinor(
+                              offer.estimatedDeductionsMinor + offer.livingCostMinor,
+                              offer.currency
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex justify-between gap-2 pt-2 border-t border-[#E2E8F4] text-sm">
+                          <span className="font-semibold text-[#2B3656]">{t('wTwinNet')}</span>
+                          <strong className="font-display text-[#25775C]">
+                            {formatMoneyMinor(netSavings, offer.currency)}
+                          </strong>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <span className="text-[#6B7794]">{t('wTwinRecruit')}</span>
+                          <span>
+                            {formatMoneyMinor(offer.recruitmentCostMinor, offer.currency)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <span className="text-[#6B7794]">{t('wTwinPayback')}</span>
+                          <strong className="text-[#2B3656]">
+                            {paybackMonths
+                              ? t('wTwinMonths', { n: paybackMonths })
+                              : t('statusInsufficient')}
+                          </strong>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow">
+                <h3 className="font-display text-base font-bold mb-4">{t('wTwinChartTitle')}</h3>
+                <HorizontalComparisonChart
+                  items={offers.map((o, i) => {
+                    const net =
+                      o.monthlyGrossMinor - o.estimatedDeductionsMinor - o.livingCostMinor;
+                    return {
+                      label: o.name,
+                      value: net,
+                      displayValue: formatMoneyMinor(net, o.currency),
+                      color: ['#5B84BF', '#5DBB9C', '#D98BA6'][i % 3],
+                    };
+                  })}
+                />
+              </div>
+            </>
+          )}
+        </div>
+      );
+    }
+
+    // === COST LEDGER (Balanced Responsive CSS Grid Form — Zero Squished Inputs) ===
+    if (activeScreen === 'costs') {
+      const totalCost = costLedger.reduce((s, i) => s + i.amountMinor, 0);
+      return (
+        <div className="space-y-6">
+          <div className="rounded-2xl bg-[#FCEBCF] border border-[#E7B24C] px-5 py-3.5 text-xs text-[#9A6A12] flex items-center gap-2.5">
+            <AlertTriangle size={16} className="shrink-0" />
+            <span>{t('wCostDisclaimer')}</span>
+          </div>
+
+          <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#EFF3FA] pb-4">
+              <div>
+                <p className="text-xs font-semibold text-[#6B7794]">{t('wCostTotalLabel')}</p>
+                <p className="font-display text-3xl font-extrabold text-[#2B3656] mt-1 tabular-nums">
+                  {formatMoneyMinor(totalCost, 'VND')}
+                </p>
+              </div>
+              <span className="text-xs font-mono text-[#5B84BF] bg-[#EFF4FE] px-3 py-1 rounded-full font-bold tabular-nums">
+                {costLedger.length}
+              </span>
+            </div>
+
+            <form
+              data-testid="cost-ledger-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const amt = Number(costAmount);
+                if (!costLabel.trim() || !Number.isFinite(amt) || amt <= 0) {
+                  onNotify(t('wCostNamePh'), 'warn');
+                  return;
+                }
+                const ok = await onAddCostItem({
+                  label: costLabel.trim(),
+                  amountMinor: Math.round(amt),
+                  hasReceipt: costReceipt,
+                });
+                if (ok) {
+                  setCostLabel('');
+                  setCostAmount('');
+                }
+              }}
+              className="grid grid-cols-1 md:grid-cols-[minmax(200px,2fr)_minmax(150px,1fr)_auto_auto] gap-3 items-center"
+            >
+              <input
+                type="text"
+                aria-label={t('wCostNamePh')}
+                value={costLabel}
+                onChange={(e) => setCostLabel(e.target.value)}
+                placeholder={t('wCostNamePh')}
+                className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm min-w-0"
+              />
+              <input
+                type="number"
+                aria-label={t('wCostAmountPh')}
+                value={costAmount}
+                onChange={(e) => setCostAmount(e.target.value)}
+                placeholder={t('wCostAmountPh')}
+                className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono min-w-0"
+              />
+              <label className="inline-flex items-center gap-2 h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#E2E8F4] text-xs font-medium text-[#343F5C] whitespace-nowrap cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={costReceipt}
+                  onChange={(e) => setCostReceipt(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                <span>{t('wCostHasReceipt')}</span>
+              </label>
+              <button
+                type="submit"
+                className="h-11 px-5 rounded-xl bg-[#2B3656] text-white text-xs font-semibold whitespace-nowrap hover:opacity-95 transition"
+              >
+                {t('wCostAddBtn')}
+              </button>
+            </form>
+          </div>
+
+          {costLedger.length === 0 ? (
+            <div className="bg-white rounded-[28px] border border-dashed border-[#D5DDEE] p-8 text-center text-sm text-[#6B7794]">
+              {t('wEmptyCosts')}
+            </div>
+          ) : (
+            <div className="bg-white rounded-[28px] border border-[#E2E8F4] divide-y divide-[#E2E8F4] mg-card-shadow">
+              {costLedger.map((item) => {
+                const overCap =
+                  item.corridorCapMinor !== null && item.amountMinor > item.corridorCapMinor;
+                return (
+                  <div
+                    key={item.id}
+                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-sm text-[#2B3656]">{item.label}</span>
+                        {overCap && <StatusLabel tone="warn" label={t('wCostOverCap')} />}
+                        {!item.hasReceipt && (
+                          <StatusLabel tone="danger" label={t('wCostNoReceipt')} />
+                        )}
+                      </div>
+                      <p className="text-xs text-[#6B7794]">
+                        {item.date}
+                        {item.corridorCapMinor !== null
+                          ? ` · ${formatMoneyMinor(item.corridorCapMinor, item.currency)}`
