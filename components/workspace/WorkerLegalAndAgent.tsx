@@ -762,3 +762,363 @@ export function WorkerLegalAndAgent({
                   >
                     <Wrench size={12} className="text-[#5B84BF]" />
                     <span>{t('wAgentToolRunning', { tool })}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+            {streamingText && renderFormattedAnswer(streamingText)}
+          </div>
+        )}
+
+        {/* Conversation Responses */}
+        <div className="space-y-4">
+          {agentHistory.length === 0 && !agentBusy ? (
+            <div className="bg-white rounded-3xl border border-[#E2E8F4] p-8 text-center text-sm text-[#6B7794]">
+              {t('wAgentEmpty')}
+            </div>
+          ) : (
+            agentHistory.map((item) => (
+              <div
+                key={item.id}
+                className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4"
+              >
+                <div className="space-y-1.5">
+                  <p className="text-xs font-semibold text-[#5B84BF]">{t('wAgentYourQ')}</p>
+                  <p className="font-semibold text-sm text-[#2B3656]">{item.q}</p>
+                  {item.attachedNames.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {item.attachedNames.map((name) => (
+                        <span
+                          key={name}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F8FAFE] border border-[#D5DDEE] text-[11px] font-medium text-[#46567F]"
+                        >
+                          <FileImage size={12} className="text-[#5B84BF]" />
+                          <span>{name}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {item.res.safetyAlert && (
+                  <div className="rounded-2xl bg-[#FDECEF] border border-[#E8BCC8] p-4 space-y-3">
+                    <div className="flex items-center gap-2 text-[#9B2C3F] font-bold text-sm">
+                      <ShieldAlert size={18} className="shrink-0" />
+                      <span>{t('wAgentSafetyBanner')}</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {item.res.emergencyChannels.map((ch) => (
+                        <div
+                          key={ch.id}
+                          className="rounded-xl bg-white p-3 border border-[#E8BCC8] flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[#2B3656] truncate">{ch.name}</p>
+                            <p className="text-[11px] text-[#6B7794]">{ch.hours}</p>
+                          </div>
+                          <a
+                            href={`tel:${ch.phone.replace(/\s+/g, '')}`}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#9B2C3F] text-white text-xs font-semibold shrink-0"
+                          >
+                            <PhoneCall size={12} />
+                            <span>{ch.phone}</span>
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {item.res.aiNotice && (
+                  <div className="rounded-2xl bg-[#FFF6DF] border border-[#E7B24C] px-4 py-2.5 text-xs text-[#7A530B] flex items-center gap-2">
+                    <AlertTriangle size={14} className="shrink-0" />
+                    <span>{item.res.aiNotice}</span>
+                  </div>
+                )}
+
+                <div className="rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7794]">
+                    <span>{t('wAgentLawPack', { ver: item.res.lawPackVersion })}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {item.res.aiMeta?.cacheHit && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#DDF3EA] text-[#25775C] font-mono text-[11px]">
+                          {t('wAgentCacheHit', {
+                            type: item.res.aiMeta.cacheMatchType ?? 'hit',
+                          })}
+                        </span>
+                      )}
+                      {item.res.aiMeta?.model && item.res.aiMeta.model !== 'none' && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EFF4FE] text-[#46567F] font-mono text-[11px]">
+                          <Cpu size={11} />
+                          <span>{item.res.aiMeta.model}</span>
+                        </span>
+                      )}
+                      {typeof item.res.aiMeta?.latencyMs === 'number' && (
+                        <span className="font-mono text-[11px] text-[#6B7794]">
+                          {item.res.aiMeta.latencyMs}ms
+                        </span>
+                      )}
+                      {item.res.aiEnhanced && (
+                        <span className="inline-flex items-center gap-1 text-[#5B84BF] font-semibold">
+                          <Sparkles size={13} /> {t('wAgentAiNote')}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Executed Deterministic Tool Traces */}
+                  {item.res.aiMeta?.toolTraces && item.res.aiMeta.toolTraces.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {item.res.aiMeta.toolTraces.map((tr, idx) => (
+                        <span
+                          key={`${tr.toolName}-${idx}`}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-[#D5DDEE] text-[11px] font-mono text-[#2B3656]"
+                        >
+                          <Wrench size={11} className="text-[#5B84BF]" />
+                          <span>
+                            {tr.toolName} ({tr.durationMs}ms)
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {renderFormattedAnswer(item.res.answer)}
+
+                  {/* Analyzed Attachments SHA-256 + 1-Click Local Z0 Vault Seal */}
+                  {item.res.attachmentsSummary && item.res.attachmentsSummary.length > 0 && (
+                    <div className="pt-2 border-t border-[#E2E8F4] space-y-2">
+                      {item.res.attachmentsSummary.map((doc) => {
+                        const alreadySealed = Boolean(sealedHashes[doc.sha256]);
+                        return (
+                          <div
+                            key={doc.sha256}
+                            className="rounded-xl bg-white border border-[#D5DDEE] px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-semibold text-[#2B3656] truncate">
+                                {doc.name} · {formatBytes(doc.byteSize)}
+                              </p>
+                              <p className="font-mono text-[11px] text-[#5B84BF] truncate max-w-[300px]">
+                                {doc.sha256}
+                              </p>
+                            </div>
+                            {onSealDocumentToVault && (
+                              <button
+                                type="button"
+                                disabled={alreadySealed}
+                                onClick={() => {
+                                  onSealDocumentToVault({
+                                    name: doc.name,
+                                    sha256: doc.sha256,
+                                    mimeType: doc.mimeType,
+                                  });
+                                  setSealedHashes((prev) => ({ ...prev, [doc.sha256]: true }));
+                                }}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFF4FE] hover:bg-[#D9EBFB] disabled:bg-[#DDF3EA] disabled:text-[#25775C] text-[#2B3656] text-[11px] font-semibold transition shrink-0"
+                              >
+                                <ShieldCheck size={13} />
+                                <span>
+                                  {alreadySealed ? t('statusVerified') : t('wAgentSealDocBtn')}
+                                </span>
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {item.res.citations.length > 0 && (
+                    <div className="pt-2 border-t border-[#E2E8F4] space-y-1">
+                      <p className="text-[11px] font-bold text-[#46567F]">{t('wAgentCitations')}</p>
+                      {item.res.citations.map((c) => (
+                        <p key={c} className="text-xs text-[#6B7794]">
+                          · {c}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-[11px] text-[#6B7794] italic">{item.res.disclaimer}</p>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (activeScreen === 'err') {
+    return (
+      <div className="space-y-6">
+        <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-2">
+          <h2 className="font-display text-xl font-bold flex items-center gap-2">
+            <Compass size={20} className="text-[#5B84BF] shrink-0" />
+            <span>{t('wErrTitle')}</span>
+          </h2>
+          <p className="text-sm text-[#6B7794]">{t('wErrDesc')}</p>
+        </div>
+
+        {errHypotheses.length === 0 ? (
+          <div className="bg-white rounded-3xl border border-dashed border-[#D5DDEE] p-8 text-center text-sm text-[#6B7794]">
+            {t('wEmptyDesc')}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {errHypotheses.map((hyp) => (
+              <div
+                key={hyp.id}
+                className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <StatusLabel
+                    tone={hyp.confidence === 'high' ? 'ok' : 'warn'}
+                    label={hyp.confidence === 'high' ? t('wErrNarrow') : t('wErrNeedMore')}
+                  />
+                  <span className="text-xs text-[#6B7794]">{hyp.basis}</span>
+                </div>
+                <h3 className="font-display text-lg font-bold text-[#2B3656]">{hyp.title}</h3>
+                <div className="rounded-2xl bg-[#F8FAFE] p-4 border border-[#E2E8F4] flex items-center justify-between tabular-nums gap-2">
+                  <div>
+                    <span className="text-xs text-[#6B7794] block">{t('wErrMinEst')}</span>
+                    <strong className="font-display text-lg text-[#2B3656]">
+                      {formatMoneyMinor(hyp.minClaimMinor, reconcileResult?.currency ?? 'VND')}
+                    </strong>
+                  </div>
+                  <span className="text-[#99BEE0] font-bold">→</span>
+                  <div className="text-right">
+                    <span className="text-xs text-[#6B7794] block">{t('wErrMaxEst')}</span>
+                    <strong className="font-display text-lg text-[#5B84BF]">
+                      {formatMoneyMinor(hyp.maxClaimMinor, reconcileResult?.currency ?? 'VND')}
+                    </strong>
+                  </div>
+                </div>
+                <p className="text-xs text-[#46567F]">{hyp.missingEvidence}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+          <h3 className="font-display text-lg font-bold">{t('wErrTasksTitle')}</h3>
+          <div className="divide-y divide-[#E2E8F4]">
+            {activeTasks.map((task) => (
+              <div
+                key={task.id}
+                className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              >
+                <div className="space-y-1 min-w-0">
+                  <p className="font-semibold text-sm text-[#2B3656]">{task.title}</p>
+                  <p className="text-xs text-[#6B7794]">{task.reason}</p>
+                  <p className="text-xs font-mono text-[#5B84BF] tabular-nums">
+                    {t('wErrUncertainty')} ±{formatMoneyMinor(task.uncertaintyBeforeMinor, 'VND')} → ±
+                    {formatMoneyMinor(task.uncertaintyAfterMinor, 'VND')}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {task.status === 'completed' ? (
+                    <StatusLabel tone="ok" label={t('wErrCompleted')} />
+                  ) : task.status === 'skipped' ? (
+                    <StatusLabel tone="neutral" label={t('wErrSkipped')} />
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onUpdateTaskStatus(task.id, 'completed');
+                          onNotify(t('wErrCompleted'), 'ok');
+                        }}
+                        className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-90 transition"
+                      >
+                        {t('wErrDoBtn')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onUpdateTaskStatus(task.id, 'skipped')}
+                        className="px-3.5 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#6B7794] hover:bg-[#F3F6FC] transition"
+                      >
+                        {t('skip')}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // RCN Timeline Navigator
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="font-display text-xl font-bold flex items-center gap-2">
+            <CalendarClock size={20} className="text-[#5B84BF] shrink-0" />
+            <span>{t('wRcnTitle')}</span>
+          </h2>
+          <p className="text-sm text-[#6B7794] mt-1">{t('wRcnDesc')}</p>
+        </div>
+        <StatusLabel
+          tone={rcnResult.feasible ? 'ok' : 'danger'}
+          label={
+            rcnResult.feasible
+              ? t('wRcnFeasible')
+              : t('wRcnConflicts', { count: rcnResult.violations.length })
+          }
+        />
+      </div>
+
+      <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+        {rcnMilestones.map((m) => {
+          const violation = rcnResult.violations.find((v) => v.milestoneId === m.id);
+          return (
+            <div
+              key={m.id}
+              className={`rounded-2xl border p-4 space-y-3 ${
+                violation ? 'border-[#E8BCC8] bg-[#FDECEF]/40' : 'border-[#E2E8F4] bg-[#F8FAFE]'
+              }`}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-sm text-[#2B3656]">{m.label}</p>
+                  <p className="text-xs text-[#6B7794] mt-0.5">{m.ruleCitation}</p>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <label htmlFor={`rcn-day-${m.id}`} className="text-xs font-semibold text-[#46567F]">
+                    {t('wRcnPlannedDay')}
+                  </label>
+                  <input
+                    id={`rcn-day-${m.id}`}
+                    type="number"
+                    min={1}
+                    max={90}
+                    value={m.dayOffset}
+                    onChange={(e) => onUpdateRcnDay(m.id, Number(e.target.value) || 1)}
+                    className="w-20 h-9 px-2.5 rounded-xl bg-white border border-[#D5DDEE] text-sm font-mono font-bold text-center tabular-nums"
+                  />
+                </div>
+              </div>
+              {violation ? (
+                <div className="text-xs text-[#9B2C3F] space-y-1 pt-2 border-t border-[#E8BCC8]">
+                  <p className="font-semibold flex items-center gap-1.5">
+                    <AlertTriangle size={14} className="shrink-0" /> {violation.reason}
+                  </p>
+                  <p>{violation.counterexample}</p>
+                </div>
+              ) : (
+                <p className="text-xs text-[#25775C] font-semibold flex items-center gap-1.5">
+                  <CheckCircle2 size={14} className="shrink-0" />{' '}
+                  {t('wRcnDayValid', { day: m.dayOffset })}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
