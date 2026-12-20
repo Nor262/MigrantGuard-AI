@@ -561,3 +561,223 @@ export function SpecialistWorkspace({
                       <span>{t('sChecklistTitle')}</span>
                     </h3>
                     <span className="text-xs font-mono font-bold text-[#5B84BF] tabular-nums shrink-0">
+                      {Object.values(checklist).filter(Boolean).length}/6
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 text-xs">
+                    {(
+                      [
+                        ['noLegalConclusion', t('sChk1')],
+                        ['sourcesCited', t('sChk2')],
+                        ['safetyChecked', t('sChk3')],
+                        ['noPiiLeak', t('sChk4')],
+                        ['plainLanguage', t('sChk5')],
+                        ['nextStepClear', t('sChk6')],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <label
+                        key={key}
+                        className="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#F8FAFE] border border-[#E2E8F4] cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checklist[key]}
+                          onChange={(e) =>
+                            setChecklist((prev) => ({ ...prev, [key]: e.target.checked }))
+                          }
+                          className="mt-0.5 h-4 w-4"
+                        />
+                        <span className="text-[#2B3656]">{label}</span>
+                      </label>
+                    ))}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="spec-reply" className="text-xs font-semibold text-[#343F5C]">
+                        {t('sReplyLabel')}
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setReplyText(t(VERIFIED_TEMPLATES[0].bodyKey))}
+                        className="text-[11px] font-semibold text-[#5B84BF] hover:underline"
+                      >
+                        {t('sInsertTemplate')}
+                      </button>
+                    </div>
+                    <textarea
+                      id="spec-reply"
+                      rows={4}
+                      value={replyText}
+                      onChange={(e) => setReplyText(e.target.value)}
+                      placeholder={t('sReplyPh')}
+                      className="w-full p-3.5 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF]"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={sending || !checklistReady}
+                    className="w-full h-12 rounded-2xl bg-[#2B3656] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-45 hover:opacity-95 transition"
+                  >
+                    <Send size={15} />
+                    <span>
+                      {checklistReady
+                        ? sending
+                          ? t('sSending')
+                          : t('sSendSafeReply')
+                        : t('sNeedAll6')}
+                    </span>
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* === RCN REVIEW (Backend-driven from active authorized case) === */}
+      {activeScreen === 'rcn_review' && (
+        <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+          <h2 className="font-display text-xl font-bold">{t('sRcnTitle')}</h2>
+          <p className="text-sm text-[#6B7794]">{t('sRcnDesc')}</p>
+          {!rcnReview ? (
+            <div className="p-6 rounded-2xl bg-[#F8FAFE] border border-dashed border-[#D5DDEE] text-xs text-[#6B7794] text-center">
+              {t('sRcnEmpty')}
+            </div>
+          ) : rcnReview.violations.length === 0 ? (
+            <div className="rounded-2xl bg-[#DDF3EA] border border-[#5DBB9C] p-4 text-sm text-[#25775C] font-semibold">
+              {t('statusPassed')}
+            </div>
+          ) : (
+            rcnReview.violations.map((v) => (
+              <div
+                key={v.milestoneId}
+                className="rounded-2xl bg-[#FDECEF] border border-[#E8BCC8] p-4 space-y-1 text-sm text-[#9B2C3F]"
+              >
+                <p className="font-bold flex items-center gap-2">
+                  <AlertTriangle size={16} className="shrink-0" /> {v.label}
+                </p>
+                <p>{v.counterexample}</p>
+                <p className="text-xs opacity-80">{v.ruleCitation}</p>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* === TEMPLATES === */}
+      {activeScreen === 'templates' && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {VERIFIED_TEMPLATES.map((tpl) => (
+            <div
+              key={tpl.id}
+              className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col justify-between gap-4"
+            >
+              <div className="space-y-2">
+                <h3 className="font-display text-base font-bold text-[#2B3656]">
+                  {t(tpl.titleKey)}
+                </h3>
+                <p className="text-xs text-[#46567F] leading-relaxed">{t(tpl.bodyKey)}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setReplyText(t(tpl.bodyKey));
+                  setActiveScreen('active_case');
+                  onNotify(t('sInsertTemplate'), 'info');
+                }}
+                className="px-4 py-2 rounded-xl bg-[#EFF4FE] text-[#2B3656] text-xs font-semibold hover:bg-[#D9EBFB] transition"
+              >
+                {t('sUseTemplateBtn')}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* === CLOSED CASES === */}
+      {activeScreen === 'closed' && (
+        <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+          <h2 className="font-display text-lg font-bold">
+            {t('sClosedTitle', { count: closedCases.length })}
+          </h2>
+          {closedCases.length === 0 ? (
+            <p className="text-sm text-[#6B7794]">{t('sClosedEmpty')}</p>
+          ) : (
+            closedCases.map((c) => (
+              <div
+                key={c.id}
+                className="p-4 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold text-sm">
+                    {c.code} · {c.topic}
+                  </p>
+                  <p className="text-xs text-[#6B7794]">{c.workerAlias}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    mutateCase(
+                      { caseId: c.id, action: 'reopen' },
+                      `${t('sBtnReopenCase')} · ${c.code}`
+                    )
+                  }
+                  className="px-3 py-1.5 rounded-xl border border-[#D5DDEE] text-xs font-semibold shrink-0"
+                >
+                  {t('sBtnReopenCase')}
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* Escalation Modal */}
+      <Modal
+        open={escalateOpen}
+        onClose={() => setEscalateOpen(false)}
+        title={t('sEscalateTitle')}
+        description={t('sEscalateDesc')}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setEscalateOpen(false)}
+              className="px-4 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold"
+            >
+              {t('cancel')}
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!activeCase) return;
+                const ok = await mutateCase(
+                  { caseId: activeCase.id, action: 'escalate', note: escalateNote },
+                  t('sEscalateConfirm')
+                );
+                if (ok) {
+                  setEscalateOpen(false);
+                  setEscalateNote('');
+                }
+              }}
+              className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold"
+            >
+              {t('sEscalateConfirm')}
+            </button>
+          </>
+        }
+      >
+        <textarea
+          rows={3}
+          value={escalateNote}
+          onChange={(e) => setEscalateNote(e.target.value)}
+          placeholder={t('sEscalatePh')}
+          className="w-full p-3.5 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+        />
+      </Modal>
+    </AppShell>
+  );
+}
