@@ -502,3 +502,507 @@ export function AdminWorkspace({
                       <Inbox size={16} aria-hidden="true" />
                     </span>
                     <span className="text-[13px] font-semibold text-[#5A6784] leading-snug">
+                      {t('aKpiPendingWork')}
+                    </span>
+                  </div>
+                  <p className="font-display text-[30px] font-extrabold tracking-[-0.03em] leading-none text-[#26304D] tabular-nums mt-3">
+                    {data.analytics.pendingWorkCount}
+                  </p>
+                  <div className="flex items-end justify-between gap-2 mt-2">
+                    <span className="text-xs text-[#6B7794]">
+                      {data.analytics.overdueWorkCount > 0
+                        ? t('aKpiOverdueSub', { count: data.analytics.overdueWorkCount })
+                        : t('aKpiPendingWorkSub', { count: data.overview.pendingLawPacks })}
+                    </span>
+                    <SparklineChart
+                      data={data.analytics.sparklines.pendingWork}
+                      stroke="#D98BA6"
+                    />
+                  </div>
+                </button>
+
+                {/* KPI 2: Security Alerts */}
+                <button
+                  type="button"
+                  onClick={() => setActiveScreen('incidents')}
+                  className="bg-white rounded-[26px] border border-[#E2E8F4] p-5 mg-card-shadow flex flex-col justify-between min-h-[156px] text-left hover:-translate-y-0.5 transition-transform"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-9 h-9 rounded-xl bg-[#FDECEF] text-[#C2546E] inline-flex items-center justify-center shrink-0">
+                      <AlertTriangle size={16} aria-hidden="true" />
+                    </span>
+                    <span className="text-[13px] font-semibold text-[#5A6784] leading-snug">
+                      {t('aKpiSecAlerts')}
+                    </span>
+                  </div>
+                  <p className="font-display text-[30px] font-extrabold tracking-[-0.03em] leading-none text-[#26304D] tabular-nums mt-3">
+                    {data.analytics.openIncidentsCount}
+                  </p>
+                  <div className="flex items-end justify-between gap-2 mt-2">
+                    <span className="text-xs text-[#6B7794]">{t('aKpiSecAlertsSub')}</span>
+                    <SparklineChart
+                      data={data.analytics.sparklines.secAlerts}
+                      stroke="#D98BA6"
+                    />
+                  </div>
+                </button>
+
+                {/* KPI 3: Active Law Packs */}
+                <button
+                  type="button"
+                  onClick={() => setActiveScreen('law_packs')}
+                  className="bg-white rounded-[26px] border border-[#E2E8F4] p-5 mg-card-shadow flex flex-col justify-between min-h-[156px] text-left hover:-translate-y-0.5 transition-transform"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-9 h-9 rounded-xl bg-[#E3F5EE] text-[#2F8A6D] inline-flex items-center justify-center shrink-0">
+                      <Layers size={16} aria-hidden="true" />
+                    </span>
+                    <span className="text-[13px] font-semibold text-[#5A6784] leading-snug">
+                      {t('aKpiActiveLawPacks')}
+                    </span>
+                  </div>
+                  <p className="font-display text-[28px] font-extrabold tracking-[-0.03em] leading-none text-[#26304D] tabular-nums mt-3">
+                    {t('aKpiCountriesUnit', { count: data.analytics.approvedLawPacksCount })}
+                  </p>
+                  <div className="flex items-end justify-between gap-2 mt-2">
+                    <span className="text-xs text-[#6B7794] font-mono">
+                      {data.analytics.latestLawPackVersion}
+                    </span>
+                    <SparklineChart
+                      data={data.analytics.sparklines.lawPacks}
+                      stroke="#5DBB9C"
+                    />
+                  </div>
+                </button>
+              </div>
+
+              {/* Middle Row: 14-Day Interactive Dual Line Chart + Dynamic System Status Donut */}
+              <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-4">
+                <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-display text-[17px] font-extrabold text-[#26304D]">
+                      {t('aChart14dTitle')}
+                    </h2>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E3EEFB] text-[#2F5A94] text-xs font-bold">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#3F6AAE]" />
+                      <span>{t('aChart14dUnitReal')}</span>
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-[#5A6784] font-medium">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#5B84BF]" />
+                      <span>{t('aChartVisits')}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#D98BA6]" />
+                      <span>{t('aChartCompleted')}</span>
+                    </span>
+                  </div>
+                  <DualTrendAreaChart
+                    points={data.analytics.usage14d}
+                    primaryLabel={t('aChartVisits')}
+                    secondaryLabel={t('aChartCompleted')}
+                    ariaLabel={t('aChart14dTitle')}
+                  />
+                </div>
+
+                <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col justify-between gap-4">
+                  <h2 className="font-display text-[17px] font-extrabold text-[#26304D]">
+                    {t('aDonutTitle')}
+                  </h2>
+                  <div className="flex flex-col sm:flex-row items-center gap-6 my-auto py-2">
+                    <SystemStatusDonut
+                      uptimePct={data.analytics.systemStatus.uptimePct}
+                      segments={[
+                        {
+                          label: t('aDonutGood'),
+                          pct: data.analytics.systemStatus.goodPct,
+                          color: '#5DBB9C',
+                        },
+                        {
+                          label: t('aDonutWatch'),
+                          pct: data.analytics.systemStatus.watchPct,
+                          color: '#E7B24C',
+                        },
+                        {
+                          label: t('aDonutIssue'),
+                          pct: data.analytics.systemStatus.issuePct,
+                          color: '#D98BA6',
+                        },
+                      ]}
+                      ariaLabel={t('aDonutTitle')}
+                      className="w-[156px] h-[156px] shrink-0"
+                    />
+                    <div className="flex-1 w-full space-y-3 text-[13px]">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="inline-flex items-center gap-2 text-[#46567F] font-medium">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#5DBB9C] shrink-0" />
+                          <span>{t('aDonutGood')}</span>
+                        </span>
+                        <b className="font-display font-bold text-[#26304D] tabular-nums">
+                          {data.analytics.systemStatus.goodPct}%
+                        </b>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="inline-flex items-center gap-2 text-[#46567F] font-medium">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#E7B24C] shrink-0" />
+                          <span>{t('aDonutWatch')}</span>
+                        </span>
+                        <b className="font-display font-bold text-[#26304D] tabular-nums">
+                          {data.analytics.systemStatus.watchPct}%
+                        </b>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="inline-flex items-center gap-2 text-[#46567F] font-medium">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#D98BA6] shrink-0" />
+                          <span>{t('aDonutIssue')}</span>
+                        </span>
+                        <b className="font-display font-bold text-[#26304D] tabular-nums">
+                          {data.analytics.systemStatus.issuePct}%
+                        </b>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bottom Row: Dynamic Service Health Table + Live Needs Action List */}
+              <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-4">
+                <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow">
+                  <h2 className="font-display text-[17px] font-extrabold text-[#26304D] mb-4">
+                    {t('aHealthTitle')}
+                  </h2>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-[13px] border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#E8EDF6] text-[#6B7794] text-xs">
+                          <th className="pb-3 font-semibold">{t('aHealthColComp')}</th>
+                          <th className="pb-3 font-semibold">{t('aHealthColStatus')}</th>
+                          <th className="pb-3 font-semibold text-right">{t('aHealthColLatency')}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#EFF3FA]">
+                        {data.analytics.serviceHealth.map((row) => (
+                          <tr key={row.id}>
+                            <td className="py-3.5 font-bold text-[#26304D]">
+                              {healthLabelForKey(row.key)}
+                            </td>
+                            <td className="py-3.5">
+                              <span
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${
+                                  row.ok
+                                    ? 'bg-[#DDF3EA] text-[#25775C]'
+                                    : 'bg-[#FCEBCF] text-[#9A6A12]'
+                                }`}
+                              >
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full ${
+                                    row.ok ? 'bg-[#25775C]' : 'bg-[#C98A1A]'
+                                  }`}
+                                />
+                                <span>{row.ok ? t('aHealthGood') : t('aHealthSlow')}</span>
+                              </span>
+                            </td>
+                            <td className="py-3.5 text-right font-mono text-[#46567F] tabular-nums">
+                              {row.latencyLabel}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow">
+                  <h2 className="font-display text-[17px] font-extrabold text-[#26304D] mb-4">
+                    {t('aNeedsActionTitle')}
+                  </h2>
+                  <div className="space-y-3">
+                    {openIncidents.slice(0, 2).map((inc) => (
+                      <button
+                        key={inc.id}
+                        type="button"
+                        onClick={() => setActiveScreen('incidents')}
+                        className="w-full p-3.5 rounded-2xl bg-[#F8FAFE] hover:bg-[#EFF4FE] border border-[#E8EDF6] flex items-center gap-3 text-left transition"
+                      >
+                        <span className="w-10 h-10 rounded-xl bg-[#FDECEF] text-[#C2546E] inline-flex items-center justify-center shrink-0">
+                          <AlertTriangle size={17} aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[13.5px] font-bold text-[#26304D] truncate">
+                            {inc.title}
+                          </p>
+                          <p className="text-xs text-[#6B7794] truncate">
+                            {inc.id} · {t('aKpiSecAlertsSub')}
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+
+                    {pendingLawPacks.slice(0, 2).map((lp) => (
+                      <button
+                        key={lp.id}
+                        type="button"
+                        onClick={() => setActiveScreen('law_packs')}
+                        className="w-full p-3.5 rounded-2xl bg-[#F8FAFE] hover:bg-[#EFF4FE] border border-[#E8EDF6] flex items-center gap-3 text-left transition"
+                      >
+                        <span className="w-10 h-10 rounded-xl bg-[#FEF3D8] text-[#C98A1A] inline-flex items-center justify-center shrink-0">
+                          <Layers size={17} aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[13.5px] font-bold text-[#26304D] truncate">
+                            {countryLabel(lp.countryCode)} · {lp.version}
+                          </p>
+                          <p className="text-xs text-[#6B7794] truncate">{t('statusPending')}</p>
+                        </div>
+                      </button>
+                    ))}
+
+                    {pendingOrgs.slice(0, 1).map((org) => (
+                      <button
+                        key={org.id}
+                        type="button"
+                        onClick={() => setActiveScreen('orgs')}
+                        className="w-full p-3.5 rounded-2xl bg-[#F8FAFE] hover:bg-[#EFF4FE] border border-[#E8EDF6] flex items-center gap-3 text-left transition"
+                      >
+                        <span className="w-10 h-10 rounded-xl bg-[#E3EEFB] text-[#3F6AAE] inline-flex items-center justify-center shrink-0">
+                          <UserCheck size={17} aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[13.5px] font-bold text-[#26304D] truncate">
+                            {org.orgName}
+                          </p>
+                          <p className="text-xs text-[#6B7794] truncate">{t('statusPending')}</p>
+                        </div>
+                      </button>
+                    ))}
+
+                    {openIncidents.length === 0 &&
+                      pendingLawPacks.length === 0 &&
+                      pendingOrgs.length === 0 && (
+                        <div className="p-5 rounded-2xl bg-[#F8FAFE] border border-dashed border-[#D5DDEE] text-xs text-[#6B7794] text-center">
+                          {t('aNeedsActionEmpty')}
+                        </div>
+                      )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* === DATA ZONES (Z0–Z3) === */}
+          {activeScreen === 'zones' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[
+                { code: 'Z0', title: t('zone0Title'), sub: t('zone0Sub'), desc: t('zone0Desc') },
+                {
+                  code: 'Z1',
+                  title: t('zone1Title'),
+                  sub: `${data.consentPolicy.defaultExpiryDays}d · ${data.overview.activeGrantsCount}`,
+                  desc: t('zone1Desc'),
+                },
+                {
+                  code: 'Z2',
+                  title: t('zone2Title'),
+                  sub: `${data.overview.totalCasesMetadataOnly} · ${t('zone2Sub')}`,
+                  desc: t('zone2Desc'),
+                },
+                {
+                  code: 'Z3',
+                  title: t('zone3Title'),
+                  sub: `${data.overview.approvedLawPacks} · TUF 2/3`,
+                  desc: t('zone3Desc'),
+                },
+              ].map((z) => (
+                <div
+                  key={z.code}
+                  className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2.5 py-1 rounded-full bg-[#EFF4FE] text-[#2F5A94] font-mono text-xs font-bold">
+                      {z.code}
+                    </span>
+                    <StatusLabel tone="ok" label={t('statusStable')} />
+                  </div>
+                  <h2 className="font-display text-lg font-extrabold text-[#26304D]">{z.title}</h2>
+                  <p className="text-xs font-semibold text-[#5B84BF]">{z.sub}</p>
+                  <p className="text-xs text-[#6B7794] leading-relaxed">{z.desc}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* === OPS QUEUE === */}
+          {activeScreen === 'ops_queue' && (
+            <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-extrabold text-[#26304D]">
+                  {t('aNavOpsQueue')}
+                </h2>
+                <span className="text-xs font-bold text-[#5B84BF] tabular-nums">
+                  {pendingWorkCount} · {t('aKpiPendingWork')}
+                </span>
+              </div>
+              {pendingLawPacks.length === 0 && pendingOrgs.length === 0 ? (
+                <div className="p-6 rounded-2xl bg-[#F8FAFE] border border-dashed border-[#D5DDEE] text-xs text-[#6B7794] text-center">
+                  {t('aNeedsActionEmpty')}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {pendingLawPacks.map((lp) => (
+                    <div
+                      key={lp.id}
+                      className="p-4 rounded-2xl bg-[#F8FAFE] border border-[#E8EDF6] flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#26304D]">
+                          {countryLabel(lp.countryCode)} · {lp.version}
+                        </p>
+                        <p className="text-xs text-[#6B7794]">{t('statusPending')}</p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            mutateAdmin(
+                              { action: 'approve-law-pack', packId: lp.id },
+                              `${t('aApprovePack')} · ${lp.countryCode} ${lp.version}`
+                            )
+                          }
+                          className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-bold hover:opacity-95 transition"
+                        >
+                          {t('aApprovePack')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveScreen('law_packs')}
+                          className="px-3.5 py-2 rounded-xl border border-[#D5DDEE] bg-white text-[#2B3656] text-xs font-semibold hover:bg-[#EFF4FE] transition"
+                        >
+                          {t('aNavLawPacks')}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  {pendingOrgs.map((org) => (
+                    <div
+                      key={org.id}
+                      className="p-4 rounded-2xl bg-[#F8FAFE] border border-[#E8EDF6] flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#26304D]">
+                          {org.applicantName} · {org.orgName}
+                        </p>
+                        <p className="text-xs text-[#6B7794]">{t('statusPending')}</p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            mutateAdmin(
+                              { action: 'verify-org', orgId: org.id, decision: 'approved' },
+                              `${t('statusVerifiedOrg')} · ${org.applicantName}`
+                            )
+                          }
+                          className="px-4 py-2 rounded-xl bg-[#25775C] text-white text-xs font-bold hover:opacity-95 transition"
+                        >
+                          {t('aApproveOrgBtn')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveScreen('orgs')}
+                          className="px-3.5 py-2 rounded-xl border border-[#D5DDEE] bg-white text-[#2B3656] text-xs font-semibold hover:bg-[#EFF4FE] transition"
+                        >
+                          {t('aNavOrgs')}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* === KNOWLEDGE HUB (Quản trị tri thức) === */}
+          {activeScreen === 'knowledge_hub' && (
+            <div className="space-y-5">
+              <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-2">
+                <h2 className="font-display text-xl font-extrabold text-[#26304D]">
+                  {t('aKnowledgeTitle')}
+                </h2>
+                <p className="text-sm text-[#6B7794]">{t('aKnowledgeDesc')}</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 tabular-nums">
+                <button
+                  type="button"
+                  onClick={() => setActiveScreen('law_packs')}
+                  className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow text-left hover:border-[#5B84BF] transition"
+                >
+                  <p className="text-xs text-[#6B7794]">{t('aKpiActiveLawPacks')}</p>
+                  <p className="font-display text-3xl font-extrabold text-[#26304D] mt-1">
+                    {data.overview.approvedLawPacks}
+                  </p>
+                  <p className="text-xs font-mono text-[#5B84BF] mt-1">
+                    {data.analytics.latestLawPackVersion}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveScreen('law_sources')}
+                  className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow text-left hover:border-[#5B84BF] transition"
+                >
+                  <p className="text-xs text-[#6B7794]">{t('aKnowledgeSourcesCount')}</p>
+                  <p className="font-display text-3xl font-extrabold text-[#26304D] mt-1">
+                    {data.knowledgeSources.length}
+                  </p>
+                  <p className="text-xs text-[#25775C] font-semibold mt-1">
+                    {t('statusVerified')}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveScreen('ai_obs')}
+                  className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow text-left hover:border-[#5B84BF] transition"
+                >
+                  <p className="text-xs text-[#6B7794]">{t('aKnowledgeRulesCount')}</p>
+                  <p className="font-display text-3xl font-extrabold text-[#26304D] mt-1">
+                    {totalRulesCount}
+                  </p>
+                  <p className="text-xs font-mono text-[#6B7794] mt-1">
+                    {data.aiObservability?.promptVersion ?? 'mg-rights-agent@2.1.0'}
+                  </p>
+                </button>
+              </div>
+
+              <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-display text-base font-bold text-[#26304D]">
+                    {t('aNavLawPacks')}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setActiveScreen('law_packs')}
+                    className="text-xs font-semibold text-[#5B84BF] hover:underline"
+                  >
+                    {t('view')} →
+                  </button>
+                </div>
+                <div className="divide-y divide-[#E8EDF6]">
+                  {data.lawPacks.map((pack) => (
+                    <div
+                      key={pack.id}
+                      className="py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
+                    >
+                      <div>
+                        <p className="font-bold text-[#26304D]">
+                          {countryLabel(pack.countryCode)} ({pack.countryCode}) · {pack.version}
+                        </p>
+                        <p className="text-xs text-[#6B7794]">
+                          {pack.rules.length} {t('aKnowledgeRulesCount').toLowerCase()} ·{' '}
+                          {pack.effectiveFrom}
+                        </p>
+                      </div>
+                      <StatusLabel
+                        tone={
+                          pack.status === 'approved'
+                            ? 'ok'
