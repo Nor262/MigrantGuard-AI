@@ -1006,3 +1006,507 @@ export function AdminWorkspace({
                         tone={
                           pack.status === 'approved'
                             ? 'ok'
+                            : pack.status === 'pending_review'
+                            ? 'warn'
+                            : 'neutral'
+                        }
+                        label={
+                          pack.status === 'approved'
+                            ? t('statusPublished2of2')
+                            : pack.status === 'pending_review'
+                            ? t('statusPendingReview')
+                            : t('statusUnsupported')
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* === LAW SOURCES (Nguồn luật) === */}
+          {activeScreen === 'law_sources' && (
+            <div className="space-y-5">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const ok = await mutateAdmin(
+                    {
+                      action: 'add-law-source',
+                      title: srcTitle,
+                      authority: srcAuthority,
+                      countryCode: srcCountry,
+                      url: srcUrl,
+                    },
+                    `${t('aSourcesAddBtn')} · ${srcCountry}`
+                  );
+                  if (ok) {
+                    setSrcTitle('');
+                    setSrcAuthority('');
+                  }
+                }}
+                className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4"
+              >
+                <div>
+                  <h2 className="font-display text-lg font-extrabold text-[#26304D]">
+                    {t('aSourcesAddTitle')}
+                  </h2>
+                  <p className="text-xs text-[#6B7794] mt-0.5">{t('aSourcesDesc')}</p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[minmax(180px,2fr)_minmax(160px,1.5fr)_minmax(110px,0.7fr)_minmax(180px,1.5fr)_auto] gap-3 items-center">
+                  <input
+                    type="text"
+                    aria-label={t('aSourcesTitlePh')}
+                    value={srcTitle}
+                    onChange={(e) => setSrcTitle(e.target.value)}
+                    placeholder={t('aSourcesTitlePh')}
+                    className="h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm min-w-0"
+                  />
+                  <input
+                    type="text"
+                    aria-label={t('aSourcesAuthorityPh')}
+                    value={srcAuthority}
+                    onChange={(e) => setSrcAuthority(e.target.value)}
+                    placeholder={t('aSourcesAuthorityPh')}
+                    className="h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm min-w-0"
+                  />
+                  <select
+                    aria-label={t('authCountryLabel')}
+                    value={srcCountry}
+                    onChange={(e) => setSrcCountry(e.target.value)}
+                    className="h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
+                  >
+                    <option value="TW">TW</option>
+                    <option value="KR">KR</option>
+                    <option value="JP">JP</option>
+                    <option value="MY">MY</option>
+                  </select>
+                  <input
+                    type="url"
+                    aria-label={t('aSourcesUrlPh')}
+                    value={srcUrl}
+                    onChange={(e) => setSrcUrl(e.target.value)}
+                    placeholder={t('aSourcesUrlPh')}
+                    className="h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono min-w-0"
+                  />
+                  <button
+                    type="submit"
+                    className="h-11 px-5 rounded-xl bg-[#2B3656] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap hover:opacity-95 transition"
+                  >
+                    <Plus size={14} />
+                    <span>{t('aSourcesAddBtn')}</span>
+                  </button>
+                </div>
+              </form>
+
+              <div className="bg-white rounded-[28px] border border-[#E2E8F4] divide-y divide-[#E8EDF6] mg-card-shadow">
+                <div className="p-5">
+                  <h3 className="font-display text-base font-bold text-[#26304D]">
+                    {t('aSourcesTitle')}
+                  </h3>
+                </div>
+                {data.knowledgeSources.map((src) => (
+                  <div
+                    key={src.id}
+                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2 py-0.5 rounded-md bg-[#EFF4FE] text-[#2F5A94] font-mono text-[11px] font-bold">
+                          {src.countryCode}
+                        </span>
+                        <span className="font-bold text-sm text-[#26304D]">{src.title}</span>
+                        <StatusLabel
+                          tone={src.status === 'verified' ? 'ok' : 'warn'}
+                          label={
+                            src.status === 'verified'
+                              ? t('statusVerified')
+                              : t('statusPendingReview')
+                          }
+                        />
+                      </div>
+                      <p className="text-xs text-[#6B7794]">
+                        {src.authority} · {src.lastSyncedAt} · {src.rulesIndexed}{' '}
+                        {t('aKnowledgeRulesCount').toLowerCase()}
+                      </p>
+                    </div>
+                    <a
+                      href={src.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] shrink-0 transition"
+                    >
+                      <ExternalLink size={13} />
+                      <span className="truncate max-w-[180px] font-mono">
+                        {src.url.replace(/^https?:\/\//, '')}
+                      </span>
+                    </a>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* === ROLES & RBAC MATRIX === */}
+          {activeScreen === 'roles' && (
+            <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow overflow-x-auto space-y-4">
+              <h2 className="font-display text-lg font-extrabold text-[#26304D]">
+                {t('aNavRoles')}
+              </h2>
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E2E8F4] text-[#6B7794]">
+                    <th className="py-2.5 pr-4">{t('aAuditColTarget')}</th>
+                    <th className="py-2.5 px-4">{t('authTabWorker')}</th>
+                    <th className="py-2.5 px-4">{t('authRoleSpec')}</th>
+                    <th className="py-2.5 px-4">{t('authRoleAdmin')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F4]">
+                  {[
+                    [
+                      'Z0 · Local Vault',
+                      t('statusAllowed'),
+                      t('statusDenied'),
+                      `${t('statusDenied')} (Z0)`,
+                    ],
+                    [
+                      'Z1→Z2 · Consent Cases (14d)',
+                      t('statusAllowed'),
+                      t('statusActive'),
+                      `${t('statusDenied')} (403)`,
+                    ],
+                    [
+                      'Z3 · Law Packs (2-person)',
+                      t('statusRead'),
+                      t('statusRead'),
+                      t('aApprovePack'),
+                    ],
+                    [
+                      'Audit Log (Append-only)',
+                      t('wVaultLogTitle'),
+                      t('sNavActiveCase'),
+                      t('statusRead'),
+                    ],
+                  ].map(([resName, w, s, a]) => (
+                    <tr key={resName}>
+                      <td className="py-3 pr-4 font-semibold text-[#2B3656]">{resName}</td>
+                      <td className="py-3 px-4 text-[#25775C]">{w}</td>
+                      <td className="py-3 px-4 text-[#46567F]">{s}</td>
+                      <td className="py-3 px-4 text-[#9B2C3F]">{a}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* === CONSENT POLICY === */}
+          {activeScreen === 'consent_policy' && (
+            <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+              <h2 className="font-display text-lg font-extrabold text-[#26304D]">
+                {t('aNavConsentPolicy')}
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="p-4 rounded-2xl bg-[#F8FAFE] border border-[#E8EDF6]">
+                  <p className="text-xs text-[#6B7794]">{t('zone1Title')}</p>
+                  <p className="font-display text-2xl font-extrabold text-[#26304D] mt-1 tabular-nums">
+                    {data.consentPolicy.defaultExpiryDays}d
+                  </p>
+                </div>
+                <div className="p-4 rounded-2xl bg-[#F8FAFE] border border-[#E8EDF6]">
+                  <p className="text-xs text-[#6B7794]">{t('zone1Sub')}</p>
+                  <p className="font-display text-2xl font-extrabold text-[#26304D] mt-1 tabular-nums">
+                    {data.consentPolicy.maxExpiryDays}d
+                  </p>
+                </div>
+                <div className="p-4 rounded-2xl bg-[#DDF3EA] text-[#25775C]">
+                  <p className="text-xs font-semibold">{t('privBullet2')}</p>
+                  <p className="font-display text-xl font-extrabold mt-1">
+                    {data.consentPolicy.requireExplicitPreview ? 'ON' : 'OFF'}
+                  </p>
+                </div>
+                <div className="p-4 rounded-2xl bg-[#E3EEFB] text-[#2F5A94]">
+                  <p className="text-xs font-semibold">{t('privBullet3')}</p>
+                  <p className="font-display text-xl font-extrabold mt-1">
+                    {data.consentPolicy.allowInstantRevoke ? 'ON' : 'OFF'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* === LAW PACKS 2-PERSON GOVERNANCE === */}
+          {activeScreen === 'law_packs' && (
+            <div className="space-y-6">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  mutateAdmin(
+                    {
+                      action: 'create-law-pack-draft',
+                      countryCode: draftCode,
+                      countryName: draftName,
+                      version: draftVersion,
+                    },
+                    `${t('aDraftBtn')} · ${draftCode} ${draftVersion}`
+                  );
+                }}
+                className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-3"
+              >
+                <h2 className="font-display text-lg font-bold">{t('aDraftTitle')}</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(100px,0.7fr)_minmax(160px,1.5fr)_minmax(150px,1.2fr)_auto] gap-3 items-center">
+                  <input
+                    type="text"
+                    aria-label={t('aCountryCodeAria')}
+                    value={draftCode}
+                    onChange={(e) => setDraftCode(e.target.value)}
+                    placeholder="DE, JP..."
+                    className="h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono min-w-0"
+                  />
+                  <input
+                    type="text"
+                    aria-label={t('authCountryLabel')}
+                    value={draftName}
+                    onChange={(e) => setDraftName(e.target.value)}
+                    placeholder={t('authCountryLabel')}
+                    className="h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm min-w-0"
+                  />
+                  <input
+                    type="text"
+                    aria-label={t('covVersionPrefix')}
+                    value={draftVersion}
+                    onChange={(e) => setDraftVersion(e.target.value)}
+                    placeholder="2027.01-draft"
+                    className="h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono min-w-0"
+                  />
+                  <button
+                    type="submit"
+                    className="h-11 px-5 rounded-xl bg-[#2B3656] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap hover:opacity-95 transition"
+                  >
+                    <Plus size={14} />
+                    <span>{t('aDraftBtn')}</span>
+                  </button>
+                </div>
+              </form>
+
+              <div className="space-y-3">
+                {data.lawPacks.map((pack) => (
+                  <div
+                    key={pack.id}
+                    className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-display text-base font-bold text-[#2B3656]">
+                          {countryLabel(pack.countryCode)} ({pack.countryCode}) · {pack.version}
+                        </h3>
+                        <StatusLabel
+                          tone={
+                            pack.status === 'approved'
+                              ? 'ok'
+                              : pack.status === 'pending_review'
+                              ? 'warn'
+                              : 'neutral'
+                          }
+                          label={
+                            pack.status === 'approved'
+                              ? t('statusPublished2of2')
+                              : pack.status === 'pending_review'
+                              ? t('statusPendingReview')
+                              : t('statusUnsupported')
+                          }
+                        />
+                      </div>
+                      <p className="text-xs text-[#6B7794]">
+                        {pack.authorName} · R1: {pack.reviewer1Name ?? '—'} · R2:{' '}
+                        {pack.reviewer2Name ?? '—'} ·{' '}
+                        {pack.regressionPassed ? t('statusPassed') : t('statusPendingReview')}
+                      </p>
+                      <p className="text-[11px] font-mono text-[#5B84BF] break-all">
+                        TUF: {pack.tufSignature}
+                      </p>
+                    </div>
+
+                    {pack.status !== 'approved' && pack.status !== 'unsupported' && (
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {!pack.regressionPassed && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              mutateAdmin(
+                                { action: 'run-regression', packId: pack.id },
+                                `${t('statusPassed')} · ${pack.countryCode} ${pack.version}`
+                              )
+                            }
+                            className="px-3.5 py-2 rounded-xl border border-[#5B84BF] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
+                          >
+                            {t('aRunRegression')}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            mutateAdmin(
+                              { action: 'approve-law-pack', packId: pack.id },
+                              `${t('aApprovePack')} · ${pack.countryCode} ${pack.version}`
+                            )
+                          }
+                          className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
+                        >
+                          {t('aApprovePack')}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* === LEGAL IMPACT LAB === */}
+          {activeScreen === 'impact_lab' && (
+            <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+              <div>
+                <h2 className="font-display text-xl font-bold">{t('aImpactTitle')}</h2>
+                <p className="text-sm text-[#6B7794] mt-1">{t('aImpactDesc')}</p>
+              </div>
+              <div className="divide-y divide-[#E2E8F4]">
+                {impactRows.map((row) => (
+                  <div key={row.topic} className="py-4 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-sm text-[#2B3656]">{row.title}</span>
+                      <StatusLabel
+                        tone={
+                          row.impact === 'favorable'
+                            ? 'ok'
+                            : row.impact === 'attention'
+                            ? 'warn'
+                            : 'neutral'
+                        }
+                        label={
+                          row.impact === 'favorable'
+                            ? t('wChangeFavorable')
+                            : row.impact === 'attention'
+                            ? t('statusNeedsCheck')
+                            : t('wChangeUnchanged')
+                        }
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+                      <div className="p-3 rounded-xl bg-[#F8FAFE] border border-[#E2E8F4]">
+                        {t('aImpactBefore')} {row.beforeValue}
+                      </div>
+                      <div className="p-3 rounded-xl bg-[#EFF4FE] border border-[#99BEE0]">
+                        {t('aImpactAfter')} {row.afterValue}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* === LAYER 8 AI ARCHITECTURE OBSERVABILITY & EVALS (Z3 ANONYMIZED ONLY) === */}
+          {activeScreen === 'ai_obs' && (
+            <div className="space-y-6">
+              <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow flex flex-wrap items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <h2 className="font-display text-xl font-bold flex items-center gap-2">
+                    <Cpu size={20} className="text-[#5B84BF] shrink-0" />
+                    <span>{t('aNavAiObs')}</span>
+                  </h2>
+                  <p className="text-xs text-[#6B7794] mt-1">
+                    {t('aAiQualityDesc')} · {t('aAiPromptLabel')}:{' '}
+                    <span className="font-mono font-semibold text-[#2B3656]">
+                      {data.aiObservability?.promptVersion ?? 'mg-rights-agent@2.1.0'}
+                    </span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-testid="admin-run-ai-eval-btn"
+                  disabled={evalBusy}
+                  onClick={runAiEvals}
+                  className="px-4 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold inline-flex items-center gap-2 hover:opacity-95 disabled:opacity-50 transition shrink-0"
+                >
+                  <Play size={14} />
+                  <span>{evalBusy ? t('aAiEvalRunning') : t('aAiRunEvalBtn')}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 tabular-nums">
+                <div className="bg-white rounded-3xl border border-[#E2E8F4] p-4 mg-card-shadow">
+                  <p className="text-xs text-[#6B7794]">{t('aAiKpiCalls')}</p>
+                  <p className="font-display text-2xl font-extrabold text-[#2B3656] mt-1">
+                    {data.aiObservability?.telemetry.totalRequests ?? 0}
+                  </p>
+                </div>
+                <div className="bg-white rounded-3xl border border-[#E2E8F4] p-4 mg-card-shadow">
+                  <p className="text-xs text-[#6B7794]">{t('aAiKpiLatency')}</p>
+                  <p className="font-display text-2xl font-extrabold text-[#5B84BF] mt-1">
+                    {data.aiObservability?.telemetry.avgLatencyMs ?? 0}ms
+                  </p>
+                  <p className="text-[11px] font-mono text-[#6B7794]">
+                    P95: {data.aiObservability?.telemetry.p95LatencyMs ?? 0}ms
+                  </p>
+                </div>
+                <div className="bg-white rounded-3xl border border-[#E2E8F4] p-4 mg-card-shadow">
+                  <p className="text-xs text-[#6B7794]">{t('aAiKpiCache')}</p>
+                  <p className="font-display text-2xl font-extrabold text-[#25775C] mt-1">
+                    {data.aiObservability?.cacheStats.hitRatePct ?? 0}%
+                  </p>
+                  <p className="text-[11px] font-mono text-[#6B7794]">
+                    {t('aAiKpiCacheEntries', {
+                      used: data.aiObservability?.cacheStats.size ?? 0,
+                      max: data.aiObservability?.cacheStats.maxEntries ?? 160,
+                    })}
+                  </p>
+                </div>
+                <div className="bg-white rounded-3xl border border-[#E2E8F4] p-4 mg-card-shadow">
+                  <p className="text-xs text-[#6B7794]">{t('aAiKpiOcrGuard')}</p>
+                  <p className="font-display text-2xl font-extrabold text-[#9A6A12] mt-1">
+                    {data.aiObservability?.telemetry.multimodalRequests ?? 0} /{' '}
+                    {data.aiObservability?.telemetry.guardrailEventsCount ?? 0}
+                  </p>
+                </div>
+                <div className="bg-white rounded-3xl border border-[#E2E8F4] p-4 mg-card-shadow">
+                  <p className="text-xs text-[#6B7794]">{t('aAiKpiCost')}</p>
+                  <p className="font-display text-2xl font-extrabold text-[#2B3656] mt-1">
+                    ${(data.aiObservability?.telemetry.totalEstimatedCostUsd ?? 0).toFixed(4)}
+                  </p>
+                  <p className="text-[11px] font-mono text-[#6B7794]">
+                    {t('aAiKpiTokens', {
+                      inTokens: data.aiObservability?.telemetry.totalInputTokens ?? 0,
+                      outTokens: data.aiObservability?.telemetry.totalOutputTokens ?? 0,
+                    })}
+                  </p>
+                </div>
+              </div>
+
+              {evalReport && (
+                <div
+                  data-testid="admin-eval-report"
+                  className="bg-white rounded-3xl border border-[#5DBB9C] p-6 mg-card-shadow space-y-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-display text-base font-bold text-[#2B3656]">
+                      {t('aAiEvalSummary', {
+                        passed: evalReport.passedCases,
+                        total: evalReport.totalCases,
+                        pct: evalReport.passRatePct,
+                        ms: evalReport.durationMs,
+                      })}
+                    </h3>
+                    <StatusLabel
+                      tone={evalReport.passedCases === evalReport.totalCases ? 'ok' : 'warn'}
+                      label={`${evalReport.passedCases}/${evalReport.totalCases}`}
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {evalReport.results.map((r) => (
+                      <div
+                        key={r.id}
+                        className="p-3.5 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] flex items-start justify-between gap-3"
+                      >
