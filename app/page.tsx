@@ -140,3 +140,99 @@ function MigrantGuardAppInner() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            <AuthFlow
+              initialMode={authMode}
+              initialPrivilegedRole={authPrivRole}
+              lang={lang}
+              onLangChange={setLang}
+              onBackLanding={() => setView('landing')}
+              onEnterLocalOnly={(profile) => {
+                enterLocalWorker(profile);
+                notify(t('toastLocalInit'), 'ok');
+              }}
+              onAuthenticated={handleAuthenticated}
+              onNotify={notify}
+            />
+          </motion.div>
+        )}
+
+        {view === 'workspace' && currentUser && (
+          <motion.div
+            key={`ws-${currentUser.role}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            {currentUser.role === 'worker' && (
+              <WorkerWorkspace
+                user={currentUser}
+                authToken={authToken}
+                lang={lang}
+                onLangChange={setLang}
+                onSwitchWorkspace={() => {
+                  setAuthMode('privileged');
+                  setView('auth');
+                }}
+                onLogout={handleLogout}
+                onNotify={notify}
+              />
+            )}
+
+            {currentUser.role === 'specialist' && authToken && (
+              <SpecialistWorkspace
+                user={currentUser}
+                authToken={authToken}
+                lang={lang}
+                onLangChange={setLang}
+                onSwitchWorkspace={() => {
+                  setAuthMode('privileged');
+                  setView('auth');
+                }}
+                onLogout={handleLogout}
+                onNotify={notify}
+              />
+            )}
+
+            {currentUser.role === 'admin' && authToken && (
+              <AdminWorkspace
+                user={currentUser}
+                authToken={authToken}
+                lang={lang}
+                onLangChange={setLang}
+                onSwitchWorkspace={() => {
+                  setAuthMode('privileged');
+                  setView('auth');
+                }}
+                onLogout={handleLogout}
+                onNotify={notify}
+              />
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <ToastViewport toast={toast} onDismiss={() => setToast(null)} />
+    </>
+  );
+}
+
+function LoadingFallback() {
+  return (
+    <div className="min-h-dvh bg-[#F3F6FC] flex items-center justify-center text-sm text-[#46567F]">
+      MigrantGuard AI...
+    </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<LoadingFallback />}>
+      <I18nProvider>
+        <MigrantGuardAppInner />
+      </I18nProvider>
+    </Suspense>
+  );
+}
