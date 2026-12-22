@@ -1,0 +1,82 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+}
+
+@keyframes mg-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes mg-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.mg-animate-float {
+  animation: mg-float 6.5s ease-in-out infinite;
+}
+
+.mg-animate-float-delayed {
+  animation: mg-float 7s ease-in-out 1.4s infinite;
+}
+
+.mg-animate-marquee {
+  animation: mg-marquee 34s linear infinite;
+}
+
+.mg-guilloche {
+  position: relative;
+  overflow: hidden;
+}
+
+.mg-guilloche::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%2399BEE0' stroke-opacity='0.14' stroke-width='0.9'%3E%3Cpath d='M0 60 Q 30 20 60 60 T 120 60'/%3E%3Cpath d='M0 40 Q 30 80 60 40 T 120 40'/%3E%3Cpath d='M0 80 Q 30 40 60 80 T 120 80'/%3E%3Ccircle cx='60' cy='60' r='26'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 120px 120px;
+  z-index: 0;
+}
+
+.mg-guilloche > * {
+  position: relative;
+  z-index: 1;
+}
+
+.mg-card-shadow {
+  box-shadow: 0 0 0 1px rgba(43, 54, 86, 0.06), 0 18px 40px -26px rgba(43, 54, 86, 0.35);
+}
+
+.mg-btn-shadow {
+  box-shadow: 0 10px 24px -10px rgba(43, 54, 86, 0.65);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-animate-float,
+  .mg-animate-float-delayed,
+  .mg-animate-marquee {
+    animation: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

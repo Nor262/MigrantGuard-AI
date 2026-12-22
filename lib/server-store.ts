@@ -1,0 +1,483 @@
+import crypto from 'node:crypto';
+import {
+  INITIAL_AUDIT_LOGS,
+  INITIAL_GRANTS,
+  INITIAL_LAW_PACKS,
+  INITIAL_ORG_VERIFICATIONS,
+  INITIAL_RADAR_CELLS,
+  INITIAL_SECURITY_INCIDENTS,
+  INITIAL_SUPPORT_CASES,
+  INITIAL_VERIFIED_CHANNELS,
+} from './seed-data';
+import { hashPasswordScrypt, verifyPasswordScrypt } from './server-auth';
+import type {
+  AuditLogEntry,
+  AuthUser,
+  ConsentGrant,
+  LawPack,
+  OrgVerificationRequest,
+  RadarCell,
+  SecurityIncident,
+  SupportCase,
+  UserRole,
+  VerifiedChannel,
+} from './types';
+
+export interface StoredAccount extends AuthUser {
+  passwordHash: string;
+  recoveryPhraseHash?: string;
+  passkeyTokenHash?: string;
+  passwordChangedAtMs: number;
+  createdAt: string;
+  failedLoginAttempts: number;
+  lockedUntilMs: number;
+}
+
+export interface RadarPolicy {
+  minK: number;
+  maxEpsilon: number;
+  modeBEnabled: boolean;
+}
+
+export interface ConsentPolicy {
+  defaultExpiryDays: number;
+  maxExpiryDays: number;
+  requireExplicitPreview: boolean;
+  allowInstantRevoke: boolean;
+}
+
+export interface TufKeyRecord {
+  id: string;
+  role: 'root' | 'targets' | 'snapshot' | 'timestamp';
+  threshold: string;
+  fingerprint: string;
+  expiresAt: string;
+  status: 'active' | 'rotating';
+}
+
+export interface ServerStoreState {
+  accounts: StoredAccount[];
+  revokedTokens: Set<string>;
+  otpChallenges: Map<string, { code: string; expiresAtMs: number }>;
+  claimedAdminHash: string | null;
+  claimedAdminUserId: string;
+  claimedSpecialistHash: string | null;
+  claimedSpecialistUserId: string;
+  grants: ConsentGrant[];
+  cases: SupportCase[];
+  lawPacks: LawPack[];
+  radarCells: RadarCell[];
+  radarBudgetByUser: Map<string, number>;
+  radarPolicy: RadarPolicy;
+  consentPolicy: ConsentPolicy;
+  orgVerifications: OrgVerificationRequest[];
+  incidents: SecurityIncident[];
+  verifiedChannels: VerifiedChannel[];
+  tufKeys: TufKeyRecord[];
+  auditLogs: AuditLogEntry[];
+}
+
+function deepClone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function createInitialStore(): ServerStoreState {
+  const accounts: StoredAccount[] = [
+    {
+      id: 'u-worker-lan',
+      displayName: 'Chị Lan',
+      contact: 'lan.worker@migrantguard.local',
+      role: 'worker',
+      countryCode: 'TW',
+      currency: 'VND',
+      stage: 'working',
+      dataMode: 'with_specialist',
+      language: 'vi',
+      // Seeded accounts without static plaintext passwords; users register or use Local-Only mode / claim flow.
+      passwordHash: '',
+      passwordChangedAtMs: 0,
+      createdAt: '2026-11-01T08:00:00Z',
+      failedLoginAttempts: 0,
+      lockedUntilMs: 0,
+    },
+    {
+      id: 'u-spec-khoa',
+      displayName: 'Trần Minh Khoa',
+      contact: 'khoa.specialist@migrantguard.local',
+      role: 'specialist',
+      countryCode: 'TW',
+      currency: 'VND',
+      stage: 'working',
+      dataMode: 'with_specialist',
+      language: 'vi',
+      verifiedSpecialist: true,
+      organizationName: 'Tổ chức hỗ trợ lao động A',
+      passwordHash: '',
+      passwordChangedAtMs: 0,
+      createdAt: '2026-10-15T08:00:00Z',
+      failedLoginAttempts: 0,
+      lockedUntilMs: 0,
+    },
+    {
+      id: 'u-admin-huy',
+      displayName: 'Lê Quang Huy',
+      contact: 'huy.admin@migrantguard.local',
+      role: 'admin',
+      countryCode: 'VN',
+      currency: 'VND',
+      stage: 'working',
+      dataMode: 'multi_device',
+      language: 'vi',
+      organizationName: 'Ban Quản trị Hệ thống Z3',
+      passwordHash: '',
+      passwordChangedAtMs: 0,
+      createdAt: '2026-09-01T08:00:00Z',
+      failedLoginAttempts: 0,
+      lockedUntilMs: 0,
+    },
+    {
+      id: 'u-editor-mai',
+      displayName: 'Phạm Mai',
+      contact: 'mai.editor@migrantguard.local',
+      role: 'admin',
+      countryCode: 'VN',
+      currency: 'VND',
+      stage: 'working',
+      dataMode: 'multi_device',
+      language: 'vi',
+      organizationName: 'Ban Biên tập Tri thức Z3',
+      passwordHash: '',
+      passwordChangedAtMs: 0,
+      createdAt: '2026-09-01T08:00:00Z',
+      failedLoginAttempts: 0,
+      lockedUntilMs: 0,
+    },
+  ];
+
+  return {
+    accounts,
+    revokedTokens: new Set<string>(),
+    otpChallenges: new Map(),
+    claimedAdminHash: null,
+    claimedAdminUserId: 'u-admin-huy',
+    claimedSpecialistHash: null,
+    claimedSpecialistUserId: 'u-spec-khoa',
+    grants: deepClone(INITIAL_GRANTS),
+    cases: deepClone(INITIAL_SUPPORT_CASES),
+    lawPacks: deepClone(INITIAL_LAW_PACKS),
+    radarCells: deepClone(INITIAL_RADAR_CELLS),
+    radarBudgetByUser: new Map([['u-worker-lan', 1.0]]),
+    radarPolicy: {
+      minK: 20,
+      maxEpsilon: 4.0,
+      modeBEnabled: false,
+    },
+    consentPolicy: {
+      defaultExpiryDays: 14,
+      maxExpiryDays: 30,
+      requireExplicitPreview: true,
+      allowInstantRevoke: true,
+    },
+    orgVerifications: deepClone(INITIAL_ORG_VERIFICATIONS),
+    incidents: deepClone(INITIAL_SECURITY_INCIDENTS),
+    verifiedChannels: deepClone(INITIAL_VERIFIED_CHANNELS),
+    tufKeys: [
+      {
+        id: 'tuf-root-1',
+        role: 'root',
+        threshold: '2 trên 3 khóa cứng',
+        fingerprint: 'sha256:9c8a:4410:e72b:1104',
+        expiresAt: '2027-12-31',
+        status: 'active',
+      },
+      {
+        id: 'tuf-targets-1',
+        role: 'targets',
+        threshold: '2 trên 3 người duyệt Z3',
+        fingerprint: 'sha256:3b19:77a2:f041:882c',
+        expiresAt: '2027-06-30',
+        status: 'active',
+      },
+      {
+        id: 'tuf-snapshot-1',
+        role: 'snapshot',
+        threshold: 'Tự động ký theo bản phát hành',
+        fingerprint: 'sha256:61de:09aa:5b33:cc71',
+        expiresAt: '2027-03-31',
+        status: 'active',
+      },
+    ],
+    auditLogs: deepClone(INITIAL_AUDIT_LOGS),
+  };
+}
+
+// Keep a singleton across Next.js route reloads in dev while allowing isolated resets in tests.
+const globalForStore = globalThis as unknown as {
+  __mgServerStore?: ServerStoreState;
+};
+
+export function getServerStore(): ServerStoreState {
+  if (!globalForStore.__mgServerStore) {
+    globalForStore.__mgServerStore = createInitialStore();
+  }
+  return globalForStore.__mgServerStore;
+}
+
+export function resetServerStoreForTests(): ServerStoreState {
+  globalForStore.__mgServerStore = createInitialStore();
+  return globalForStore.__mgServerStore;
+}
+
+export function toPublicUser(account: StoredAccount): AuthUser {
+  return {
+    id: account.id,
+    displayName: account.displayName,
+    contact: account.contact,
+    role: account.role,
+    countryCode: account.countryCode,
+    currency: account.currency,
+    stage: account.stage,
+    dataMode: account.dataMode,
+    language: account.language,
+    verifiedSpecialist: account.verifiedSpecialist,
+    organizationName: account.organizationName,
+  };
+}
+
+export function recordAudit(
+  store: ServerStoreState,
+  entry: Omit<AuditLogEntry, 'id' | 'timestamp'>
+): AuditLogEntry {
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, '0');
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+
+  const full: AuditLogEntry = {
+    id: `aud-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+    timestamp: `${dd}/${mm} ${hh}:${min}`,
+    ...entry,
+  };
+  store.auditLogs = [full, ...store.auditLogs].slice(0, 250);
+  return full;
+}
+
+export function isGrantActiveNow(grant: ConsentGrant, nowMs = Date.now()): boolean {
+  if (grant.status !== 'active') return false;
+  const expiresMs = Date.parse(grant.expiresAt);
+  if (!Number.isFinite(expiresMs)) return false;
+  return expiresMs > nowMs;
+}
+
+/**
+ * Constant-time comparison helper for env-configured access codes.
+ */
+function safeCompareStrings(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+export function getPrivilegedRoleStatus(
+  store: ServerStoreState,
+  role: 'admin' | 'specialist'
+): { configuredByEnv: boolean; claimed: boolean } {
+  if (role === 'admin') {
+    const envCode = process.env.ADMIN_SETUP_CODE?.trim();
+    return {
+      configuredByEnv: Boolean(envCode && envCode.length >= 8),
+      claimed: Boolean(store.claimedAdminHash),
+    };
+  }
+  const envSpec = process.env.SPECIALIST_ACCESS_CODE?.trim();
+  return {
+    configuredByEnv: Boolean(envSpec && envSpec.length >= 8),
+    claimed: Boolean(store.claimedSpecialistHash),
+  };
+}
+
+/**
+ * First-run atomic claim for Admin or Specialist access when env secret is unset.
+ * Locks itself once claimed or whenever the corresponding process.env secret is set.
+ */
+export function claimPrivilegedAccess(
+  store: ServerStoreState,
+  role: 'admin' | 'specialist',
+  passcode: string
+): { ok: boolean; user?: AuthUser; error?: string } {
+  const status = getPrivilegedRoleStatus(store, role);
+  if (status.configuredByEnv) {
+    return {
+      ok: false,
+      error: 'Mã truy cập đã được cấu hình qua biến môi trường. Vui lòng dùng đăng nhập bằng mã truy cập.',
+    };
+  }
+  if (status.claimed) {
+    return {
+      ok: false,
+      error: 'Vai trò này đã được thiết lập mật khẩu. Vui lòng đăng nhập bằng mật khẩu đã thiết lập.',
+    };
+  }
+  if (passcode.length < 10) {
+    return {
+      ok: false,
+      error: 'Mật khẩu thiết lập cần tối thiểu 10 ký tự.',
+    };
+  }
+
+  const hashed = hashPasswordScrypt(passcode);
+  if (role === 'admin') {
+    store.claimedAdminHash = hashed;
+    const adminAcc = store.accounts.find((a) => a.id === store.claimedAdminUserId)!;
+    adminAcc.passwordHash = hashed;
+    recordAudit(store, {
+      actorId: adminAcc.id,
+      actorRole: 'admin',
+      action: 'Thiết lập quản trị lần đầu',
+      target: adminAcc.id,
+      outcome: 'allowed',
+      detail: 'Khóa thiết lập một lần đã hoàn tất và lưu mã băm scrypt trên máy chủ.',
+    });
+    return { ok: true, user: toPublicUser(adminAcc) };
+  }
+
+  store.claimedSpecialistHash = hashed;
+  const specAcc = store.accounts.find((a) => a.id === store.claimedSpecialistUserId)!;
+  specAcc.passwordHash = hashed;
+  recordAudit(store, {
+    actorId: specAcc.id,
+    actorRole: 'specialist',
+    action: 'Thiết lập chuyên viên lần đầu',
+    target: specAcc.id,
+    outcome: 'allowed',
+    detail: 'Khóa thiết lập chuyên viên đã hoàn tất và lưu mã băm scrypt trên máy chủ.',
+  });
+  return { ok: true, user: toPublicUser(specAcc) };
+}
+
+/**
+ * Verify Admin or Specialist login.
+ * A configured process.env secret ALWAYS overrides any claimed fallback hash.
+ */
+export function verifyPrivilegedAccess(
+  store: ServerStoreState,
+  role: 'admin' | 'specialist',
+  passcode: string
+): { ok: boolean; user?: AuthUser; error?: string } {
+  const envCode =
+    role === 'admin'
+      ? process.env.ADMIN_SETUP_CODE?.trim()
+      : process.env.SPECIALIST_ACCESS_CODE?.trim();
+
+  const targetId =
+    role === 'admin' ? store.claimedAdminUserId : store.claimedSpecialistUserId;
+  const acc = store.accounts.find((a) => a.id === targetId);
+  if (!acc) {
+    return { ok: false, error: 'Không tìm thấy hồ sơ truy cập.' };
+  }
+
+  if (acc.lockedUntilMs > Date.now()) {
+    return {
+      ok: false,
+      error: 'Tài khoản tạm khóa vài phút do nhập sai nhiều lần. Vui lòng thử lại sau.',
+    };
+  }
+
+  let matched = false;
+  if (envCode && envCode.length >= 8) {
+    matched = safeCompareStrings(passcode, envCode);
+  } else {
+    const storedHash =
+      role === 'admin' ? store.claimedAdminHash : store.claimedSpecialistHash;
+    if (!storedHash) {
+      return {
+        ok: false,
+        error: 'Vai trò này chưa được thiết lập mật khẩu lần đầu. Hãy hoàn tất thiết lập trước.',
+      };
+    }
+    matched = verifyPasswordScrypt(passcode, storedHash);
+  }
+
+  if (!matched) {
+    acc.failedLoginAttempts += 1;
+    if (acc.failedLoginAttempts >= 5) {
+      acc.lockedUntilMs = Date.now() + 2 * 60 * 1000;
+    }
+    recordAudit(store, {
+      actorId: 'anonymous',
+      actorRole: role,
+      action: 'Đăng nhập thất bại',
+      target: acc.id,
+      outcome: 'denied',
+      detail: `Sai mã xác thực vai trò (${acc.failedLoginAttempts} lần).`,
+    });
+    return {
+      ok: false,
+      error: 'Mật khẩu chưa đúng. Kiểm tra lại hoặc liên hệ quản trị viên.',
+    };
+  }
+
+  acc.failedLoginAttempts = 0;
+  acc.lockedUntilMs = 0;
+  recordAudit(store, {
+    actorId: acc.id,
+    actorRole: role,
+    action: 'Đăng nhập vai trò',
+    target: acc.id,
+    outcome: 'allowed',
+    detail: `Xác thực thành công vai trò ${role}.`,
+  });
+  return { ok: true, user: toPublicUser(acc) };
+}
+
+/**
+ * Verify if a role has permission to read a specific SupportCase.
+ * Enforces:
+ * - Admin: ALWAYS denied (Z0/Z1 blindness).
+ * - Worker: only own cases (`ownerId === actorId`).
+ * - Specialist: ONLY if linked grant is active, not expired, and recipient matches (or unassigned open org case).
+ */
+export function authorizeCaseAccess(
+  store: ServerStoreState,
+  actor: { id: string; role: UserRole },
+  supportCase: SupportCase
+): { allowed: boolean; reason?: string } {
+  if (actor.role === 'admin') {
+    return {
+      allowed: false,
+      reason: 'Quản trị hệ thống không có quyền xem nội dung hồ sơ cá nhân của người lao động.',
+    };
+  }
+
+  if (actor.role === 'worker') {
+    if (supportCase.ownerId === actor.id) {
+      return { allowed: true };
+    }
+    return { allowed: false, reason: 'Bạn không phải chủ sở hữu của ca hỗ trợ này.' };
+  }
+
+  // Specialist path: verify active, non-revoked, non-expired grant every time
+  const grant = store.grants.find((g) => g.id === supportCase.grantId);
+  if (!grant) {
+    return { allowed: false, reason: 'Không tìm thấy quyền chia sẻ hợp lệ cho ca này.' };
+  }
+  if (!isGrantActiveNow(grant)) {
+    return {
+      allowed: false,
+      reason: 'Quyền chia sẻ của người lao động đã bị thu hồi hoặc hết hạn.',
+    };
+  }
+  if (
+    grant.recipientId !== actor.id &&
+    supportCase.assignedSpecialistId &&
+    supportCase.assignedSpecialistId !== actor.id
+  ) {
+    return {
+      allowed: false,
+      reason: 'Ca này thuộc quyền chia sẻ dành cho chuyên viên khác.',
+    };
+  }
+  return { allowed: true };
+}

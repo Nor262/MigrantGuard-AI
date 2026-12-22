@@ -1,0 +1,105 @@
+'use client';
+
+import { useEffect } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { X } from 'lucide-react';
+
+interface ModalProps {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  tone?: 'default' | 'danger';
+  maxWidthClass?: string;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+}
+
+export function Modal({
+  open,
+  onClose,
+  title,
+  description,
+  tone = 'default',
+  maxWidthClass = 'max-w-xl',
+  children,
+  footer,
+}: ModalProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mg-modal-title"
+        >
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-[#2B3656]/55 backdrop-blur-sm"
+          />
+          <motion.div
+            initial={{ opacity: 0, y: 18, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.98 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className={`relative z-10 w-full ${maxWidthClass} max-h-[90vh] flex flex-col bg-white rounded-t-3xl sm:rounded-3xl border border-[#E2E8F4] shadow-[0_30px_70px_-18px_rgba(43,54,86,0.5)] overflow-hidden`}
+          >
+            <div
+              className={`flex items-start justify-between gap-4 px-6 py-5 border-b ${
+                tone === 'danger'
+                  ? 'bg-[#FDECEF] border-[#E8BCC8]'
+                  : 'bg-white border-[#E2E8F4]'
+              }`}
+            >
+              <div>
+                <h2
+                  id="mg-modal-title"
+                  className={`font-display text-xl font-bold tracking-tight ${
+                    tone === 'danger' ? 'text-[#9B2C3F]' : 'text-[#2B3656]'
+                  }`}
+                >
+                  {title}
+                </h2>
+                {description && (
+                  <p className="mt-1 text-sm text-[#6B7794] leading-relaxed">
+                    {description}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Đóng hộp thoại"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7794] hover:bg-[#EFF4FE] hover:text-[#2B3656] transition-colors shrink-0"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="px-6 py-5 overflow-y-auto flex-1 space-y-4">
+              {children}
+            </div>
+            {footer && (
+              <div className="px-6 py-4 bg-[#F8FAFE] border-t border-[#E2E8F4] flex flex-wrap items-center justify-end gap-3">
+                {footer}
+              </div>
+            )}
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}
