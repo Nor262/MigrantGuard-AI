@@ -1510,3 +1510,508 @@ export function AdminWorkspace({
                         key={r.id}
                         className="p-3.5 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] flex items-start justify-between gap-3"
                       >
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="text-[11px] font-mono font-bold text-[#5B84BF]">
+                            {r.layer}
+                          </p>
+                          <p className="text-xs font-bold text-[#2B3656]">{r.name}</p>
+                          <p className="text-[11px] text-[#6B7794]">{r.detail}</p>
+                        </div>
+                        <StatusLabel
+                          tone={r.passed ? 'ok' : 'danger'}
+                          label={r.passed ? t('statusPassed') : t('statusDenied')}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {data.aiObservability &&
+                data.aiObservability.telemetry.recentEvents.length > 0 && (
+                  <div className="bg-white rounded-3xl border border-[#E2E8F4] mg-card-shadow overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#E2E8F4] text-[#6B7794]">
+                          <th className="py-3 px-4">{t('aAiColEndpoint')}</th>
+                          <th className="py-3 px-4">{t('aAiColContext')}</th>
+                          <th className="py-3 px-4">{t('aAiColRoute')}</th>
+                          <th className="py-3 px-4">{t('aAiColOcr')}</th>
+                          <th className="py-3 px-4">{t('aAiColLatency')}</th>
+                          <th className="py-3 px-4">{t('aAiColStatus')}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E2E8F4]">
+                        {data.aiObservability.telemetry.recentEvents.map((ev) => (
+                          <tr key={ev.id} className="hover:bg-[#F8FAFE]">
+                            <td className="py-2.5 px-4 font-mono text-[#2B3656]">
+                              {ev.endpoint}
+                            </td>
+                            <td className="py-2.5 px-4 text-[#46567F]">
+                              {ev.role} · {ev.lang} · {ev.countryCode}
+                            </td>
+                            <td className="py-2.5 px-4 font-mono text-[#5B84BF]">
+                              {ev.routeTier} ({ev.model})
+                            </td>
+                            <td className="py-2.5 px-4 font-mono">{ev.attachmentCount}</td>
+                            <td className="py-2.5 px-4 font-mono">{ev.latencyMs}ms</td>
+                            <td className="py-2.5 px-4">
+                              <StatusLabel
+                                tone={
+                                  ev.status === 'ok' || ev.status === 'cached'
+                                    ? 'ok'
+                                    : ev.status === 'error'
+                                    ? 'danger'
+                                    : 'warn'
+                                }
+                                label={ev.status}
+                              />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+            </div>
+          )}
+
+          {/* === RADAR & CONSENT POLICIES === */}
+          {activeScreen === 'radar_policy' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  mutateAdmin(
+                    {
+                      action: 'update-radar-policy',
+                      minK: Number(minKInput),
+                      maxEpsilon: Number(maxEpsInput),
+                    },
+                    t('aRadarSaveBtn')
+                  );
+                }}
+                className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4"
+              >
+                <h2 className="font-display text-lg font-bold">{t('aRadarPolicyTitle')}</h2>
+                <div className="space-y-1">
+                  <label htmlFor="pol-k" className="text-xs font-semibold text-[#343F5C]">
+                    {t('aRadarMinKLabel')}
+                  </label>
+                  <input
+                    id="pol-k"
+                    type="number"
+                    value={minKInput}
+                    onChange={(e) => setMinKInput(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="pol-eps" className="text-xs font-semibold text-[#343F5C]">
+                    {t('aRadarMaxEpsLabel')}
+                  </label>
+                  <input
+                    id="pol-eps"
+                    type="number"
+                    step="0.1"
+                    value={maxEpsInput}
+                    onChange={(e) => setMaxEpsInput(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
+                  />
+                </div>
+                <p className="text-xs text-[#6B7794]">{t('wRadarModeB')}</p>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
+                >
+                  {t('aRadarSaveBtn')}
+                </button>
+              </form>
+
+              <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-3">
+                <h2 className="font-display text-lg font-bold">{t('aConsentPolicyTitle')}</h2>
+                <ul className="text-sm text-[#343F5C] space-y-2">
+                  <li>
+                    · {t('wConsentDays')}: <strong>{data.consentPolicy.defaultExpiryDays}d</strong>
+                  </li>
+                  <li>
+                    · Max: <strong>{data.consentPolicy.maxExpiryDays}d</strong>
+                  </li>
+                  <li>
+                    · {t('wConsentPreviewTitle')}: <strong>{t('statusActive')}</strong>
+                  </li>
+                  <li>
+                    · {t('wVaultRevokeNow')}: <strong>{t('statusActive')}</strong>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          )}
+
+          {/* === ORG & SPECIALIST VERIFICATION === */}
+          {activeScreen === 'orgs' && (
+            <div className="bg-white rounded-[28px] border border-[#E2E8F4] divide-y divide-[#E2E8F4] mg-card-shadow">
+              {data.orgVerifications.map((ov) => (
+                <div
+                  key={ov.id}
+                  className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-sm text-[#2B3656]">
+                        {ov.applicantName} · {ov.orgName}
+                      </span>
+                      <StatusLabel
+                        tone={
+                          ov.status === 'approved'
+                            ? 'ok'
+                            : ov.status === 'rejected'
+                            ? 'danger'
+                            : 'warn'
+                        }
+                        label={
+                          ov.status === 'approved'
+                            ? t('statusVerifiedOrg')
+                            : ov.status === 'rejected'
+                            ? t('statusRejected')
+                            : t('statusPendingReview')
+                        }
+                      />
+                    </div>
+                    <p className="text-xs text-[#6B7794]">
+                      {countryLabel(ov.countryCode)} · {ov.submittedAt} ·{' '}
+                      {ov.documentsComplete ? t('statusPassed') : t('statusInsufficient')}
+                    </p>
+                  </div>
+                  {ov.status === 'pending' && (
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          mutateAdmin(
+                            { action: 'verify-org', orgId: ov.id, decision: 'approved' },
+                            `${t('statusVerifiedOrg')} · ${ov.applicantName}`
+                          )
+                        }
+                        className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
+                      >
+                        {t('aApproveOrgBtn')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          mutateAdmin(
+                            { action: 'verify-org', orgId: ov.id, decision: 'rejected' },
+                            `${t('statusRejected')} · ${ov.applicantName}`
+                          )
+                        }
+                        className="px-3.5 py-2 rounded-xl bg-[#FDECEF] text-[#9B2C3F] text-xs font-semibold hover:opacity-90 transition"
+                      >
+                        {t('aRejectOrgBtn')}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* === SECURITY INCIDENTS === */}
+          {activeScreen === 'incidents' && (
+            <div className="space-y-4">
+              {data.incidents.map((inc) => (
+                <div
+                  key={inc.id}
+                  className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col md:flex-row md:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-mono font-bold text-[#9B2C3F]">{inc.id}</span>
+                      <span>·</span>
+                      <span className="text-[#6B7794]">
+                        {inc.service} · {inc.detectedAt}
+                      </span>
+                      <StatusLabel
+                        tone={
+                          inc.status === 'resolved'
+                            ? 'ok'
+                            : inc.severity === 'high'
+                            ? 'danger'
+                            : 'warn'
+                        }
+                        label={
+                          inc.status === 'resolved'
+                            ? t('statusResolved')
+                            : inc.status === 'investigating'
+                            ? t('statusInvestigating')
+                            : t('statusOpen')
+                        }
+                      />
+                    </div>
+                    <h3 className="font-display text-base font-bold">{inc.title}</h3>
+                    <p className="text-xs text-[#46567F]">{inc.summary}</p>
+                  </div>
+                  {inc.status !== 'resolved' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        mutateAdmin(
+                          { action: 'update-incident', incidentId: inc.id, status: 'resolved' },
+                          `${t('statusResolved')} · ${inc.id}`
+                        )
+                      }
+                      className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold shrink-0 hover:opacity-95 transition"
+                    >
+                      {t('aResolveIncidentBtn')}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* === VERIFIED SUPPORT DIRECTORY === */}
+          {activeScreen === 'directory' && (
+            <div className="space-y-5">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const ok = await mutateAdmin(
+                    {
+                      action: 'add-channel',
+                      name: chName,
+                      phone: chPhone,
+                      countryCode: chCountry,
+                      countryName: countryLabel(chCountry),
+                    },
+                    t('aAddChannelBtn')
+                  );
+                  if (ok) {
+                    setChName('');
+                    setChPhone('');
+                  }
+                }}
+                className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow grid grid-cols-1 md:grid-cols-[minmax(200px,2fr)_minmax(160px,1fr)_minmax(130px,0.8fr)_auto] gap-3 items-center"
+              >
+                <input
+                  type="text"
+                  aria-label={t('aNavDirectory')}
+                  value={chName}
+                  onChange={(e) => setChName(e.target.value)}
+                  placeholder={t('aNavDirectory')}
+                  className="h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm min-w-0"
+                />
+                <input
+                  type="text"
+                  aria-label={t('aPhoneAria')}
+                  value={chPhone}
+                  onChange={(e) => setChPhone(e.target.value)}
+                  placeholder="1955 / +886..."
+                  className="h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono min-w-0"
+                />
+                <select
+                  aria-label={t('authCountryLabel')}
+                  value={chCountry}
+                  onChange={(e) => setChCountry(e.target.value)}
+                  className="h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
+                >
+                  <option value="TW">{countryLabel('TW')}</option>
+                  <option value="KR">{countryLabel('KR')}</option>
+                </select>
+                <button
+                  type="submit"
+                  className="h-11 px-5 rounded-xl bg-[#2B3656] text-white text-xs font-semibold whitespace-nowrap hover:opacity-95 transition"
+                >
+                  {t('aAddChannelBtn')}
+                </button>
+              </form>
+
+              <div className="bg-white rounded-[28px] border border-[#E2E8F4] divide-y divide-[#E2E8F4] mg-card-shadow">
+                {data.verifiedChannels.map((ch) => (
+                  <div key={ch.id} className="p-4 flex items-center justify-between gap-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="font-bold text-[#2B3656]">{ch.name}</p>
+                      <p className="text-xs text-[#6B7794]">
+                        {countryLabel(ch.countryCode)} · {ch.hours} ·{' '}
+                        {t('wChannelsVerified', { date: ch.verifiedAt })}
+                      </p>
+                    </div>
+                    <span className="font-mono font-bold text-[#5B84BF] shrink-0">{ch.phone}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* === TUF KEYS === */}
+          {activeScreen === 'tuf_keys' && (
+            <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-3">
+              <h2 className="font-display text-lg font-bold">{t('aTufTitle')}</h2>
+              {data.tufKeys.map((k) => (
+                <div
+                  key={k.id}
+                  className="p-4 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] flex flex-wrap items-center justify-between gap-3 text-xs"
+                >
+                  <div>
+                    <p className="font-bold text-sm text-[#2B3656] uppercase">{k.role}</p>
+                    <p className="text-[#6B7794]">
+                      {k.threshold} · {t('wFamilyExpires', { date: k.expiresAt })}
+                    </p>
+                  </div>
+                  <span className="font-mono text-[#5B84BF] break-all">{k.fingerprint}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* === ADMIN SYSTEM SETTINGS (Cài đặt) === */}
+          {activeScreen === 'settings' && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                mutateAdmin(
+                  {
+                    action: 'update-settings',
+                    auditRetentionDays: Number(retentionInput),
+                    defaultSessionMinutes: Number(sessionMinsInput),
+                    strictSodEnabled: strictSodInput,
+                    autoCachePurgeOnPublish: autoPurgeInput,
+                    maintenanceMode: maintenanceInput,
+                  },
+                  t('aSettingsSaved')
+                );
+              }}
+              className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-5 max-w-2xl"
+            >
+              <div>
+                <h2 className="font-display text-xl font-extrabold text-[#26304D]">
+                  {t('aSettingsTitle')}
+                </h2>
+                <p className="text-xs text-[#6B7794] mt-1">{t('aSettingsDesc')}</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="adm-retention" className="text-xs font-semibold text-[#343F5C]">
+                    {t('aSettingsRetention')}
+                  </label>
+                  <input
+                    id="adm-retention"
+                    type="number"
+                    min={30}
+                    max={3650}
+                    value={retentionInput}
+                    onChange={(e) => setRetentionInput(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="adm-session" className="text-xs font-semibold text-[#343F5C]">
+                    {t('aSettingsSession')}
+                  </label>
+                  <input
+                    id="adm-session"
+                    type="number"
+                    min={15}
+                    max={1440}
+                    value={sessionMinsInput}
+                    onChange={(e) => setSessionMinsInput(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2.5 text-sm">
+                <label className="flex items-center gap-3 p-3.5 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={strictSodInput}
+                    onChange={(e) => setStrictSodInput(e.target.checked)}
+                    className="h-4 w-4"
+                  />
+                  <span className="font-medium text-[#26304D]">{t('aSettingsStrictSod')}</span>
+                </label>
+                <label className="flex items-center gap-3 p-3.5 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoPurgeInput}
+                    onChange={(e) => setAutoPurgeInput(e.target.checked)}
+                    className="h-4 w-4"
+                  />
+                  <span className="font-medium text-[#26304D]">{t('aSettingsAutoPurge')}</span>
+                </label>
+                <label className="flex items-center gap-3 p-3.5 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={maintenanceInput}
+                    onChange={(e) => setMaintenanceInput(e.target.checked)}
+                    className="h-4 w-4"
+                  />
+                  <span className="font-medium text-[#26304D]">{t('aSettingsMaintenance')}</span>
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                className="px-5 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
+              >
+                {t('aSettingsSaveBtn')}
+              </button>
+            </form>
+          )}
+
+          {/* === IMMUTABLE AUDIT LOG === */}
+          {activeScreen === 'audit' && (
+            <div className="bg-white rounded-[28px] border border-[#E2E8F4] mg-card-shadow overflow-x-auto">
+              <div className="p-5 border-b border-[#E2E8F4]">
+                <h2 className="font-display text-lg font-bold">{t('aAuditTitle')}</h2>
+                <p className="text-xs text-[#6B7794] mt-0.5">{t('aAuditDesc')}</p>
+              </div>
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E2E8F4] text-[#6B7794]">
+                    <th className="py-3 px-5">{t('aAuditColTime')}</th>
+                    <th className="py-3 px-4">{t('aAuditColAction')}</th>
+                    <th className="py-3 px-4">{t('aAuditColTarget')}</th>
+                    <th className="py-3 px-4">{t('aAuditColOutcome')}</th>
+                    <th className="py-3 px-5">{t('aAuditColDetail')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F4]">
+                  {data.auditLogs.map((log) => (
+                    <tr key={log.id} className="hover:bg-[#F8FAFE]">
+                      <td className="py-3 px-5 font-mono text-[#6B7794] whitespace-nowrap">
+                        {log.timestamp}
+                      </td>
+                      <td className="py-3 px-4 font-semibold text-[#2B3656]">{log.action}</td>
+                      <td className="py-3 px-4 font-mono text-[#5B84BF]">{log.target}</td>
+                      <td className="py-3 px-4">
+                        <StatusLabel
+                          tone={
+                            log.outcome === 'allowed'
+                              ? 'ok'
+                              : log.outcome === 'denied'
+                              ? 'danger'
+                              : 'info'
+                          }
+                          label={
+                            log.outcome === 'allowed'
+                              ? t('statusAllowed')
+                              : log.outcome === 'denied'
+                              ? t('statusDenied')
+                              : t('statusRecorded')
+                          }
+                        />
+                      </td>
+                      <td className="py-3 px-5 text-[#46567F]">{log.detail}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </AppShell>
+  );
+}
