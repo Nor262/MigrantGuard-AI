@@ -72,3 +72,43 @@ test('Separation of Duties blocks self-approval and Admin access to worker cases
   const selfApprove = canApproveLawPack(
     { authorId: 'u-1', regressionPassed: true },
     'u-1'
+  );
+  assert.equal(selfApprove.valid, false);
+
+  const peerApprove = canApproveLawPack(
+    { authorId: 'u-1', reviewer1Id: 'u-2', regressionPassed: true },
+    'u-3'
+  );
+  assert.equal(peerApprove.valid, true);
+});
+
+test('FR-SUP-07 checklist, URL safety, distress detection, and scrypt/HMAC work', () => {
+  assert.equal(
+    isSpecialistChecklistComplete({
+      noLegalConclusion: true,
+      sourcesCited: true,
+      safetyChecked: true,
+      noPiiLeak: true,
+      plainLanguage: true,
+      nextStepClear: false,
+    }),
+    false
+  );
+  assert.equal(isSafeUrl('javascript:alert(1)'), false);
+  assert.equal(isSafeUrl('https://migrantguard.example/help'), true);
+  assert.equal(detectSafetyDistress('Chủ đang giữ hộ chiếu của em'), true);
+
+  const hash = hashPasswordScrypt('MySecretPass#2026');
+  assert.equal(verifyPasswordScrypt('MySecretPass#2026', hash), true);
+  assert.equal(verifyPasswordScrypt('wrong', hash), false);
+
+  const token = signSessionToken({
+    sub: 'u-1',
+    role: 'admin',
+    displayName: 'Huy',
+    contact: 'quan.tri@demo.vn',
+  });
+  const verified = verifySessionToken(token);
+  assert.equal(verified?.role, 'admin');
+  assert.equal(verifySessionToken(`${token}tampered`), null);
+});
