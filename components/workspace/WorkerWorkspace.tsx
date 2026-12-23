@@ -40,6 +40,7 @@ import { StatusLabel } from '@/components/ui/StatusBadge';
 import { AppShell, type NavGroupDef } from '@/components/workspace/AppShell';
 import { WorkerEvidenceAndFinance } from '@/components/workspace/WorkerEvidenceAndFinance';
 import { WorkerLegalAndAgent } from '@/components/workspace/WorkerLegalAndAgent';
+import { evaluateRcnTimeline } from '@/lib/legal';
 import {
   computeShiftMinutes,
   formatMoneyMinor,
@@ -262,6 +263,11 @@ export function WorkerWorkspace({
     const code = workspace.contract?.countryCode ?? user.countryCode ?? 'TW';
     return lawPacks.find((p) => p.countryCode === code && p.status === 'approved') ?? null;
   }, [lawPacks, workspace.contract?.countryCode, user.countryCode]);
+
+  const rcnEval = useMemo(
+    () => evaluateRcnTimeline(workspace.rcnMilestones),
+    [workspace.rcnMilestones]
+  );
 
   const reconcileResult = useMemo(() => {
     if (!workspace.contract || !workspace.payslip) return null;
@@ -649,8 +655,20 @@ export function WorkerWorkspace({
                     <ul className="space-y-3 text-sm">
                       <li className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="font-semibold text-[#2B3656]">{t('wTodo1Title')}</p>
-                          <p className="text-xs text-[#6B7794]">{t('wTodo1Sub')}</p>
+                          <p className="font-semibold text-[#2B3656]">
+                            {workspace.contract
+                              ? `${workspace.contract.clauses.filter((c) => c.status !== 'verified').length} / ${workspace.contract.clauses.length} · ${workspace.contract.title}`
+                              : t('wNavContract')}
+                          </p>
+                          <p className="text-xs text-[#6B7794]">
+                            {workspace.contract
+                              ? workspace.contract.clauses
+                                  .filter((c) => c.status !== 'verified')
+                                  .map((c) => c.title)
+                                  .slice(0, 2)
+                                  .join(' · ') || workspace.contract.version
+                              : t('wEmptyDesc')}
+                          </p>
                         </div>
                         <button
                           type="button"
@@ -662,8 +680,14 @@ export function WorkerWorkspace({
                       </li>
                       <li className="flex items-start justify-between gap-3 pt-3 border-t border-[#E2E8F4]">
                         <div className="min-w-0">
-                          <p className="font-semibold text-[#2B3656]">{t('wTodo2Title')}</p>
-                          <p className="text-xs text-[#6B7794]">{t('wTodo2Sub')}</p>
+                          <p className="font-semibold text-[#2B3656]">
+                            {rcnEval.violations.length > 0
+                              ? t('wRcnConflicts', { count: rcnEval.violations.length })
+                              : t('wRcnFeasible')}
+                          </p>
+                          <p className="text-xs text-[#6B7794]">
+                            {rcnEval.violations[0]?.counterexample ?? t('wRcnFeasible')}
+                          </p>
                         </div>
                         <button
                           type="button"
@@ -675,8 +699,16 @@ export function WorkerWorkspace({
                       </li>
                       <li className="flex items-start justify-between gap-3 pt-3 border-t border-[#E2E8F4]">
                         <div className="min-w-0">
-                          <p className="font-semibold text-[#2B3656]">{t('wTodo3Title')}</p>
-                          <p className="text-xs text-[#6B7794]">{t('wTodo3Sub')}</p>
+                          <p className="font-semibold text-[#2B3656]">
+                            {activeLawPack
+                              ? `${countryLabel(activeLawPack.countryCode)} ${activeLawPack.version}`
+                              : t('wNavLegal')}
+                          </p>
+                          <p className="text-xs text-[#6B7794]">
+                            {activeLawPack
+                              ? `${t('wLegalEffectiveFrom', { date: activeLawPack.effectiveFrom })} · ${t('statusApproved')}`
+                              : t('statusUnsupported')}
+                          </p>
                         </div>
                         <button
                           type="button"

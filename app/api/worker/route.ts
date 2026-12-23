@@ -59,7 +59,7 @@ function resolveWorkerOwner(req: NextRequest) {
   }
 
   const isLocal = !session;
-  const ownerId = session ? session.sub : 'u-worker-lan';
+  const ownerId = session ? session.sub : 'u-worker-local';
   return { ok: true as const, store, session, isLocal, ownerId };
 }
 
@@ -90,11 +90,10 @@ export async function GET(req: NextRequest) {
   if (!resolved.ok) return resolved.response;
   const { store, isLocal, ownerId } = resolved;
 
-  const fresh = req.nextUrl.searchParams.get('fresh') === '1';
   const workspace = getOrCreateWorkerWorkspace(store, ownerId, {
-    // Only the built-in local preview ID starts seeded unless fresh=1;
-    // newly registered worker accounts always start truly empty (0 mock records).
-    seedIfMissing: isLocal && !fresh && ownerId === 'u-worker-lan',
+    // Zero automatic mockup data: both local-only and newly registered workers start cleanly empty
+    // until they create a contract or explicitly opt into loading a starter profile.
+    seedIfMissing: false,
   });
 
   return jsonResponse(buildWorkerResponse(ownerId, isLocal, workspace));
@@ -114,7 +113,7 @@ export async function PATCH(req: NextRequest) {
   const action = sanitizePlainText(String(body.action ?? ''), 48);
 
   const workspace = getOrCreateWorkerWorkspace(store, ownerId, {
-    seedIfMissing: isLocal && ownerId === 'u-worker-lan',
+    seedIfMissing: false,
   });
 
   if (action === 'init-starter-profile') {

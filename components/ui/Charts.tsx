@@ -78,23 +78,23 @@ export function RatioSplitBar({
           );
         })}
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         {segments.map((seg, idx) => (
           <div
             key={seg.label}
             onMouseEnter={() => setHoveredIdx(idx)}
             onMouseLeave={() => setHoveredIdx(null)}
-            className={`flex items-center justify-between sm:justify-start gap-2 text-xs rounded-xl px-2 py-1 transition-colors ${
+            className={`inline-flex items-center gap-2 text-xs rounded-xl px-2 py-1 transition-colors ${
               hoveredIdx === idx ? 'bg-[#EFF4FE]' : ''
             }`}
           >
-            <span className="inline-flex items-center gap-1.5 text-[#5A6784] min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-[#5A6784]">
               <span
                 className="h-2.5 w-2.5 rounded-sm shrink-0"
                 style={{ backgroundColor: seg.color }}
                 aria-hidden="true"
               />
-              <span className="truncate">{seg.label}</span>
+              <span>{seg.label}</span>
             </span>
             <span className="font-mono font-semibold text-[#2B3656] tabular-nums whitespace-nowrap shrink-0">
               {seg.amountText}

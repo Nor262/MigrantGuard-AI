@@ -249,11 +249,11 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-dvh flex bg-[#F3F6FC] text-[#2B3656] overflow-x-clip">
-      {/* Desktop / Tablet Sidebar */}
+    <div className="min-h-dvh md:h-dvh md:overflow-hidden flex bg-[#F3F6FC] text-[#2B3656] overflow-x-clip">
+      {/* Desktop / Tablet Sidebar — permanently full viewport height, independent internal scroll */}
       <aside
         data-testid="desktop-sidebar"
-        className={`hidden md:flex flex-col shrink-0 sticky top-0 h-dvh mg-sidebar-surface text-white transition-[width] duration-200 ${
+        className={`hidden md:flex flex-col shrink-0 h-full overflow-hidden mg-sidebar-surface text-white transition-[width] duration-200 ${
           collapsed ? 'w-[74px]' : 'w-[264px]'
         }`}
       >
@@ -332,10 +332,10 @@ export function AppShell({
         </div>
       </dialog>
 
-      {/* Main Content Column */}
-      <div className="flex-1 min-w-0 flex flex-col mg-wave-canvas">
+      {/* Main Content Column — independently scrollable inside desktop viewport */}
+      <div className="flex-1 min-w-0 flex flex-col md:h-full md:overflow-hidden mg-wave-canvas">
         {/* Top Header Toolbar */}
-        <header className="sticky top-0 z-30 min-h-[72px] py-3 bg-[#F3F6FC]/92 backdrop-blur-md border-b border-[#E2E8F4]/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+        <header className="sticky md:static top-0 z-30 shrink-0 min-h-[72px] py-3 bg-[#F3F6FC]/92 backdrop-blur-md border-b border-[#E2E8F4]/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
           <div className="min-w-0 flex items-center gap-2.5">
             <button
               type="button"
@@ -489,8 +489,13 @@ export function AppShell({
         </header>
 
         {/* Scrollable Workspace Content */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-[1380px] w-full mx-auto min-w-0">
-          {children}
+        <main
+          data-testid="workspace-main-scroll"
+          className="flex-1 md:overflow-y-auto mg-scroll-region w-full min-w-0"
+        >
+          <div className="p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-[1380px] w-full mx-auto min-w-0">
+            {children}
+          </div>
         </main>
 
         {/* Mobile Bottom Quick Tab Bar (< 768px) */}

@@ -299,79 +299,132 @@ export function LandingPage({
               </button>
             </motion.div>
 
-            {/* Right Hero Vector Stage (.stage + .stm + 3 floating .gc2 cards) */}
+            {/* Right Hero Vector Stage — true 1:1 square canvas with 3 symmetrically anchored floating cards */}
             <motion.div
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="relative"
+              className="relative flex flex-col items-center justify-center md:px-10 lg:px-12 py-2 sm:py-4"
             >
-              {/* Desktop / Tablet Stage Layout */}
-              <div className="relative md:h-[520px] lg:h-[540px]">
-                {/* Main Floating Rounded Vector Canvas (.stm) */}
-                <div className="mg-stage-card md:absolute md:inset-[20px_14px_26px_28px] min-h-[280px] sm:min-h-[340px] md:min-h-0 flex items-center justify-center p-6 sm:p-10">
-                  <HeroShieldIllustration className="w-[90%] max-w-[430px] h-auto mg-animate-float" />
+              {/* True 1:1 Square Stage Anchor */}
+              <div
+                data-testid="hero-square-card"
+                className="relative w-full max-w-[400px] sm:max-w-[432px] aspect-square mx-auto"
+              >
+                {/* Main White Rounded Square Vector Card — exact 1:1 square */}
+                <div
+                  data-testid="hero-stage-surface"
+                  className="mg-stage-card relative flex items-center justify-center p-7 sm:p-9"
+                >
+                  <HeroShieldIllustration className="w-[84%] max-w-[348px] h-auto mg-animate-float" />
                 </div>
 
-                {/* 3 Floating Glass Cards (.gc2) — exact positions from design reference */}
-                <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 md:mt-0 md:block">
-                  {/* Card 1: Top-left */}
-                  <button
-                    type="button"
-                    onClick={onOpenLocalWorker}
-                    className="mg-glass-float mg-animate-float-card md:absolute md:-left-[6px] md:top-[56px] z-20 p-3.5 px-4 flex items-center gap-3 text-left hover:scale-[1.02] transition-transform"
-                  >
-                    <span className="w-10 h-10 rounded-[13px] bg-[#FDECEF] text-[#C2546E] inline-flex items-center justify-center shrink-0">
-                      <Wallet size={20} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="font-bold text-[13.5px] text-[#26304D] leading-snug">
-                        {t('heroFloat1Title')}
-                      </div>
-                      <div className="text-[11.5px] text-[#6B7794] mt-0.5">
-                        {t('heroFloat1Sub')}
-                      </div>
+                {/* Desktop / Tablet Floating Glass Cards — anchored directly to the 1:1 square */}
+                {/* Card 1: Upper-left overlapping left edge */}
+                <button
+                  type="button"
+                  onClick={onOpenLocalWorker}
+                  className="hidden md:flex mg-glass-float mg-animate-float-card absolute -left-[15%] top-[9%] z-20 py-3 pl-3.5 pr-5 items-center gap-3 text-left hover:scale-[1.02] transition-transform w-max max-w-[340px]"
+                >
+                  <span className="w-10 h-10 rounded-[13px] bg-[#FDECEF] text-[#C2546E] inline-flex items-center justify-center shrink-0">
+                    <Wallet size={19} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-bold text-[13px] text-[#26304D] leading-snug whitespace-nowrap">
+                      {t('heroFloat1Title')}
                     </div>
-                  </button>
+                    <div className="text-[11.5px] text-[#6B7794] mt-0.5 leading-tight whitespace-nowrap">
+                      {t('heroFloat1Sub')}
+                    </div>
+                  </div>
+                </button>
 
-                  {/* Card 2: Right edge overlapping shield */}
-                  <button
-                    type="button"
-                    onClick={onOpenLocalWorker}
-                    className="mg-glass-float mg-animate-float-delayed md:absolute md:-right-[12px] md:top-[208px] z-20 p-3.5 px-4 flex items-center gap-3 text-left hover:scale-[1.02] transition-transform"
-                  >
-                    <span className="w-10 h-10 rounded-[13px] bg-[#E3F5EE] text-[#2F8A6D] inline-flex items-center justify-center shrink-0">
-                      <ShieldCheck size={20} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="font-bold text-[13.5px] text-[#26304D] leading-snug">
-                        {t('heroFloat2Title')}
-                      </div>
-                      <div className="text-[11.5px] text-[#6B7794] mt-0.5">
-                        {t('heroFloat2Sub')}
-                      </div>
+                {/* Card 2: Middle-right overlapping shield & right edge */}
+                <button
+                  type="button"
+                  onClick={onOpenLocalWorker}
+                  className="hidden md:flex mg-glass-float mg-animate-float-delayed absolute -right-[10%] top-[44%] z-20 py-3 pl-3.5 pr-5 items-center gap-3 text-left hover:scale-[1.02] transition-transform w-max max-w-[330px]"
+                >
+                  <span className="w-10 h-10 rounded-[13px] bg-[#E3F5EE] text-[#2F8A6D] inline-flex items-center justify-center shrink-0">
+                    <ShieldCheck size={19} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-bold text-[13px] text-[#26304D] leading-snug whitespace-nowrap">
+                      {t('heroFloat2Title')}
                     </div>
-                  </button>
+                    <div className="text-[11.5px] text-[#6B7794] mt-0.5 leading-tight whitespace-nowrap">
+                      {t('heroFloat2Sub')}
+                    </div>
+                  </div>
+                </button>
 
-                  {/* Card 3: Bottom-left overlapping stage corner */}
-                  <button
-                    type="button"
-                    onClick={onOpenLocalWorker}
-                    className="mg-glass-float mg-animate-float-delayed-2 md:absolute md:left-[26px] md:bottom-[6px] z-20 p-3.5 px-4 flex items-center gap-3 text-left hover:scale-[1.02] transition-transform"
-                  >
-                    <span className="w-10 h-10 rounded-[13px] bg-[#E6EEFB] text-[#3F6AAE] inline-flex items-center justify-center shrink-0">
-                      <FileText size={20} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="font-bold text-[13.5px] text-[#26304D] leading-snug">
-                        {t('heroFloat3Title')}
-                      </div>
-                      <div className="text-[11.5px] text-[#6B7794] mt-0.5">
-                        {t('heroFloat3Sub')}
-                      </div>
+                {/* Card 3: Bottom-left straddling the bottom-left corner */}
+                <button
+                  type="button"
+                  onClick={onOpenLocalWorker}
+                  className="hidden md:flex mg-glass-float mg-animate-float-delayed-2 absolute -left-[4%] -bottom-[5%] z-20 py-3 pl-3.5 pr-5 items-center gap-3 text-left hover:scale-[1.02] transition-transform w-max max-w-[350px]"
+                >
+                  <span className="w-10 h-10 rounded-[13px] bg-[#E6EEFB] text-[#3F6AAE] inline-flex items-center justify-center shrink-0">
+                    <FileText size={19} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-bold text-[13px] text-[#26304D] leading-snug whitespace-nowrap">
+                      {t('heroFloat3Title')}
                     </div>
-                  </button>
-                </div>
+                    <div className="text-[11.5px] text-[#6B7794] mt-0.5 leading-tight whitespace-nowrap">
+                      {t('heroFloat3Sub')}
+                    </div>
+                  </div>
+                </button>
+              </div>
+
+              {/* Mobile Stacked Cards (< md) so narrow viewports never clip overhanging cards */}
+              <div className="mt-4 w-full max-w-[432px] grid grid-cols-1 sm:grid-cols-3 gap-2.5 md:hidden">
+                <button
+                  type="button"
+                  onClick={onOpenLocalWorker}
+                  className="mg-glass-float p-3.5 flex items-center gap-3 text-left"
+                >
+                  <span className="w-9 h-9 rounded-[12px] bg-[#FDECEF] text-[#C2546E] inline-flex items-center justify-center shrink-0">
+                    <Wallet size={18} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-bold text-[13px] text-[#26304D] leading-snug">
+                      {t('heroFloat1Title')}
+                    </div>
+                    <div className="text-[11.5px] text-[#6B7794] mt-0.5">{t('heroFloat1Sub')}</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenLocalWorker}
+                  className="mg-glass-float p-3.5 flex items-center gap-3 text-left"
+                >
+                  <span className="w-9 h-9 rounded-[12px] bg-[#E3F5EE] text-[#2F8A6D] inline-flex items-center justify-center shrink-0">
+                    <ShieldCheck size={18} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-bold text-[13px] text-[#26304D] leading-snug">
+                      {t('heroFloat2Title')}
+                    </div>
+                    <div className="text-[11.5px] text-[#6B7794] mt-0.5">{t('heroFloat2Sub')}</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenLocalWorker}
+                  className="mg-glass-float p-3.5 flex items-center gap-3 text-left"
+                >
+                  <span className="w-9 h-9 rounded-[12px] bg-[#E6EEFB] text-[#3F6AAE] inline-flex items-center justify-center shrink-0">
+                    <FileText size={18} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-bold text-[13px] text-[#26304D] leading-snug">
+                      {t('heroFloat3Title')}
+                    </div>
+                    <div className="text-[11.5px] text-[#6B7794] mt-0.5">{t('heroFloat3Sub')}</div>
+                  </div>
+                </button>
               </div>
             </motion.div>
           </div>
