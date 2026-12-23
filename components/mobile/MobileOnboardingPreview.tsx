@@ -69,22 +69,22 @@ export function MobileOnboardingPreview({
 
   const introSlides = [
     {
-      art: <PrivacyLockIllustration className="h-32 w-auto" />,
+      art: <PrivacyLockIllustration className="w-[154px] max-w-full h-auto" />,
       title: t('mobSlide1Title'),
       desc: t('mobSlide1Desc'),
     },
     {
-      art: <PayrollCheckIllustration className="h-32 w-auto" />,
+      art: <PayrollCheckIllustration className="w-[154px] max-w-full h-auto" />,
       title: t('mobSlide2Title'),
       desc: t('mobSlide2Desc'),
     },
     {
-      art: <JurisdictionLawIllustration className="h-32 w-auto" />,
+      art: <JurisdictionLawIllustration className="w-[154px] max-w-full h-auto" />,
       title: t('mobSlide3Title'),
       desc: t('mobSlide3Desc'),
     },
     {
-      art: <SpecialistSupportIllustration className="h-32 w-auto" />,
+      art: <SpecialistSupportIllustration className="w-[154px] max-w-full h-auto" />,
       title: t('mobSlide4Title'),
       desc: t('mobSlide4Desc'),
     },
@@ -140,7 +140,7 @@ export function MobileOnboardingPreview({
                 >
                   <div className="pt-8 space-y-4 flex flex-col items-center">
                     <div className="rounded-3xl bg-white/95 p-3 shadow-lg mg-animate-float">
-                      <HeroShieldIllustration className="h-28 w-auto" />
+                      <HeroShieldIllustration className="w-[136px] max-w-full h-auto" />
                     </div>
                     <BrandMark inverted size="lg" />
                     <p className="text-sm text-white/85 max-w-[260px] break-words">

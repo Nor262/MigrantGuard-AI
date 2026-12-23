@@ -16,6 +16,10 @@ import {
   isSafeUrl,
   sanitizePlainText,
 } from '@/lib/security';
+import { getAiResponseCache } from '@/lib/ai/cache-router';
+import { runLawPackSyntheticRegression } from '@/lib/ai/evals';
+import { PROMPT_REGISTRY_VERSION } from '@/lib/ai/prompts';
+import { getAiTelemetrySummary } from '@/lib/ai/telemetry';
 import { getServerStore, recordAudit } from '@/lib/server-store';
 import type { LawPack, VerifiedChannel } from '@/lib/types';
 
@@ -68,6 +72,11 @@ export async function GET(req: NextRequest) {
     consentPolicy: store.consentPolicy,
     tufKeys: store.tufKeys,
     auditLogs: store.auditLogs,
+    aiObservability: {
+      promptVersion: PROMPT_REGISTRY_VERSION,
+      telemetry: getAiTelemetrySummary(),
+      cacheStats: getAiResponseCache().getStats(),
+    },
   });
 }
 
@@ -88,16 +97,20 @@ export async function PATCH(req: NextRequest) {
     const packId = sanitizePlainText(String(body.packId ?? ''), 64);
     const pack = store.lawPacks.find((p) => p.id === packId);
     if (!pack) return jsonResponse({ error: 'Không tìm thấy gói luật.' }, 404);
-    pack.regressionPassed = true;
+    const regression = runLawPackSyntheticRegression(pack);
+    pack.regressionPassed = regression.passed;
     recordAudit(store, {
       actorId: session.sub,
       actorRole: 'admin',
       action: 'Chạy kiểm thử hồi quy gói luật',
       target: `${pack.countryCode} ${pack.version}`,
-      outcome: 'allowed',
-      detail: 'Bộ kiểm thử tổng hợp (synthetic fixtures) đạt 100% — không dùng dữ liệu thật.',
+      outcome: regression.passed ? 'allowed' : 'denied',
+      detail: regression.summary,
     });
-    return jsonResponse({ lawPack: pack });
+    if (!regression.passed) {
+      return jsonResponse({ error: regression.summary, lawPack: pack, regression }, 400);
+    }
+    return jsonResponse({ lawPack: pack, regression });
   }
 
   if (action === 'approve-law-pack') {
@@ -133,16 +146,23 @@ export async function PATCH(req: NextRequest) {
       pack.tufSignature = `tuf:2of3:${crypto.randomBytes(8).toString('hex')}`;
     }
 
+    let cachePurged = 0;
+    if (pack.status === 'approved') {
+      cachePurged = getAiResponseCache().invalidateCountry(pack.countryCode);
+    }
+
     recordAudit(store, {
       actorId: session.sub,
       actorRole: 'admin',
       action: pack.status === 'approved' ? 'Phát hành gói luật (2/2)' : 'Duyệt gói luật (1/2)',
       target: `${pack.countryCode} ${pack.version}`,
       outcome: 'allowed',
-      detail: `Chữ ký duyệt từ ${session.displayName}. Trạng thái: ${pack.status}.`,
+      detail: `Chữ ký duyệt từ ${session.displayName}. Trạng thái: ${pack.status}.${
+        pack.status === 'approved' ? ` Đã làm mới ${cachePurged} bản ghi cache AI.` : ''
+      }`,
     });
 
-    return jsonResponse({ lawPack: pack });
+    return jsonResponse({ lawPack: pack, cachePurged });
   }
 
   if (action === 'create-law-pack-draft') {
@@ -150,8 +170,11 @@ export async function PATCH(req: NextRequest) {
     const countryName = sanitizePlainText(String(body.countryName ?? ''), 80);
     const version = sanitizePlainText(String(body.version ?? ''), 32);
     const effectiveFrom = sanitizePlainText(String(body.effectiveFrom ?? '2027-01-01'), 16);
-    if (!countryCode || !countryName || !version) {
-      return jsonResponse({ error: 'Nhập đủ mã quốc gia, tên quốc gia và phiên bản.' }, 400);
+    if (!/^[A-Z]{2,3}$/.test(countryCode) || !countryName || !version) {
+      return jsonResponse({ error: 'Nhập đúng mã quốc gia (2–3 chữ in hoa), tên quốc gia và phiên bản.' }, 400);
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom)) {
+      return jsonResponse({ error: 'Ngày hiệu lực cần theo định dạng YYYY-MM-DD.' }, 400);
     }
     const draft: LawPack = {
       id: `lp-${countryCode.toLowerCase()}-${crypto.randomBytes(3).toString('hex')}`,

@@ -1,8 +1,10 @@
 import { NextRequest } from 'next/server';
 import {
   authenticateRequest,
+  getClientIpKey,
   jsonResponse,
   parseSafeJsonBody,
+  SECURITY_HEADERS,
   verifySameOrigin,
 } from '@/lib/api-helpers';
 import {
@@ -11,7 +13,10 @@ import {
   validateRadarPrivacyBudget,
 } from '@/lib/radar';
 import { sanitizePlainText } from '@/lib/security';
-import { getServerStore, recordAudit } from '@/lib/server-store';
+import { checkRateLimit, getServerStore, recordAudit } from '@/lib/server-store';
+
+const MIN_REALISTIC_MONTHLY_MINOR = 100_000;
+const MAX_REALISTIC_MONTHLY_MINOR = 500_000_000;
 
 const FORBIDDEN_PII_KEYS = [
   'name',
@@ -28,7 +33,7 @@ const FORBIDDEN_PII_KEYS = [
 export async function GET(req: NextRequest) {
   const store = getServerStore();
   const { session } = authenticateRequest(req);
-  const userKey = session?.sub ?? 'local-worker';
+  const userKey = session?.sub ?? `local:${getClientIpKey(req)}`;
   const epsilonUsed = store.radarBudgetByUser.get(userKey) ?? 0;
 
   const safeCells = enforceKAnonymity(store.radarCells, store.radarPolicy.minK);
@@ -48,6 +53,23 @@ export async function POST(req: NextRequest) {
   }
   const store = getServerStore();
   const { session } = authenticateRequest(req);
+  const ipKey = getClientIpKey(req);
+  const rl = checkRateLimit(`radar:${session?.sub ?? ipKey}`, 10, 60_000);
+  if (!rl.allowed) {
+    return new Response(
+      JSON.stringify({
+        error: `Quá nhiều lượt gửi tín hiệu Ra-đa lương. Vui lòng thử lại sau ${rl.retryAfterSec} giây.`,
+      }),
+      {
+        status: 429,
+        headers: {
+          ...SECURITY_HEADERS,
+          'Content-Type': 'application/json; charset=utf-8',
+          'Retry-After': String(rl.retryAfterSec),
+        },
+      }
+    );
+  }
   const parsed = await parseSafeJsonBody<Record<string, unknown>>(req);
   if (!parsed.ok) return jsonResponse({ error: parsed.error }, 400);
   const body = parsed.data;
@@ -80,11 +102,19 @@ export async function POST(req: NextRequest) {
   const hadShortfall = body.hadShortfall === true;
   const epsilonCost = Number(body.epsilonCost ?? 0.5);
 
-  if (!cellId || !Number.isFinite(noisyMonthlyMinor) || noisyMonthlyMinor <= 0) {
-    return jsonResponse({ error: 'Dữ liệu mức lương đã thêm nhiễu không hợp lệ.' }, 400);
+  if (
+    !cellId ||
+    !Number.isFinite(noisyMonthlyMinor) ||
+    noisyMonthlyMinor < MIN_REALISTIC_MONTHLY_MINOR ||
+    noisyMonthlyMinor > MAX_REALISTIC_MONTHLY_MINOR
+  ) {
+    return jsonResponse(
+      { error: 'Dữ liệu mức lương đã thêm nhiễu nằm ngoài phạm vi hợp lệ.' },
+      400
+    );
   }
 
-  const userKey = session?.sub ?? 'local-worker';
+  const userKey = session?.sub ?? `local:${ipKey}`;
   const currentEps = store.radarBudgetByUser.get(userKey) ?? 0;
   const budgetCheck = validateRadarPrivacyBudget(
     currentEps,

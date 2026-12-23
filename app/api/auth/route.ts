@@ -2,14 +2,17 @@ import crypto from 'node:crypto';
 import { NextRequest } from 'next/server';
 import {
   authenticateRequest,
+  getClientIpKey,
   hashPasswordScrypt,
   jsonResponse,
   parseSafeJsonBody,
   safeTimingEqual,
+  SECURITY_HEADERS,
   signSessionToken,
   verifyPasswordScrypt,
   verifySameOrigin,
 } from '@/lib/api-helpers';
+import { isSupportedLang } from '@/lib/i18n';
 import {
   sanitizePlainText,
   validateLoginInput,
@@ -18,6 +21,7 @@ import {
   validateSignupInput,
 } from '@/lib/security';
 import {
+  checkRateLimit,
   claimPrivilegedAccess,
   getPrivilegedRoleStatus,
   getServerStore,
@@ -26,6 +30,27 @@ import {
   verifyPrivilegedAccess,
 } from '@/lib/server-store';
 import type { DataMode, JourneyStage, SupportedLang } from '@/lib/types';
+
+const VALID_STAGES = new Set<JourneyStage>([
+  'pre_departure',
+  'contract_signing',
+  'working',
+  'wage_and_rights',
+  'returning',
+]);
+const VALID_DATA_MODES = new Set<DataMode>([
+  'local_only',
+  'with_specialist',
+  'multi_device',
+]);
+const STRICT_AUTH_ACTIONS = new Set([
+  'privileged-login',
+  'claim-privileged',
+  'verify-otp',
+  'recover-phrase',
+  'request-reset',
+  'reset-password',
+]);
 
 const RECOVERY_WORDLIST = [
   'hoa', 'song', 'nui', 'bien', 'may', 'gio', 'trang', 'sao',
@@ -92,6 +117,28 @@ export async function POST(req: NextRequest) {
   const action = typeof body.action === 'string' ? body.action : '';
   const store = getServerStore();
 
+  // Enforce sliding-window rate limiting on auth mutations to prevent credential stuffing & brute-force
+  if (action !== 'logout') {
+    const ipKey = getClientIpKey(req);
+    const limitPerMin = STRICT_AUTH_ACTIONS.has(action) ? 8 : 20;
+    const rl = checkRateLimit(`auth:${ipKey}:${STRICT_AUTH_ACTIONS.has(action) ? 'strict' : 'std'}`, limitPerMin, 60_000);
+    if (!rl.allowed) {
+      return new Response(
+        JSON.stringify({
+          error: `Quá nhiều yêu cầu xác thực. Vui lòng thử lại sau ${rl.retryAfterSec} giây.`,
+        }),
+        {
+          status: 429,
+          headers: {
+            ...SECURITY_HEADERS,
+            'Content-Type': 'application/json; charset=utf-8',
+            'Retry-After': String(rl.retryAfterSec),
+          },
+        }
+      );
+    }
+  }
+
   if (action === 'logout') {
     const { session, token } = authenticateRequest(req);
     if (token) {
@@ -118,13 +165,15 @@ export async function POST(req: NextRequest) {
       sanitizePlainText(String(body.displayName ?? ''), 80) || 'Người lao động';
     const countryCode = sanitizePlainText(String(body.countryCode ?? 'TW'), 8).toUpperCase();
     const currency = sanitizePlainText(String(body.currency ?? 'VND'), 8).toUpperCase();
-    const stage = (typeof body.stage === 'string' ? body.stage : 'working') as JourneyStage;
-    const dataMode = (typeof body.dataMode === 'string'
-      ? body.dataMode
-      : 'local_only') as DataMode;
-    const language = (typeof body.language === 'string'
-      ? body.language
-      : 'vi') as SupportedLang;
+    const rawStage = typeof body.stage === 'string' ? body.stage : 'working';
+    const stage: JourneyStage = VALID_STAGES.has(rawStage as JourneyStage)
+      ? (rawStage as JourneyStage)
+      : 'working';
+    const rawDataMode = typeof body.dataMode === 'string' ? body.dataMode : 'local_only';
+    const dataMode: DataMode = VALID_DATA_MODES.has(rawDataMode as DataMode)
+      ? (rawDataMode as DataMode)
+      : 'local_only';
+    const language: SupportedLang = isSupportedLang(body.language) ? body.language : 'vi';
 
     const check = validateSignupInput({ contact, password, acceptedTerms });
     if (!check.valid) {
@@ -165,6 +214,7 @@ export async function POST(req: NextRequest) {
     store.otpChallenges.set(`signup:${contact}`, {
       code: otpCode,
       expiresAtMs: Date.now() + 10 * 60 * 1000,
+      attempts: 0,
     });
 
     const token = signSessionToken({
@@ -202,7 +252,18 @@ export async function POST(req: NextRequest) {
       return jsonResponse({ error: check.error }, 400);
     }
     const challenge = store.otpChallenges.get(`signup:${contact}`);
-    if (!challenge || challenge.expiresAtMs <= Date.now() || !safeTimingEqual(challenge.code, code)) {
+    if (!challenge || challenge.expiresAtMs <= Date.now()) {
+      store.otpChallenges.delete(`signup:${contact}`);
+      return jsonResponse(
+        { error: 'Mã xác minh không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra lại.' },
+        400
+      );
+    }
+    if (!safeTimingEqual(challenge.code, code)) {
+      challenge.attempts += 1;
+      if (challenge.attempts >= 5) {
+        store.otpChallenges.delete(`signup:${contact}`);
+      }
       return jsonResponse(
         { error: 'Mã xác minh không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra lại.' },
         400
@@ -361,53 +422,43 @@ export async function POST(req: NextRequest) {
     if (!contact) {
       return jsonResponse({ error: 'Nhập email hoặc số điện thoại đã đăng ký.' }, 400);
     }
-    const account = store.accounts.find(
-      (a) => a.contact.toLowerCase() === contact && a.role === 'worker'
-    );
-    let resetOtpPreview: string | undefined;
-    if (account) {
-      const code = String(crypto.randomInt(100000, 999999));
-      store.otpChallenges.set(`reset:${contact}`, {
-        code,
-        expiresAtMs: Date.now() + 10 * 60 * 1000,
-      });
-      resetOtpPreview = code;
-    }
+    // Security invariant: NEVER leak reset OTP codes in HTTP responses or reveal whether an account exists.
+    // Password reset requires proving possession of the 12-word recovery phrase generated at signup.
     return jsonResponse({
       ok: true,
-      message: 'Nếu tài khoản tồn tại, mã đặt lại mật khẩu 6 chữ số đã được tạo.',
-      resetOtpPreview,
+      requiresRecoveryPhrase: true,
+      message:
+        'Để bảo vệ tài khoản không bị chiếm đoạt qua mạng, vui lòng xác minh cụm 12 từ khôi phục để đặt lại mật khẩu.',
     });
   }
 
   if (action === 'reset-password') {
     const contact = sanitizePlainText(String(body.contact ?? ''), 120).toLowerCase();
-    const code = sanitizePlainText(String(body.code ?? ''), 12);
+    const recoveryPhrase = sanitizePlainText(String(body.recoveryPhrase ?? ''), 400);
     const newPassword = String(body.newPassword ?? '');
     if (!contact) {
       return jsonResponse({ error: 'Nhập email hoặc số điện thoại đã đăng ký.' }, 400);
     }
-    const otpCheck = validateOtpCode(code);
-    if (!otpCheck.valid) {
-      return jsonResponse({ error: 'Mã gồm 6 chữ số.' }, 400);
+    const phraseCheck = validateRecoveryPhrase(recoveryPhrase);
+    if (!phraseCheck.valid) {
+      return jsonResponse({ error: phraseCheck.error }, 400);
     }
     if (newPassword.length < 10) {
       return jsonResponse({ error: 'Mật khẩu mới cần ít nhất 10 ký tự.' }, 400);
     }
-    const challenge = store.otpChallenges.get(`reset:${contact}`);
-    if (!challenge || challenge.expiresAtMs <= Date.now() || !safeTimingEqual(challenge.code, code)) {
-      return jsonResponse(
-        { error: 'Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.' },
-        400
-      );
-    }
     const account = store.accounts.find(
       (a) => a.contact.toLowerCase() === contact && a.role === 'worker'
     );
-    if (!account) {
-      return jsonResponse({ error: 'Không thể cập nhật mật khẩu cho tài khoản này.' }, 400);
+    if (
+      !account ||
+      !account.recoveryPhraseHash ||
+      !verifyPasswordScrypt(normalizePhrase(recoveryPhrase), account.recoveryPhraseHash)
+    ) {
+      return jsonResponse(
+        { error: 'Thông tin tài khoản hoặc cụm 12 từ khôi phục không chính xác.' },
+        401
+      );
     }
-    store.otpChallenges.delete(`reset:${contact}`);
     account.passwordHash = hashPasswordScrypt(newPassword);
     account.passwordChangedAtMs = Date.now() + 1000;
     account.failedLoginAttempts = 0;
@@ -418,7 +469,7 @@ export async function POST(req: NextRequest) {
       action: 'Đặt lại mật khẩu',
       target: account.id,
       outcome: 'allowed',
-      detail: 'Cập nhật mật khẩu mới và vô hiệu hóa toàn bộ phiên cũ.',
+      detail: 'Xác thực cụm 12 từ khôi phục, cập nhật mật khẩu mới và vô hiệu hóa toàn bộ phiên cũ.',
     });
     return jsonResponse({
       ok: true,

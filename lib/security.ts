@@ -1,3 +1,4 @@
+import { detectSafetyDistressMultilingual } from './ai/guardrails';
 import type {
   EmploymentContext,
   LawPack,
@@ -193,27 +194,8 @@ export function sanitizePlainText(input: string, maxLength = 2000): string {
 }
 
 /**
- * Detect distress / coercion / passport retention keywords (UC-AGT-03 / HX08).
+ * Detect distress / coercion / passport retention keywords across all 8 languages (UC-AGT-03 / HX08).
  */
 export function detectSafetyDistress(message: string): boolean {
-  const normalized = message.toLowerCase();
-  const patterns = [
-    'giữ hộ chiếu',
-    'tịch thu hộ chiếu',
-    'đánh đập',
-    'đe dọa',
-    'nhốt',
-    'bị ép',
-    'nguy hiểm',
-    'cưỡng bức',
-    'trục xuất ngay',
-    'passport taken',
-    'confiscated passport',
-    'threatened',
-    'abused',
-    'trapped',
-    'danger',
-    'emergency',
-  ];
-  return patterns.some((p) => normalized.includes(p));
+  return detectSafetyDistressMultilingual(message);
 }

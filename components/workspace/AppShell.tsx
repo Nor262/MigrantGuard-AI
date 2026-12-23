@@ -37,6 +37,7 @@ interface AppShellProps {
   onLangChange: (lang: SupportedLang) => void;
   navGroups: NavGroupDef[];
   activeScreen: string;
+  pageTitle?: string;
   onSelectScreen: (screenId: string) => void;
   notifications: AppNotification[];
   onMarkNotificationRead: (id: string) => void;
@@ -53,6 +54,7 @@ export function AppShell({
   onLangChange,
   navGroups,
   activeScreen,
+  pageTitle,
   onSelectScreen,
   notifications,
   onMarkNotificationRead,
@@ -90,20 +92,20 @@ export function AppShell({
           collapsed ? 'w-[76px]' : 'w-[258px]'
         }`}
       >
-        <div className="h-16 px-4 flex items-center justify-between border-b border-white/10">
-          {!collapsed && <BrandMark inverted size="sm" />}
+        <div className="min-h-[76px] py-3.5 px-4 flex items-center justify-between gap-2 border-b border-white/[0.08]">
+          {!collapsed && <BrandMark inverted size="sm" subtitle={t('brandSidebarSub')} />}
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? t('expandSidebar') : t('collapseSidebar')}
-            className="h-9 w-9 rounded-xl hover:bg-white/10 inline-flex items-center justify-center text-white/80 hover:text-white transition"
+            className="h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 inline-flex items-center justify-center text-white/80 hover:text-white transition shrink-0"
           >
-            {collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
+            {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
           </button>
         </div>
 
         <nav
-          aria-label="Workspace navigation"
+          aria-label={t('navWorkspaceAria')}
           className="flex-1 overflow-y-auto px-3 py-4 space-y-4"
         >
           {navGroups.map((group) => {
@@ -163,13 +165,18 @@ export function AppShell({
         {/* Bottom Account Footer */}
         <div className="p-3 border-t border-white/10 space-y-2">
           {!collapsed && (
-            <div className="px-2.5 py-2 rounded-xl bg-white/10 text-xs space-y-0.5">
-              <p className="font-bold text-white truncate">{user.displayName}</p>
-              <p className="text-[11px] text-[#99BEE0] truncate">
-                {isLocalOnly
-                  ? t('localModeZ0')
-                  : user.organizationName ?? user.contact}
-              </p>
+            <div className="px-2.5 py-2 rounded-2xl bg-white/[0.08] text-xs flex items-center gap-2.5">
+              <span className="h-8 w-8 rounded-full bg-[#5B84BF] text-white font-bold text-xs inline-flex items-center justify-center shrink-0">
+                {user.displayName.trim().slice(0, 1).toUpperCase()}
+              </span>
+              <div className="min-w-0 space-y-0.5">
+                <p className="font-bold text-white truncate">{user.displayName}</p>
+                <p className="text-[11px] text-[#99BEE0] truncate">
+                  {isLocalOnly
+                    ? t('localModeZ0')
+                    : user.organizationName ?? user.contact}
+                </p>
+              </div>
             </div>
           )}
           <div className={`flex items-center gap-1.5 ${collapsed ? 'flex-col' : ''}`}>
@@ -199,10 +206,10 @@ export function AppShell({
       {/* Main Column */}
       <div className="flex-1 min-w-0 flex flex-col mg-wave-canvas">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-[#E2E8F4] px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
+        <header className="sticky top-0 z-30 min-h-[72px] py-3 bg-[#F3F6FC]/92 backdrop-blur-md border-b border-[#E2E8F4]/70 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
           <div className="min-w-0 flex items-center gap-2.5">
-            <h1 className="font-display text-base sm:text-xl font-extrabold text-[#2B3656] truncate">
-              {activeItem?.label ?? 'MigrantGuard AI'}
+            <h1 className="font-display text-lg sm:text-2xl font-extrabold tracking-[-0.025em] text-[#26304D] truncate">
+              {pageTitle ?? activeItem?.label ?? 'MigrantGuard AI'}
             </h1>
             {isLocalOnly && (
               <span className="hidden lg:inline-flex items-center gap-1 text-xs font-semibold text-[#25775C] whitespace-nowrap shrink-0">
@@ -212,12 +219,12 @@ export function AppShell({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Local quick search */}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Local quick search with ⌘K hint */}
             <div className="relative hidden md:block">
               <Search
                 size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6B7794]"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7794]"
                 aria-hidden="true"
               />
               <input
@@ -228,8 +235,14 @@ export function AppShell({
                 onBlur={() => setTimeout(() => setSearchOpen(false), 160)}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t('searchPlaceholder')}
-                className="h-10 w-44 lg:w-56 pl-9 pr-3 rounded-xl bg-[#F3F6FC] border border-[#E2E8F4] text-xs focus:outline-none focus:border-[#5B84BF]"
+                className="h-10 w-52 lg:w-64 pl-9 pr-11 rounded-2xl bg-white border border-[#E2E8F4] text-[13px] text-[#26304D] placeholder:text-[#6B7794] shadow-[0_2px_8px_-4px_rgba(43,54,86,0.12)] focus:outline-none focus:border-[#5B84BF]"
               />
+              <kbd
+                aria-hidden="true"
+                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-[#F3F6FC] text-[10px] font-mono font-semibold text-[#6B7794]"
+              >
+                ⌘K
+              </kbd>
               {searchOpen && (
                 <div className="absolute right-0 mt-1.5 w-64 rounded-2xl bg-white border border-[#E2E8F4] shadow-xl p-2 z-50">
                   {searchResults.length === 0 ? (
@@ -256,15 +269,15 @@ export function AppShell({
             </div>
 
             {/* Language select (visible on Mobile + Desktop) */}
-            <label className="inline-flex items-center gap-1.5 h-9 sm:h-10 px-2 sm:px-2.5 rounded-xl border border-[#E2E8F4] bg-[#F8FAFE] text-xs font-semibold text-[#2B3656] max-w-[116px] sm:max-w-none">
-              <Globe size={14} className="text-[#5B84BF] shrink-0" aria-hidden="true" />
+            <label className="inline-flex items-center gap-1.5 h-10 px-3 rounded-2xl border border-[#E2E8F4] bg-white shadow-[0_2px_8px_-4px_rgba(43,54,86,0.12)] text-[13px] font-semibold text-[#2B3656] max-w-[126px] sm:max-w-none hover:border-[#5B84BF] transition-colors">
+              <Globe size={14} className="text-[#46567F] shrink-0" aria-hidden="true" />
               <span className="sr-only">{t('selectLanguage')}</span>
               <select
                 data-testid="workspace-lang-select"
                 aria-label={t('selectLanguage')}
                 value={lang}
                 onChange={(e) => onLangChange(e.target.value as SupportedLang)}
-                className="bg-transparent focus:outline-none cursor-pointer truncate max-w-[82px] sm:max-w-none"
+                className="bg-transparent focus:outline-none cursor-pointer truncate max-w-[84px] sm:max-w-none"
               >
                 {languages.map((l) => (
                   <option key={l.code} value={l.code}>
@@ -280,7 +293,7 @@ export function AppShell({
               onClick={onOpenMobilePreview}
               aria-label={t('openMobilePreview')}
               title={t('mobilePreviewTitle')}
-              className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl border border-[#E2E8F4] bg-white hover:bg-[#EFF4FE] inline-flex items-center justify-center text-[#46567F] transition"
+              className="h-10 w-10 rounded-2xl border border-[#E2E8F4] bg-white shadow-[0_2px_8px_-4px_rgba(43,54,86,0.12)] hover:bg-[#EFF4FE] inline-flex items-center justify-center text-[#46567F] transition"
             >
               <Smartphone size={16} />
             </button>
@@ -291,13 +304,11 @@ export function AppShell({
                 type="button"
                 onClick={() => setNotifOpen((o) => !o)}
                 aria-label={`${t('notifications')} (${t('unreadCount', { count: unreadCount })})`}
-                className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl border border-[#E2E8F4] bg-white hover:bg-[#EFF4FE] inline-flex items-center justify-center text-[#2B3656] transition"
+                className="relative h-10 w-10 rounded-2xl border border-[#E2E8F4] bg-white shadow-[0_2px_8px_-4px_rgba(43,54,86,0.12)] hover:bg-[#EFF4FE] inline-flex items-center justify-center text-[#2B3656] transition"
               >
                 <Bell size={16} />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-[#C2546E] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
-                    {unreadCount}
-                  </span>
+                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#C2546E] ring-2 ring-white" />
                 )}
               </button>
               {notifOpen && (
@@ -344,7 +355,7 @@ export function AppShell({
 
         {/* Mobile Bottom Tab Bar (<=760px) */}
         <nav
-          aria-label="Mobile navigation"
+          aria-label={t('navMobileAria')}
           className="md:hidden fixed bottom-0 left-0 right-0 z-30 h-16 bg-white/95 backdrop-blur-md border-t border-[#E2E8F4] px-1.5 flex items-center justify-around"
         >
           {mobileTabs.map((item) => {

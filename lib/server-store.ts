@@ -1,4 +1,7 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   INITIAL_AUDIT_LOGS,
   INITIAL_GRANTS,
@@ -58,7 +61,7 @@ export interface TufKeyRecord {
 export interface ServerStoreState {
   accounts: StoredAccount[];
   revokedTokens: Set<string>;
-  otpChallenges: Map<string, { code: string; expiresAtMs: number }>;
+  otpChallenges: Map<string, { code: string; expiresAtMs: number; attempts: number }>;
   claimedAdminHash: string | null;
   claimedAdminUserId: string;
   claimedSpecialistHash: string | null;
@@ -211,21 +214,182 @@ function createInitialStore(): ServerStoreState {
   };
 }
 
+// Durable snapshot path confined strictly inside os.tmpdir()
+const SNAPSHOT_BASE_DIR = path.resolve(os.tmpdir());
+const SNAPSHOT_FILE = path.resolve(SNAPSHOT_BASE_DIR, 'migrantguard-server-store-v1.json');
+
+interface PersistedServerStoreSnapshot {
+  version: 1;
+  accounts: StoredAccount[];
+  claimedAdminHash: string | null;
+  claimedSpecialistHash: string | null;
+  grants: ConsentGrant[];
+  cases: SupportCase[];
+  lawPacks: LawPack[];
+  radarCells: RadarCell[];
+  radarBudgetByUser: [string, number][];
+  radarPolicy: RadarPolicy;
+  consentPolicy: ConsentPolicy;
+  orgVerifications: OrgVerificationRequest[];
+  incidents: SecurityIncident[];
+  verifiedChannels: VerifiedChannel[];
+  tufKeys: TufKeyRecord[];
+  auditLogs: AuditLogEntry[];
+}
+
+function isSnapshotAllowed(): boolean {
+  if (process.env.NODE_ENV === 'test' || process.env.MG_DISABLE_DISK_STORE === '1') {
+    return false;
+  }
+  return SNAPSHOT_FILE.startsWith(SNAPSHOT_BASE_DIR + path.sep);
+}
+
+function hydrateStoreFromDisk(base: ServerStoreState): ServerStoreState {
+  if (!isSnapshotAllowed()) return base;
+  try {
+    if (!fs.existsSync(SNAPSHOT_FILE)) return base;
+    const raw = fs.readFileSync(SNAPSHOT_FILE, 'utf8');
+    const parsed = JSON.parse(raw) as Partial<PersistedServerStoreSnapshot>;
+    if (parsed.version !== 1) return base;
+    return {
+      ...base,
+      accounts: Array.isArray(parsed.accounts) ? parsed.accounts : base.accounts,
+      claimedAdminHash:
+        typeof parsed.claimedAdminHash === 'string' || parsed.claimedAdminHash === null
+          ? parsed.claimedAdminHash
+          : base.claimedAdminHash,
+      claimedSpecialistHash:
+        typeof parsed.claimedSpecialistHash === 'string' || parsed.claimedSpecialistHash === null
+          ? parsed.claimedSpecialistHash
+          : base.claimedSpecialistHash,
+      grants: Array.isArray(parsed.grants) ? parsed.grants : base.grants,
+      cases: Array.isArray(parsed.cases) ? parsed.cases : base.cases,
+      lawPacks: Array.isArray(parsed.lawPacks) ? parsed.lawPacks : base.lawPacks,
+      radarCells: Array.isArray(parsed.radarCells) ? parsed.radarCells : base.radarCells,
+      radarBudgetByUser: Array.isArray(parsed.radarBudgetByUser)
+        ? new Map(parsed.radarBudgetByUser)
+        : base.radarBudgetByUser,
+      radarPolicy: parsed.radarPolicy ?? base.radarPolicy,
+      consentPolicy: parsed.consentPolicy ?? base.consentPolicy,
+      orgVerifications: Array.isArray(parsed.orgVerifications)
+        ? parsed.orgVerifications
+        : base.orgVerifications,
+      incidents: Array.isArray(parsed.incidents) ? parsed.incidents : base.incidents,
+      verifiedChannels: Array.isArray(parsed.verifiedChannels)
+        ? parsed.verifiedChannels
+        : base.verifiedChannels,
+      tufKeys: Array.isArray(parsed.tufKeys) ? parsed.tufKeys : base.tufKeys,
+      auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : base.auditLogs,
+    };
+  } catch {
+    return base;
+  }
+}
+
+export function saveServerStoreSnapshot(store?: ServerStoreState): void {
+  if (!isSnapshotAllowed()) return;
+  try {
+    const state = store ?? getServerStore();
+    const snapshot: PersistedServerStoreSnapshot = {
+      version: 1,
+      accounts: state.accounts,
+      claimedAdminHash: state.claimedAdminHash,
+      claimedSpecialistHash: state.claimedSpecialistHash,
+      grants: state.grants,
+      cases: state.cases,
+      lawPacks: state.lawPacks,
+      radarCells: state.radarCells,
+      radarBudgetByUser: Array.from(state.radarBudgetByUser.entries()),
+      radarPolicy: state.radarPolicy,
+      consentPolicy: state.consentPolicy,
+      orgVerifications: state.orgVerifications,
+      incidents: state.incidents,
+      verifiedChannels: state.verifiedChannels,
+      tufKeys: state.tufKeys,
+      auditLogs: state.auditLogs,
+    };
+    const tmpFile = `${SNAPSHOT_FILE}.${process.pid}.tmp`;
+    if (!tmpFile.startsWith(SNAPSHOT_BASE_DIR + path.sep)) return;
+    fs.writeFileSync(tmpFile, JSON.stringify(snapshot), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmpFile, SNAPSHOT_FILE);
+  } catch {
+    // Gracefully fall back to in-memory store on read-only serverless filesystems.
+  }
+}
+
 // Keep a singleton across Next.js route reloads in dev while allowing isolated resets in tests.
 const globalForStore = globalThis as unknown as {
   __mgServerStore?: ServerStoreState;
+  __mgRateLimits?: Map<string, number[]>;
 };
 
 export function getServerStore(): ServerStoreState {
   if (!globalForStore.__mgServerStore) {
-    globalForStore.__mgServerStore = createInitialStore();
+    globalForStore.__mgServerStore = hydrateStoreFromDisk(createInitialStore());
   }
   return globalForStore.__mgServerStore;
 }
 
 export function resetServerStoreForTests(): ServerStoreState {
   globalForStore.__mgServerStore = createInitialStore();
+  globalForStore.__mgRateLimits = new Map();
   return globalForStore.__mgServerStore;
+}
+
+export const ROLE_RATE_LIMITS: Record<UserRole | 'guest', number> = {
+  guest: 15,
+  worker: 30,
+  specialist: 45,
+  admin: 60,
+};
+
+export interface RateLimitDecision {
+  allowed: boolean;
+  limit: number;
+  remaining: number;
+  retryAfterSec: number;
+}
+
+/**
+ * Layer 5 — Sliding-window rate limiter keyed by role/actor/IP.
+ */
+export function checkRateLimit(
+  key: string,
+  limitPerWindow: number,
+  windowMs = 60_000,
+  nowMs = Date.now()
+): RateLimitDecision {
+  if (!globalForStore.__mgRateLimits) {
+    globalForStore.__mgRateLimits = new Map();
+  }
+  const store = globalForStore.__mgRateLimits;
+  const cutoff = nowMs - windowMs;
+  const recent = (store.get(key) ?? []).filter((ts) => ts > cutoff);
+
+  if (recent.length >= limitPerWindow) {
+    const oldestTs = recent[0] ?? nowMs;
+    const retryAfterSec = Math.max(1, Math.ceil((oldestTs + windowMs - nowMs) / 1000));
+    store.set(key, recent);
+    return {
+      allowed: false,
+      limit: limitPerWindow,
+      remaining: 0,
+      retryAfterSec,
+    };
+  }
+
+  recent.push(nowMs);
+  store.set(key, recent);
+  return {
+    allowed: true,
+    limit: limitPerWindow,
+    remaining: Math.max(0, limitPerWindow - recent.length),
+    retryAfterSec: 0,
+  };
+}
+
+export function resetRateLimitsForTests(): void {
+  globalForStore.__mgRateLimits = new Map();
 }
 
 export function toPublicUser(account: StoredAccount): AuthUser {
@@ -260,6 +424,7 @@ export function recordAudit(
     ...entry,
   };
   store.auditLogs = [full, ...store.auditLogs].slice(0, 250);
+  saveServerStoreSnapshot(store);
   return full;
 }
 
@@ -469,14 +634,25 @@ export function authorizeCaseAccess(
       reason: 'Quyền chia sẻ của người lao động đã bị thu hồi hoặc hết hạn.',
     };
   }
+  if (grant.recipientType === 'family') {
+    return {
+      allowed: false,
+      reason: 'Quyền chia sẻ này chỉ dành cho gia đình, không cấp cho chuyên viên hỗ trợ.',
+    };
+  }
+  if (grant.recipientType === 'specialist' && grant.recipientId !== actor.id) {
+    return {
+      allowed: false,
+      reason: 'Ca này thuộc quyền chia sẻ dành riêng cho chuyên viên khác.',
+    };
+  }
   if (
-    grant.recipientId !== actor.id &&
     supportCase.assignedSpecialistId &&
     supportCase.assignedSpecialistId !== actor.id
   ) {
     return {
       allowed: false,
-      reason: 'Ca này thuộc quyền chia sẻ dành cho chuyên viên khác.',
+      reason: 'Ca này thuộc quyền xử lý của chuyên viên khác.',
     };
   }
   return { allowed: true };

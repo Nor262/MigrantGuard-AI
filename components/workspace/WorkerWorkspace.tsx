@@ -27,12 +27,14 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
-import { RatioSplitBar } from '@/components/ui/Charts';
+import { RatioSplitBar, SparklineChart } from '@/components/ui/Charts';
+import { HeroSealWatermark } from '@/components/ui/Illustrations';
 import { Modal } from '@/components/ui/Modal';
 import { StatusLabel } from '@/components/ui/StatusBadge';
 import { AppShell, type NavGroupDef } from '@/components/workspace/AppShell';
 import { WorkerEvidenceAndFinance } from '@/components/workspace/WorkerEvidenceAndFinance';
 import { WorkerLegalAndAgent } from '@/components/workspace/WorkerLegalAndAgent';
+import { appendEvidenceItem } from '@/lib/evidence';
 import {
   computeShiftMinutes,
   formatMoneyMinor,
@@ -361,55 +363,96 @@ export function WorkerWorkspace({
       {activeScreen === 'overview' && (
         <div className="space-y-6">
           {/* KPI Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div className="rounded-3xl mg-kpi-hero mg-guilloche text-white p-6 shadow-md space-y-2 min-w-0">
-              <p className="text-xs text-[#99BEE0] font-semibold">{t('wKpiShortfall')}</p>
-              <p className="font-display text-3xl font-extrabold tabular-nums break-words">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[1.35fr_1fr_1fr_1fr] gap-4">
+            <div className="relative overflow-hidden rounded-[26px] mg-kpi-hero mg-guilloche text-white p-5 sm:p-6 shadow-[0_18px_36px_-22px_rgba(43,54,86,0.65)] flex flex-col justify-between min-h-[154px] min-w-0">
+              <HeroSealWatermark className="pointer-events-none absolute -right-[16px] -top-[20px] w-[132px] h-[132px] text-white/[0.15] -rotate-12" />
+              <div className="relative z-10 flex items-center gap-2.5">
+                <span className="w-8 h-8 rounded-xl bg-white/[0.14] text-white inline-flex items-center justify-center shrink-0">
+                  <Wallet size={15} aria-hidden="true" />
+                </span>
+                <p className="text-[13px] text-white/90 font-semibold truncate">
+                  {t('wKpiShortfall')}
+                </p>
+              </div>
+              <p className="relative z-10 font-display text-[28px] sm:text-[30px] font-extrabold tabular-nums break-words mt-3 leading-none">
                 {formatMoneyMinor(reconcileResult.shortfallMinor, reconcileResult.currency)}
               </p>
-              <button
-                type="button"
-                onClick={() => setActiveScreen('payguard')}
-                className="text-xs font-semibold text-[#E8BCC8] hover:underline"
-              >
-                {t('wKpiOpenPayguard')}
-              </button>
+              <div className="relative z-10 flex items-end justify-between gap-2 mt-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveScreen('payguard')}
+                  className="text-xs font-semibold text-[#F3C6D3] hover:underline text-left"
+                >
+                  {t('wKpiOpenPayguard')}
+                </button>
+                <SparklineChart variant={0} stroke="#F3C6D3" />
+              </div>
             </div>
 
-            <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-2 min-w-0">
-              <p className="text-xs text-[#6B7794] font-semibold">{t('wKpiExpected')}</p>
-              <p className="font-display text-2xl font-extrabold text-[#2B3656] tabular-nums break-words">
+            <div className="bg-white rounded-[26px] border border-[#E2E8F4] p-5 mg-card-shadow flex flex-col justify-between min-h-[154px] min-w-0">
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 rounded-xl bg-[#E3EEFB] text-[#3F6AAE] inline-flex items-center justify-center shrink-0">
+                  <Calculator size={16} aria-hidden="true" />
+                </span>
+                <p className="text-[13px] text-[#5A6784] font-semibold leading-snug">
+                  {t('wKpiExpected')}
+                </p>
+              </div>
+              <p className="font-display text-2xl font-extrabold text-[#26304D] tabular-nums break-words mt-3 leading-none">
                 {formatMoneyMinor(reconcileResult.expectedTotalMinor, reconcileResult.currency)}
               </p>
-              <p className="text-xs text-[#46567F]">
-                {t('wKpiReceived', {
-                  amount: formatMoneyMinor(reconcileResult.actualPaidMinor, reconcileResult.currency),
-                })}
-              </p>
+              <div className="flex items-end justify-between gap-2 mt-2">
+                <p className="text-xs text-[#6B7794] truncate">
+                  {t('wKpiReceived', {
+                    amount: formatMoneyMinor(reconcileResult.actualPaidMinor, reconcileResult.currency),
+                  })}
+                </p>
+                <SparklineChart variant={1} stroke="#5B84BF" />
+              </div>
             </div>
 
-            <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-2 min-w-0">
-              <p className="text-xs text-[#6B7794] font-semibold">{t('wKpiVault')}</p>
-              <p className="font-display text-2xl font-extrabold text-[#2B3656] tabular-nums">
+            <div className="bg-white rounded-[26px] border border-[#E2E8F4] p-5 mg-card-shadow flex flex-col justify-between min-h-[154px] min-w-0">
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 rounded-xl bg-[#E3F5EE] text-[#2F8A6D] inline-flex items-center justify-center shrink-0">
+                  <FolderLock size={16} aria-hidden="true" />
+                </span>
+                <p className="text-[13px] text-[#5A6784] font-semibold leading-snug">
+                  {t('wKpiVault')}
+                </p>
+              </div>
+              <p className="font-display text-2xl font-extrabold text-[#26304D] tabular-nums mt-3 leading-none">
                 {t('wKpiVaultItems', { count: evidenceChain.length })}
               </p>
-              <button
-                type="button"
-                onClick={() => setActiveScreen('evidence')}
-                className="text-xs font-semibold text-[#25775C] hover:underline"
-              >
-                {t('wKpiChainValid')}
-              </button>
+              <div className="flex items-end justify-between gap-2 mt-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveScreen('evidence')}
+                  className="text-xs font-semibold text-[#25775C] hover:underline text-left"
+                >
+                  {t('wKpiChainValid')}
+                </button>
+                <SparklineChart variant={3} stroke="#5DBB9C" />
+              </div>
             </div>
 
-            <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-2 min-w-0">
-              <p className="text-xs text-[#6B7794] font-semibold">{t('wKpiGrants')}</p>
-              <p className="font-display text-2xl font-extrabold text-[#2B3656] tabular-nums">
+            <div className="bg-white rounded-[26px] border border-[#E2E8F4] p-5 mg-card-shadow flex flex-col justify-between min-h-[154px] min-w-0">
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 rounded-xl bg-[#FDECEF] text-[#C2546E] inline-flex items-center justify-center shrink-0">
+                  <ShieldCheck size={16} aria-hidden="true" />
+                </span>
+                <p className="text-[13px] text-[#5A6784] font-semibold leading-snug">
+                  {t('wKpiGrants')}
+                </p>
+              </div>
+              <p className="font-display text-2xl font-extrabold text-[#26304D] tabular-nums mt-3 leading-none">
                 {t('wKpiGrantCount', {
                   count: grants.filter((g) => g.status === 'active').length,
                 })}
               </p>
-              <p className="text-xs text-[#6B7794]">{t('wKpiGrantHint')}</p>
+              <div className="flex items-end justify-between gap-2 mt-2">
+                <p className="text-xs text-[#6B7794] truncate">{t('wKpiGrantHint')}</p>
+                <SparklineChart variant={2} stroke="#D98BA6" />
+              </div>
             </div>
           </div>
 
@@ -536,13 +579,22 @@ export function WorkerWorkspace({
                 })}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddendumDiff((v) => !v)}
-              className="px-4 py-2.5 rounded-2xl bg-[#EFF4FE] border border-[#5B84BF] text-xs font-semibold text-[#2B3656] shrink-0 hover:bg-[#D9EBFB] transition"
-            >
-              {showAddendumDiff ? t('wContractHideDiff') : t('wContractShowDiff')}
-            </button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveScreen('agent')}
+                className="px-4 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
+              >
+                {t('wAgentContractScanCta')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAddendumDiff((v) => !v)}
+                className="px-4 py-2.5 rounded-2xl bg-[#EFF4FE] border border-[#5B84BF] text-xs font-semibold text-[#2B3656] hover:bg-[#D9EBFB] transition"
+              >
+                {showAddendumDiff ? t('wContractHideDiff') : t('wContractShowDiff')}
+              </button>
+            </div>
           </div>
 
           <div className="space-y-3">
@@ -1109,6 +1161,7 @@ export function WorkerWorkspace({
         activeScreen === 'rcn') && (
         <WorkerLegalAndAgent
           activeScreen={activeScreen}
+          authToken={authToken ?? undefined}
           lawPacks={INITIAL_LAW_PACKS}
           reconcileResult={reconcileResult}
           activeTasks={activeTasks}
@@ -1121,6 +1174,18 @@ export function WorkerWorkspace({
               prev.map((m) => (m.id === id ? { ...m, dayOffset } : m))
             )
           }
+          onSealDocumentToVault={(doc) => {
+            const updated = appendEvidenceItem(evidenceChain, {
+              id: `ev-doc-${Date.now()}`,
+              title: doc.name,
+              category: 'contract',
+              capturedAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+              summary: `${doc.mimeType} · ${doc.sha256.slice(0, 26)}…`,
+              payload: `ephemeral_ocr_seal|${doc.mimeType}|${doc.sha256}`,
+            });
+            persistEvidenceChain(updated);
+            onNotify(t('wAgentSealDocDone'), 'ok');
+          }}
           onNotify={onNotify}
         />
       )}

@@ -4,10 +4,20 @@ interface IllustrationProps {
   className?: string;
 }
 
+const SVG_BASE = 'block shrink-0 aspect-[6/5]';
+
 /** #0 — Hero Shield & Contract Document */
 export function HeroShieldIllustration({ className = 'w-full h-auto' }: IllustrationProps) {
   return (
-    <svg className={className} viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <svg
+      width={240}
+      height={200}
+      viewBox="0 0 240 200"
+      preserveAspectRatio="xMidYMid meet"
+      className={`${SVG_BASE} ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
       <path d="M40 110C32 62 82 22 132 30C186 38 218 78 206 126C194 172 138 190 92 178C62 170 46 146 40 110Z" fill="#D9EBFB" />
       <g transform="rotate(-8 90 100)">
         <rect x="46" y="52" width="88" height="112" rx="12" fill="#FFFFFF" />
@@ -32,7 +42,15 @@ export function HeroShieldIllustration({ className = 'w-full h-auto' }: Illustra
 /** #1 — Payroll Wallet, Slip & Magnifying Glass */
 export function PayrollCheckIllustration({ className = 'w-full h-auto' }: IllustrationProps) {
   return (
-    <svg className={className} viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <svg
+      width={240}
+      height={200}
+      viewBox="0 0 240 200"
+      preserveAspectRatio="xMidYMid meet"
+      className={`${SVG_BASE} ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
       <path d="M40 110C32 62 82 22 132 30C186 38 218 78 206 126C194 172 138 190 92 178C62 170 46 146 40 110Z" fill="#DBD4E6" />
       <rect x="38" y="70" width="124" height="86" rx="14" fill="#2B3656" />
       <rect x="38" y="70" width="124" height="22" rx="14" fill="#5B84BF" />
@@ -60,7 +78,15 @@ export function PayrollCheckIllustration({ className = 'w-full h-auto' }: Illust
 /** #2 — Scales of Justice & Law Books by Jurisdiction */
 export function JurisdictionLawIllustration({ className = 'w-full h-auto' }: IllustrationProps) {
   return (
-    <svg className={className} viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <svg
+      width={240}
+      height={200}
+      viewBox="0 0 240 200"
+      preserveAspectRatio="xMidYMid meet"
+      className={`${SVG_BASE} ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
       <path d="M40 110C32 62 82 22 132 30C186 38 218 78 206 126C194 172 138 190 92 178C62 170 46 146 40 110Z" fill="#D9EBFB" />
       <rect x="114" y="52" width="12" height="104" rx="6" fill="#2B3656" />
       <rect x="88" y="152" width="64" height="12" rx="6" fill="#2B3656" />
@@ -82,7 +108,15 @@ export function JurisdictionLawIllustration({ className = 'w-full h-auto' }: Ill
 /** #3 — Verified Support Specialist with Headset & Chat */
 export function SpecialistSupportIllustration({ className = 'w-full h-auto' }: IllustrationProps) {
   return (
-    <svg className={className} viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <svg
+      width={240}
+      height={200}
+      viewBox="0 0 240 200"
+      preserveAspectRatio="xMidYMid meet"
+      className={`${SVG_BASE} ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
       <path d="M40 110C32 62 82 22 132 30C186 38 218 78 206 126C194 172 138 190 92 178C62 170 46 146 40 110Z" fill="#E8BCC8" />
       <path d="M62 176C62 144 84 130 120 130C156 130 178 144 178 176Z" fill="#2B3656" />
       <circle cx="120" cy="96" r="34" fill="#F3D1C0" />
@@ -109,7 +143,15 @@ export function SpecialistSupportIllustration({ className = 'w-full h-auto' }: I
 /** #4 — Privacy Padlock, PIN Dots & Shield */
 export function PrivacyLockIllustration({ className = 'w-full h-auto' }: IllustrationProps) {
   return (
-    <svg className={className} viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <svg
+      width={240}
+      height={200}
+      viewBox="0 0 240 200"
+      preserveAspectRatio="xMidYMid meet"
+      className={`${SVG_BASE} ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
       <path d="M40 110C32 62 82 22 132 30C186 38 218 78 206 126C194 172 138 190 92 178C62 170 46 146 40 110Z" fill="#D9EBFB" />
       <path d="M92 92V76C92 56 148 56 148 76V92" fill="none" stroke="#2B3656" strokeWidth="12" strokeLinecap="round" />
       <rect x="72" y="88" width="96" height="76" rx="16" fill="#5B84BF" />
@@ -131,7 +173,15 @@ export function PrivacyLockIllustration({ className = 'w-full h-auto' }: Illustr
 /** #5 — Mobile App Charts & Verification Cards */
 export function MobileAppIllustration({ className = 'w-full h-auto' }: IllustrationProps) {
   return (
-    <svg className={className} viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <svg
+      width={240}
+      height={200}
+      viewBox="0 0 240 200"
+      preserveAspectRatio="xMidYMid meet"
+      className={`${SVG_BASE} ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
       <path d="M40 110C32 62 82 22 132 30C186 38 218 78 206 126C194 172 138 190 92 178C62 170 46 146 40 110Z" fill="#DBD4E6" />
       <rect x="78" y="22" width="86" height="164" rx="18" fill="#2B3656" />
       <rect x="85" y="34" width="72" height="140" rx="11" fill="#FFFFFF" />
@@ -165,7 +215,15 @@ export function MobileAppIllustration({ className = 'w-full h-auto' }: Illustrat
 /** #6 — Globe with Country Pins & Corridor Arc */
 export function CorridorGlobeIllustration({ className = 'w-full h-auto' }: IllustrationProps) {
   return (
-    <svg className={className} viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <svg
+      width={240}
+      height={200}
+      viewBox="0 0 240 200"
+      preserveAspectRatio="xMidYMid meet"
+      className={`${SVG_BASE} ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
       <path d="M40 110C32 62 82 22 132 30C186 38 218 78 206 126C194 172 138 190 92 178C62 170 46 146 40 110Z" fill="#D9EBFB" />
       <circle cx="120" cy="104" r="64" fill="#99BEE0" />
       <ellipse cx="120" cy="104" rx="28" ry="64" fill="none" stroke="#FFFFFF" strokeWidth="3" />
@@ -195,7 +253,15 @@ export function CorridorGlobeIllustration({ className = 'w-full h-auto' }: Illus
 /** #7 — Account Verification Key & Profile Circle */
 export function AccountVerifyIllustration({ className = 'w-full h-auto' }: IllustrationProps) {
   return (
-    <svg className={className} viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <svg
+      width={240}
+      height={200}
+      viewBox="0 0 240 200"
+      preserveAspectRatio="xMidYMid meet"
+      className={`${SVG_BASE} ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
       <path d="M40 110C32 62 82 22 132 30C186 38 218 78 206 126C194 172 138 190 92 178C62 170 46 146 40 110Z" fill="#E8BCC8" />
       <circle cx="98" cy="96" r="38" fill="#FFFFFF" />
       <circle cx="98" cy="96" r="26" fill="#D9EBFB" />
@@ -213,7 +279,15 @@ export function AccountVerifyIllustration({ className = 'w-full h-auto' }: Illus
 /** #8 — Green Checkmark Celebration (Account Ready) */
 export function AccountReadyIllustration({ className = 'w-full h-auto' }: IllustrationProps) {
   return (
-    <svg className={className} viewBox="0 0 240 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <svg
+      width={240}
+      height={200}
+      viewBox="0 0 240 200"
+      preserveAspectRatio="xMidYMid meet"
+      className={`${SVG_BASE} ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
       <path d="M40 110C32 62 82 22 132 30C186 38 218 78 206 126C194 172 138 190 92 178C62 170 46 146 40 110Z" fill="#D9EBFB" />
       <circle cx="120" cy="104" r="54" fill="#5DBB9C" />
       <path d="M94 106L113 125L148 84" stroke="#FFFFFF" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" fill="none" />
@@ -224,3 +298,24 @@ export function AccountReadyIllustration({ className = 'w-full h-auto' }: Illust
     </svg>
   );
 }
+
+/** #9 — Watermarked Hero KPI Shield Seal (.kp0 .seal) */
+export function HeroSealWatermark({ className = 'w-[132px] h-[132px]' }: IllustrationProps) {
+  return (
+    <svg
+      width={132}
+      height={132}
+      viewBox="0 0 132 132"
+      preserveAspectRatio="xMidYMid meet"
+      className={`block shrink-0 aspect-square ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <circle cx="66" cy="66" r="60" fill="none" stroke="currentColor" strokeWidth="2.5" />
+      <circle cx="66" cy="66" r="50" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2 4" />
+      <path d="M66 30l24 9v19c0 14-10 24-24 28-14-4-24-14-24-28V39z" fill="none" stroke="currentColor" strokeWidth="3" />
+      <path d="M55 58l8 8 15-16" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+

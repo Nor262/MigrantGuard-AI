@@ -14,6 +14,8 @@ export const SECURITY_HEADERS: Record<string, string> = {
   'Cache-Control': 'no-store, max-age=0',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+  'Cross-Origin-Resource-Policy': 'same-origin',
 };
 
 export function jsonResponse<T>(data: T, status = 200): NextResponse {
@@ -21,11 +23,25 @@ export function jsonResponse<T>(data: T, status = 200): NextResponse {
 }
 
 /**
+ * Derive a privacy-preserving hashed client IP bucket for rate limiting & anonymous budget isolation.
+ */
+export function getClientIpKey(req: NextRequest): string {
+  const raw =
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    req.headers.get('x-real-ip')?.trim() ||
+    'local';
+  return crypto.createHash('sha256').update(raw).digest('hex').slice(0, 16);
+}
+
+/**
  * Defense-in-depth same-origin verification for state-changing requests (POST/PATCH/DELETE).
- * Allows same-origin browser requests and non-browser clients without an Origin header,
- * while rejecting mismatched cross-origin requests.
+ * Blocks cross-site browser requests via Sec-Fetch-Site and mismatched Origin headers.
  */
 export function verifySameOrigin(req: NextRequest): boolean {
+  const secFetchSite = req.headers.get('sec-fetch-site')?.toLowerCase();
+  if (secFetchSite === 'cross-site') {
+    return false;
+  }
   const origin = req.headers.get('origin');
   if (!origin) return true;
   try {

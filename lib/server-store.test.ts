@@ -95,3 +95,42 @@ test('Separation of Duties blocks Law Pack self-approval and requires passing sy
   const validCheck = canApproveLawPack({ ...pendingPack, regressionPassed: true }, 'u-admin-huy');
   assert.equal(validCheck.valid, true);
 });
+
+test('authorizeCaseAccess blocks Specialist-to-Specialist IDOR and family-only grants', () => {
+  const store = resetServerStoreForTests();
+  const sampleCase = store.cases[0];
+
+  // Unassigned case still bound to grant.recipientId = 'u-spec-khoa' must reject another Specialist
+  const unassignedCase = { ...sampleCase, assignedSpecialistId: null };
+  const otherSpecCheck = authorizeCaseAccess(
+    store,
+    { id: 'u-spec-other-2', role: 'specialist' },
+    unassignedCase
+  );
+  assert.equal(otherSpecCheck.allowed, false);
+
+  // Intended specialist recipient can still access when grant is active
+  const intendedSpecCheck = authorizeCaseAccess(
+    store,
+    { id: 'u-spec-khoa', role: 'specialist' },
+    unassignedCase
+  );
+  assert.equal(intendedSpecCheck.allowed, true);
+
+  // Family-only grant (gr-02) must NEVER be readable by a Specialist
+  const familyGrant = store.grants.find((g) => g.recipientType === 'family');
+  assert.ok(familyGrant, 'expected seeded family grant');
+  const familyCase = {
+    ...sampleCase,
+    id: 'case-family-test',
+    grantId: familyGrant.id,
+    assignedSpecialistId: null,
+  };
+  const specOnFamilyCheck = authorizeCaseAccess(
+    store,
+    { id: 'u-spec-khoa', role: 'specialist' },
+    familyCase
+  );
+  assert.equal(specOnFamilyCheck.allowed, false);
+});
+

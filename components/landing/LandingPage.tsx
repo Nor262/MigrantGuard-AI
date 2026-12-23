@@ -1,30 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowRight,
-  Building2,
-  CheckCircle2,
+  Check,
   ChevronDown,
-  FileSearch,
+  ChevronRight,
+  FileText,
   Globe,
-  HardDrive,
-  HeartHandshake,
-  Lock,
-  PhoneCall,
-  Scale,
-  ShieldAlert,
   ShieldCheck,
   Smartphone,
-  Sparkles,
-  UserCheck,
   Wallet,
 } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { BrandMark } from '@/components/ui/BrandMark';
 import {
-  AccountReadyIllustration,
   CorridorGlobeIllustration,
   HeroShieldIllustration,
   JurisdictionLawIllustration,
@@ -33,7 +24,6 @@ import {
   PrivacyLockIllustration,
   SpecialistSupportIllustration,
 } from '@/components/ui/Illustrations';
-import { StatusLabel } from '@/components/ui/StatusBadge';
 import { LANGUAGES } from '@/lib/i18n';
 import type { SupportedLang } from '@/lib/types';
 
@@ -48,7 +38,7 @@ interface LandingPageProps {
   onNotify: (text: string, tone?: 'ok' | 'info' | 'warn') => void;
 }
 
-const CORRIDOR_CODES = ['TW', 'KR', 'JP', 'MY', 'SG', 'SA', 'DE', 'AU', 'VN', 'ID', 'TH', 'PH'] as const;
+const CORRIDOR_CODES = ['TW', 'KR', 'JP', 'MY', 'SG', 'SA', 'DE', 'TH', 'AU', 'VN'] as const;
 
 export function LandingPage({
   lang,
@@ -64,58 +54,44 @@ export function LandingPage({
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterDone, setNewsletterDone] = useState(false);
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const langMenuRef = useRef<HTMLDivElement>(null);
+
+  const activeLangLabel = LANGUAGES.find((l) => l.code === lang)?.label ?? 'Tiếng Việt';
+
+  useEffect(() => {
+    if (!langMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node)) {
+        setLangMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLangMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [langMenuOpen]);
 
   const lawCoverageItems = [
-    {
-      code: 'TW',
-      status: 'approved' as const,
-      statusLabel: t('statusApproved'),
-      version: `${t('covVersionPrefix')} 2026.11`,
-      note: t('covNoteTW'),
-    },
-    {
-      code: 'KR',
-      status: 'approved' as const,
-      statusLabel: t('statusApproved'),
-      version: `${t('covVersionPrefix')} 2026.11`,
-      note: t('covNoteKR'),
-    },
-    {
-      code: 'MY',
-      status: 'approved' as const,
-      statusLabel: t('statusApproved'),
-      version: `${t('covVersionPrefix')} 2026.11`,
-      note: t('covNoteMY'),
-    },
-    {
-      code: 'JP',
-      status: 'pending' as const,
-      statusLabel: t('statusPending'),
-      version: '2026.12-draft',
-      note: t('covNoteJP'),
-    },
-    {
-      code: 'SG',
-      status: 'pending' as const,
-      statusLabel: t('statusPending'),
-      version: '2026.12-draft',
-      note: t('covNoteSG'),
-    },
-    {
-      code: 'SA',
-      status: 'unsupported' as const,
-      statusLabel: t('statusUnsupported'),
-      version: t('covUnreleased'),
-      note: t('covNoteSA'),
-    },
+    { code: 'TW', status: 'approved' as const, label: t('statusApproved') },
+    { code: 'KR', status: 'approved' as const, label: t('statusApproved') },
+    { code: 'JP', status: 'pending' as const, label: t('statusPending') },
+    { code: 'MY', status: 'approved' as const, label: t('statusApproved') },
+    { code: 'SG', status: 'pending' as const, label: t('statusPending') },
+    { code: 'SA', status: 'unsupported' as const, label: t('statusUnsupported') },
   ];
 
   const faqItems = [
-    { q: t('faq1Q'), a: t('faq1A') },
     { q: t('faq2Q'), a: t('faq2A') },
-    { q: t('faq3Q'), a: t('faq3A') },
-    { q: t('faq4Q'), a: t('faq4A') },
     { q: t('faq5Q'), a: t('faq5A') },
+    { q: t('faq3Q'), a: t('faq3A') },
+    { q: t('faq1Q'), a: t('faq1A') },
+    { q: t('faq4Q'), a: t('faq4A') },
     { q: t('faq6Q'), a: t('faq6A') },
   ];
 
@@ -131,43 +107,993 @@ export function LandingPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#F3F6FC] text-[#2B3656] overflow-x-clip">
-      {/* Section 0: Sticky 3-Zone Top Bar with 8-Language Picker */}
-      <header className="sticky top-0 z-40 bg-[#F3F6FC]/92 backdrop-blur-md border-b border-[#E2E8F4]">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-2 sm:gap-5">
-          <BrandMark onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
+    <div className="min-h-screen bg-[#F3F6FC] text-[#26304D] overflow-x-clip">
+      {/* === STICKY TOP BAR (.nav) === */}
+      <header className="sticky top-0 z-40 bg-[#F3F6FC]/82 backdrop-blur-xl border-b border-[#2B3656]/[0.06]">
+        <div className="max-w-[1360px] mx-auto px-3.5 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2">
+          <div className="shrink-0">
+            <BrandMark onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
+          </div>
 
           <nav
             aria-label={t('navFeatures')}
-            className="hidden xl:flex items-center gap-6 text-sm font-medium text-[#46567F]"
+            className="hidden lg:flex items-center gap-0.5 text-[13.5px] font-semibold text-[#46567F] min-w-0"
           >
-            <a href="#features" className="hover:text-[#2B3656] transition-colors whitespace-nowrap shrink-0">
+            <a
+              href="#features"
+              className="px-3 py-2 rounded-xl hover:bg-white hover:text-[#2B3656] transition-colors whitespace-nowrap shrink-0"
+            >
               {t('navFeatures')}
             </a>
-            <a href="#how-it-works" className="hover:text-[#2B3656] transition-colors whitespace-nowrap shrink-0">
+            <a
+              href="#how-it-works"
+              className="px-3 py-2 rounded-xl hover:bg-white hover:text-[#2B3656] transition-colors whitespace-nowrap shrink-0"
+            >
               {t('navHow')}
             </a>
-            <a href="#law-coverage" className="hover:text-[#2B3656] transition-colors whitespace-nowrap shrink-0">
+            <a
+              href="#law-coverage"
+              className="px-3 py-2 rounded-xl hover:bg-white hover:text-[#2B3656] transition-colors whitespace-nowrap shrink-0"
+            >
               {t('navCov')}
             </a>
-            <a href="#privacy" className="hover:text-[#2B3656] transition-colors whitespace-nowrap shrink-0">
+            <a
+              href="#privacy"
+              className="px-3 py-2 rounded-xl hover:bg-white hover:text-[#2B3656] transition-colors whitespace-nowrap shrink-0"
+            >
               {t('navPriv')}
             </a>
-            <a href="#faq" className="hover:text-[#2B3656] transition-colors whitespace-nowrap shrink-0">
+            <a
+              href="#faq"
+              className="px-3 py-2 rounded-xl hover:bg-white hover:text-[#2B3656] transition-colors whitespace-nowrap shrink-0"
+            >
               {t('navFaq')}
             </a>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
-            <label className="inline-flex items-center gap-1.5 h-9 px-2 sm:px-2.5 rounded-xl bg-white border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] shadow-xs hover:border-[#5B84BF] transition-colors">
-              <Globe size={14} className="text-[#5B84BF] shrink-0" aria-hidden="true" />
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 min-w-0">
+            <div ref={langMenuRef} className="relative">
+              <button
+                type="button"
+                data-testid="header-lang-select"
+                aria-label={t('selectLanguage')}
+                aria-expanded={langMenuOpen}
+                aria-haspopup="listbox"
+                onClick={() => setLangMenuOpen((o) => !o)}
+                className="inline-flex items-center gap-1.5 h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl text-[13px] font-semibold text-[#46567F] hover:bg-white hover:text-[#2B3656] transition-colors whitespace-nowrap"
+              >
+                <Globe size={15} className="text-[#46567F] shrink-0" aria-hidden="true" />
+                <span className="max-w-[92px] sm:max-w-[128px] truncate">{activeLangLabel}</span>
+              </button>
+              {langMenuOpen && (
+                <div
+                  role="listbox"
+                  aria-label={t('selectLanguage')}
+                  className="absolute right-0 mt-2 w-48 rounded-2xl bg-white border border-[#E2E8F4] shadow-[0_20px_40px_-18px_rgba(43,54,86,0.35)] p-1.5 z-50"
+                >
+                  {LANGUAGES.map((l) => {
+                    const active = l.code === lang;
+                    return (
+                      <button
+                        key={l.code}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        onClick={() => {
+                          onLangChange(l.code);
+                          setLangMenuOpen(false);
+                        }}
+                        className={`w-full text-left px-3 py-2 rounded-xl text-[13px] flex items-center justify-between gap-2 transition ${
+                          active
+                            ? 'bg-[#EFF4FE] text-[#2B3656] font-bold'
+                            : 'text-[#46567F] font-medium hover:bg-[#F3F6FC] hover:text-[#2B3656]'
+                        }`}
+                      >
+                        <span className="truncate">{l.label}</span>
+                        {active && <Check size={14} className="text-[#5B84BF] shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenLogin}
+              className="hidden md:inline-flex items-center justify-center min-h-[40px] px-4 rounded-[14px] bg-white text-[#2B3656] text-[13.5px] font-bold shadow-[inset_0_0_0_1.5px_#D5DDEE] hover:bg-[#EFF4FE] active:scale-[0.97] transition whitespace-nowrap shrink-0"
+            >
+              {t('login')}
+            </button>
+
+            <button
+              type="button"
+              onClick={onStartSignup}
+              aria-label={t('startFree')}
+              className="mg-btn-primary inline-flex items-center justify-center gap-2 h-9 w-9 sm:h-auto sm:w-auto sm:min-h-[40px] sm:px-4 rounded-xl sm:rounded-[14px] text-[13.5px] font-bold whitespace-nowrap shrink-0"
+            >
+              <span className="hidden sm:inline">{t('startFree')}</span>
+              <ArrowRight size={15} className="shrink-0 sm:hidden" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        {/* === HERO SECTION (.hero + .hbg + .stage + .gc2) === */}
+        <section className="relative overflow-hidden">
+          {/* Drifting Pastel Blurred Orbs (.hbg) */}
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-[760px] overflow-hidden z-0"
+            aria-hidden="true"
+          >
+            <div className="mg-animate-drift absolute -left-[120px] -top-[60px] w-[520px] h-[520px] rounded-full bg-[#DBD4E6] blur-[70px] opacity-75" />
+            <div className="mg-animate-drift-2 absolute -right-[80px] top-[40px] w-[460px] h-[460px] rounded-full bg-[#99BEE0] blur-[70px] opacity-55" />
+            <div className="mg-animate-drift-3 absolute left-[38%] top-[360px] w-[340px] h-[340px] rounded-full bg-[#E8BCC8] blur-[70px] opacity-50" />
+          </div>
+
+          <div className="relative z-10 max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-10 pb-16 sm:pt-16 lg:pt-[70px] lg:pb-[84px] grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-12 items-center">
+            {/* Left Copy Column */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              className="min-w-0"
+            >
+              <div className="inline-flex items-center gap-2 py-1.5 pl-2 pr-3.5 rounded-full bg-white/80 shadow-[0_0_0_1px_rgba(43,54,86,0.08)] text-[12.5px] font-semibold text-[#46567F] max-w-full">
+                <span className="bg-[#2B3656] text-white rounded-full px-2.5 py-0.5 text-[11px] font-bold shrink-0">
+                  {t('heroPillNew')}
+                </span>
+                <span className="truncate">{t('heroPillText')}</span>
+              </div>
+
+              <h1
+                className="font-display font-extrabold text-[#26304D] tracking-[-0.035em] leading-[1.04] mt-5 mb-[18px] max-w-[640px] break-words"
+                style={{ fontSize: 'clamp(2.35rem, 4.4vw, 4rem)', textWrap: 'balance' }}
+              >
+                {t('heroHeadlineBefore')}
+                <em className="mg-h1-accent">{t('heroHeadlineAccent')}</em>
+                {t('heroHeadlineAfter')}
+              </h1>
+
+              <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#46567F] max-w-[520px]">
+                {t('heroSubhead')}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 mt-7">
+                <button
+                  type="button"
+                  onClick={onStartSignup}
+                  className="mg-btn-primary inline-flex items-center justify-center gap-2 min-h-[54px] px-7 rounded-[16px] text-[15.5px] font-bold"
+                >
+                  <span>{t('heroCtaPrimary')}</span>
+                  <ChevronRight size={17} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  className="inline-flex items-center justify-center min-h-[54px] px-7 rounded-[16px] bg-white text-[#2B3656] text-[15.5px] font-bold shadow-[inset_0_0_0_1.5px_#D5DDEE] hover:bg-[#EFF4FE] active:scale-[0.97] transition"
+                >
+                  {t('heroCtaSecondary')}
+                </button>
+              </div>
+
+              {/* Proof Row with 4 Overlapping Avatar Circles (.proof .avs) — clicking opens local worker workspace directly */}
+              <button
+                type="button"
+                onClick={onOpenLocalWorker}
+                className="group flex flex-wrap items-center gap-3.5 mt-7 text-[13px] text-[#46567F] text-left hover:text-[#2B3656] transition-colors"
+              >
+                <div className="flex items-center shrink-0" aria-hidden="true">
+                  <span className="w-[34px] h-[34px] rounded-full border-[2.5px] border-white bg-[#5B84BF] text-white text-xs font-bold inline-flex items-center justify-center">
+                    H
+                  </span>
+                  <span className="-ml-2.5 w-[34px] h-[34px] rounded-full border-[2.5px] border-white bg-[#D98BA6] text-white text-xs font-bold inline-flex items-center justify-center">
+                    M
+                  </span>
+                  <span className="-ml-2.5 w-[34px] h-[34px] rounded-full border-[2.5px] border-white bg-[#9A8FD0] text-white text-xs font-bold inline-flex items-center justify-center">
+                    R
+                  </span>
+                  <span className="-ml-2.5 w-[34px] h-[34px] rounded-full border-[2.5px] border-white bg-[#5DBB9C] text-white text-xs font-bold inline-flex items-center justify-center">
+                    T
+                  </span>
+                </div>
+                <span className="group-hover:underline underline-offset-4">{t('heroProofLine')}</span>
+              </button>
+            </motion.div>
+
+            {/* Right Hero Vector Stage (.stage + .stm + 3 floating .gc2 cards) */}
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+              className="relative"
+            >
+              {/* Desktop / Tablet Stage Layout */}
+              <div className="relative md:h-[520px] lg:h-[540px]">
+                {/* Main Floating Rounded Vector Canvas (.stm) */}
+                <div className="mg-stage-card md:absolute md:inset-[20px_14px_26px_28px] min-h-[280px] sm:min-h-[340px] md:min-h-0 flex items-center justify-center p-6 sm:p-10">
+                  <HeroShieldIllustration className="w-[90%] max-w-[430px] h-auto mg-animate-float" />
+                </div>
+
+                {/* 3 Floating Glass Cards (.gc2) — exact positions from design reference */}
+                <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 md:mt-0 md:block">
+                  {/* Card 1: Top-left */}
+                  <button
+                    type="button"
+                    onClick={onOpenLocalWorker}
+                    className="mg-glass-float mg-animate-float-card md:absolute md:-left-[6px] md:top-[56px] z-20 p-3.5 px-4 flex items-center gap-3 text-left hover:scale-[1.02] transition-transform"
+                  >
+                    <span className="w-10 h-10 rounded-[13px] bg-[#FDECEF] text-[#C2546E] inline-flex items-center justify-center shrink-0">
+                      <Wallet size={20} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-bold text-[13.5px] text-[#26304D] leading-snug">
+                        {t('heroFloat1Title')}
+                      </div>
+                      <div className="text-[11.5px] text-[#6B7794] mt-0.5">
+                        {t('heroFloat1Sub')}
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Card 2: Right edge overlapping shield */}
+                  <button
+                    type="button"
+                    onClick={onOpenLocalWorker}
+                    className="mg-glass-float mg-animate-float-delayed md:absolute md:-right-[12px] md:top-[208px] z-20 p-3.5 px-4 flex items-center gap-3 text-left hover:scale-[1.02] transition-transform"
+                  >
+                    <span className="w-10 h-10 rounded-[13px] bg-[#E3F5EE] text-[#2F8A6D] inline-flex items-center justify-center shrink-0">
+                      <ShieldCheck size={20} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-bold text-[13.5px] text-[#26304D] leading-snug">
+                        {t('heroFloat2Title')}
+                      </div>
+                      <div className="text-[11.5px] text-[#6B7794] mt-0.5">
+                        {t('heroFloat2Sub')}
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Card 3: Bottom-left overlapping stage corner */}
+                  <button
+                    type="button"
+                    onClick={onOpenLocalWorker}
+                    className="mg-glass-float mg-animate-float-delayed-2 md:absolute md:left-[26px] md:bottom-[6px] z-20 p-3.5 px-4 flex items-center gap-3 text-left hover:scale-[1.02] transition-transform"
+                  >
+                    <span className="w-10 h-10 rounded-[13px] bg-[#E6EEFB] text-[#3F6AAE] inline-flex items-center justify-center shrink-0">
+                      <FileText size={20} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="font-bold text-[13.5px] text-[#26304D] leading-snug">
+                        {t('heroFloat3Title')}
+                      </div>
+                      <div className="text-[11.5px] text-[#6B7794] mt-0.5">
+                        {t('heroFloat3Sub')}
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* === CORRIDOR MARQUEE (.strip) === */}
+        <section aria-label={t('navCov')} className="mg-strip-mask overflow-hidden py-5 mt-1">
+          <div className="flex gap-3.5 w-max mg-animate-marquee">
+            {[...CORRIDOR_CODES, ...CORRIDOR_CODES].map((code, idx) => (
+              <span
+                key={`${code}-${idx}`}
+                className="px-5 py-3 bg-white rounded-full font-semibold text-sm text-[#46567F] shadow-[0_0_0_1px_#E2E8F4] whitespace-nowrap"
+              >
+                {countryLabel(code)}
+              </span>
+            ))}
+          </div>
+        </section>
+
+        {/* === 4-COLUMN WHITE STAT BAR (.statbar) === */}
+        <section className="max-w-[1224px] mx-auto px-5 sm:px-8 lg:px-0 mt-7">
+          <div className="grid grid-cols-2 lg:grid-cols-4 bg-white rounded-[32px] shadow-[0_0_0_1px_rgba(43,54,86,0.06),0_20px_40px_-28px_rgba(43,54,86,0.4)] overflow-hidden divide-y sm:divide-y-0 divide-[#E8EDF6]">
+            {[
+              { val: t('metric1Val'), desc: t('metric1Desc') },
+              { val: t('metric2Val'), desc: t('metric2Desc') },
+              { val: t('metric3Val'), desc: t('metric3Desc') },
+              { val: t('metric4Val'), desc: t('metric4Desc') },
+            ].map((item, idx) => (
+              <div
+                key={item.val}
+                className={`px-6 py-6 sm:px-7 flex flex-col gap-1 ${
+                  idx > 0 ? 'lg:border-l border-[#E8EDF6]' : ''
+                } ${idx % 2 === 1 ? 'border-l border-[#E8EDF6] lg:border-l' : ''}`}
+              >
+                <b className="font-display text-[24px] sm:text-[26px] font-extrabold tracking-[-0.02em] text-[#26304D]">
+                  {item.val}
+                </b>
+                <span className="text-[13px] text-[#6B7794] leading-snug">{item.desc}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* === 12-COLUMN PASTEL BENTO GRID (.bento) === */}
+        <section id="features" className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[90px]">
+          <h2 className="font-display font-extrabold text-[32px] sm:text-[44px] leading-[1.06] tracking-[-0.03em] text-[#26304D] max-w-[720px]">
+            {t('featuresTitle')}
+          </h2>
+          <p className="text-[16px] leading-[1.6] text-[#46567F] max-w-[600px] mt-3.5">
+            {t('featuresSub')}
+          </p>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-11">
+            {/* Bento 1 (c7): Kiểm tra lương (#EFE9F7) */}
+            <div className="lg:col-span-7 rounded-[34px] bg-[#EFE9F7] p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.05)] hover:-translate-y-1 hover:shadow-[0_26px_44px_-28px_rgba(43,54,86,0.45)] transition-all duration-200 flex flex-col md:flex-row items-stretch md:items-center gap-5">
+              <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+                <h3 className="font-display text-[23px] font-extrabold tracking-[-0.02em] text-[#26304D]">
+                  {t('feat1Title')}
+                </h3>
+                <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('feat1Desc')}</p>
+
+                <div className="bg-white rounded-[20px] p-4 flex flex-col gap-2.5 mt-2 shadow-[0_10px_24px_-16px_rgba(43,54,86,0.4)]">
+                  <div className="flex items-center justify-between gap-2 text-[13px] text-[#46567F]">
+                    <span>{t('feat1Col1')}</span>
+                    <b className="font-display text-[15px] text-[#2B3656] whitespace-nowrap tabular-nums">
+                      8.420.000 ₫
+                    </b>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[13px] text-[#46567F]">
+                    <span>{t('feat1Col2')}</span>
+                    <b className="font-display text-[15px] text-[#2B3656] whitespace-nowrap tabular-nums">
+                      7.180.000 ₫
+                    </b>
+                  </div>
+                  <div className="flex h-[9px] rounded-full overflow-hidden bg-[#E8EDF6]">
+                    <span className="bg-[#5B84BF]" style={{ width: '85%' }} />
+                    <span className="bg-[#E8BCC8]" style={{ width: '15%' }} />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[13px] text-[#46567F]">
+                    <span>{t('feat1Col3')}</span>
+                    <b className="font-display text-[15px] text-[#C2546E] whitespace-nowrap tabular-nums">
+                      −1.240.000 ₫
+                    </b>
+                  </div>
+                </div>
+              </div>
+              <div className="w-full md:w-[205px] shrink-0 flex justify-center">
+                <PayrollCheckIllustration className="w-[190px] md:w-full h-auto" />
+              </div>
+            </div>
+
+            {/* Bento 2 (c5): Luật theo từng nơi (#E3EEFB) */}
+            <div className="lg:col-span-5 rounded-[34px] bg-[#E3EEFB] p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.05)] hover:-translate-y-1 hover:shadow-[0_26px_44px_-28px_rgba(43,54,86,0.45)] transition-all duration-200 flex flex-col sm:flex-row lg:flex-row items-center gap-4">
+              <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+                <h3 className="font-display text-[23px] font-extrabold tracking-[-0.02em] text-[#26304D]">
+                  {t('feat2Title')}
+                </h3>
+                <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('feat2Desc')}</p>
+              </div>
+              <div className="w-[170px] shrink-0 flex justify-center">
+                <JurisdictionLawIllustration className="w-full h-auto" />
+              </div>
+            </div>
+
+            {/* Bento 3 (c4): Kho bằng chứng (#FBE9EF) */}
+            <div className="lg:col-span-4 rounded-[34px] bg-[#FBE9EF] p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.05)] hover:-translate-y-1 hover:shadow-[0_26px_44px_-28px_rgba(43,54,86,0.45)] transition-all duration-200 flex flex-col gap-3">
+              <h3 className="font-display text-[23px] font-extrabold tracking-[-0.02em] text-[#26304D]">
+                {t('feat3Title')}
+              </h3>
+              <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('feat3Desc')}</p>
+              <div className="flex flex-col gap-3 mt-2">
+                {[
+                  { date: '03/12', text: t('bentoTl1Text') },
+                  { date: '05/12', text: t('bentoTl2Text') },
+                  { date: '11/12', text: t('bentoTl3Text') },
+                ].map((ev) => (
+                  <div key={ev.date} className="grid grid-cols-[14px_1fr] gap-x-2.5 items-start text-[12.5px]">
+                    <span className="mt-1 w-2.5 h-2.5 rounded-full bg-[#D98BA6] shadow-[0_0_0_4px_rgba(217,139,166,0.25)]" />
+                    <div>
+                      <b className="block text-[#26304D] font-bold">{ev.date}</b>
+                      <span className="text-[#6B7794]">{ev.text}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Bento 4 (c4): Chuyên viên đồng hành (#E3F5EE) */}
+            <div className="lg:col-span-4 rounded-[34px] bg-[#E3F5EE] p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.05)] hover:-translate-y-1 hover:shadow-[0_26px_44px_-28px_rgba(43,54,86,0.45)] transition-all duration-200 flex flex-col gap-2.5">
+              <h3 className="font-display text-[23px] font-extrabold tracking-[-0.02em] text-[#26304D]">
+                {t('feat4Title')}
+              </h3>
+              <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('feat4Desc')}</p>
+              <div className="mt-auto pt-3 flex justify-center">
+                <SpecialistSupportIllustration className="w-[180px] max-w-full h-auto" />
+              </div>
+            </div>
+
+            {/* Bento 5 (c4): Riêng tư từ đầu (#2B3656 Dark Navy) */}
+            <div className="lg:col-span-4 rounded-[34px] bg-[#2B3656] text-white p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.08)] hover:-translate-y-1 hover:shadow-[0_26px_44px_-28px_rgba(43,54,86,0.55)] transition-all duration-200 flex flex-col gap-2.5">
+              <h3 className="font-display text-[23px] font-extrabold tracking-[-0.02em] text-white">
+                {t('feat5Title')}
+              </h3>
+              <p className="text-[14.5px] leading-[1.6] text-[#C7D0EE]">{t('feat5Desc')}</p>
+              <div className="mt-auto pt-3 flex justify-center">
+                <PrivacyLockIllustration className="w-[180px] max-w-full h-auto" />
+              </div>
+            </div>
+
+            {/* Bento 6 (c5): Nhiều ngôn ngữ (#E3EEFB — interactive 8-language switcher chips!) */}
+            <div className="lg:col-span-5 rounded-[34px] bg-[#E3EEFB] p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.05)] hover:-translate-y-1 hover:shadow-[0_26px_44px_-28px_rgba(43,54,86,0.45)] transition-all duration-200 flex flex-col gap-3">
+              <h3 className="font-display text-[23px] font-extrabold tracking-[-0.02em] text-[#26304D]">
+                {t('feat6Title')}
+              </h3>
+              <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('feat6Desc')}</p>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {LANGUAGES.map((l) => (
+                  <button
+                    key={l.code}
+                    type="button"
+                    onClick={() => onLangChange(l.code)}
+                    className={`rounded-full px-3.5 py-2 text-[12.5px] transition-all ${
+                      lang === l.code
+                        ? 'bg-white text-[#2B3656] font-bold shadow-[0_0_0_1.5px_#5B84BF,0_6px_14px_-8px_rgba(43,54,86,0.35)]'
+                        : 'bg-white text-[#46567F] font-semibold hover:bg-[#F8FAFE] hover:text-[#2B3656]'
+                    }`}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Bento 7 (c7): Đọc hợp đồng (#F3EEFA) */}
+            <div className="lg:col-span-7 rounded-[34px] bg-[#F3EEFA] p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.05)] hover:-translate-y-1 hover:shadow-[0_26px_44px_-28px_rgba(43,54,86,0.45)] transition-all duration-200 flex flex-col md:flex-row items-center gap-5">
+              <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+                <h3 className="font-display text-[23px] font-extrabold tracking-[-0.02em] text-[#26304D]">
+                  {t('feat7Title')}
+                </h3>
+                <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('feat7Desc')}</p>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-[#DDF3EA] text-[#25775C]">
+                    {t('bentoContractC1')}
+                  </span>
+                  <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-[#FCEBCF] text-[#9A6A12]">
+                    {t('bentoContractC2')}
+                  </span>
+                  <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-[#E8EDF6] text-[#46567F]">
+                    {t('bentoContractC3')}
+                  </span>
+                </div>
+              </div>
+              <div className="w-[195px] shrink-0 flex justify-center">
+                <MobileAppIllustration className="w-full h-auto" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* === HOW IT WORKS (.hbox — 3-column unified white box with giant numerals & SVGs) === */}
+        <section id="how-it-works" className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[90px]">
+          <h2 className="font-display font-extrabold text-[32px] sm:text-[44px] leading-[1.06] tracking-[-0.03em] text-[#26304D] max-w-[720px]">
+            {t('howRefTitle')}
+          </h2>
+          <p className="text-[16px] leading-[1.6] text-[#46567F] max-w-[600px] mt-3.5">
+            {t('howRefSub')}
+          </p>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 mt-11 bg-white rounded-[38px] shadow-[0_0_0_1px_rgba(43,54,86,0.06),0_24px_48px_-30px_rgba(43,54,86,0.4)] overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-[#E8EDF6]">
+            {[
+              {
+                num: '1',
+                title: t('step1Title'),
+                desc: t('step1Desc'),
+                visual: <MobileAppIllustration className="w-[204px] max-w-full h-auto" />,
+              },
+              {
+                num: '2',
+                title: t('step2Title'),
+                desc: t('step2Desc'),
+                visual: <JurisdictionLawIllustration className="w-[204px] max-w-full h-auto" />,
+              },
+              {
+                num: '3',
+                title: t('step3Title'),
+                desc: t('step3Desc'),
+                visual: <SpecialistSupportIllustration className="w-[204px] max-w-full h-auto" />,
+              },
+            ].map((step) => (
+              <div key={step.num} className="relative p-7 sm:p-8 flex flex-col gap-2">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none select-none absolute right-6 top-3.5 font-display font-extrabold text-[68px] leading-none text-[#EEF2FA]"
+                >
+                  {step.num}
+                </span>
+                <div className="relative z-10 min-h-[170px] flex items-center justify-center">
+                  {step.visual}
+                </div>
+                <h3 className="font-display text-[22px] font-extrabold text-[#26304D] mt-2">
+                  {step.title}
+                </h3>
+                <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{step.desc}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* === LAW COVERAGE BY JURISDICTION (.covg) === */}
+        <section id="law-coverage" className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[90px]">
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-4">
+            <div className="rounded-[36px] bg-[#E3EEFB] p-8 sm:p-9 flex flex-col gap-3">
+              <h2 className="font-display font-extrabold text-[30px] sm:text-[38px] leading-[1.08] tracking-[-0.03em] text-[#26304D]">
+                {t('covTitle')}
+              </h2>
+              <p className="text-[15.5px] leading-[1.6] text-[#46567F]">{t('covDesc')}</p>
+              <div className="flex flex-wrap gap-2 mt-1">
+                <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-[#DDF3EA] text-[#25775C]">
+                  {t('statusApproved')}
+                </span>
+                <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-[#FCEBCF] text-[#9A6A12]">
+                  {t('statusPending')}
+                </span>
+                <span className="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-[#E8EDF6] text-[#6B7794]">
+                  {t('statusUnsupported')}
+                </span>
+              </div>
+              <div className="mt-2 flex justify-center">
+                <CorridorGlobeIllustration className="w-full max-w-[260px] h-auto" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {lawCoverageItems.map((c) => (
+                <div
+                  key={c.code}
+                  className="bg-white rounded-[28px] p-6 flex flex-col justify-between gap-5 shadow-[0_0_0_1px_rgba(43,54,86,0.06)] hover:-translate-y-1 transition-transform"
+                >
+                  <b className="font-display text-[21px] font-extrabold text-[#26304D]">
+                    {countryLabel(c.code)}
+                  </b>
+                  <span
+                    className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold w-fit ${
+                      c.status === 'approved'
+                        ? 'bg-[#DDF3EA] text-[#25775C]'
+                        : c.status === 'pending'
+                        ? 'bg-[#FCEBCF] text-[#9A6A12]'
+                        : 'bg-[#E8EDF6] text-[#6B7794]'
+                    }`}
+                  >
+                    {c.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* === DARK PRIVACY ARCHITECTURE BANNER (.dk) === */}
+        <section id="privacy" className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[100px]">
+          <div className="mg-guilloche rounded-[40px] sm:rounded-[46px] bg-gradient-to-br from-[#2B3656] via-[#343F5C] to-[#4A5A8C] text-white p-8 sm:p-14 lg:p-[64px] grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
+            <div>
+              <h2 className="font-display font-extrabold text-[32px] sm:text-[42px] leading-[1.08] tracking-[-0.03em] text-white">
+                {t('privTitle')}
+              </h2>
+              <p className="text-[16px] leading-[1.6] text-[#C7D0EE] mt-3.5 max-w-[520px]">
+                {t('privEyebrow')}
+              </p>
+
+              <div className="flex flex-col gap-3.5 mt-7">
+                {[t('privBullet1'), t('privBullet2'), t('privBullet3')].map((pt) => (
+                  <div key={pt} className="flex items-start gap-3.5 text-[14.5px] leading-[1.55] text-[#E3E9FA]">
+                    <span className="w-[26px] h-[26px] rounded-[9px] bg-[#E8BCC8]/25 text-[#F3C6D3] inline-flex items-center justify-center shrink-0 mt-0.5">
+                      <Check size={14} strokeWidth={2.4} aria-hidden="true" />
+                    </span>
+                    <span>{pt}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-8">
+                <button
+                  type="button"
+                  onClick={onStartSignup}
+                  className="inline-flex items-center justify-center min-h-[48px] px-6 rounded-[14px] bg-gradient-to-br from-[#E8BCC8] to-[#D9A0B4] text-[#2B3656] font-bold text-sm hover:opacity-95 active:scale-[0.97] transition"
+                >
+                  {t('privCta')}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {[
+                { title: t('zone0Title'), desc: t('zone0Desc') },
+                { title: t('zone1Title'), desc: t('zone1Desc') },
+                { title: t('zone2Title'), desc: t('zone2Desc') },
+                { title: t('zone3Title'), desc: t('zone3Desc') },
+              ].map((z) => (
+                <div
+                  key={z.title}
+                  className="bg-white/[0.09] border border-white/[0.14] rounded-[24px] p-5 backdrop-blur-sm"
+                >
+                  <b className="block font-display text-[24px] sm:text-[26px] font-extrabold text-[#F3C6D3] leading-tight">
+                    {z.title}
+                  </b>
+                  <span className="block text-[13px] text-[#C7D0EE] leading-relaxed mt-2">
+                    {z.desc}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* === DUO ROLE CARDS (.duo — Specialist & Admin Portals) === */}
+        <section className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[90px]">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="rounded-[34px] bg-[#E3F5EE] p-8 sm:p-9 shadow-[0_0_0_1px_rgba(43,54,86,0.05)] flex flex-col gap-3">
+              <h3 className="font-display text-[24px] font-extrabold text-[#26304D]">
+                {t('roleSpecTitle')}
+              </h3>
+              <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('roleSpecDesc')}</p>
+              <ul className="space-y-2.5 my-2 text-[14.5px] text-[#33406A]">
+                {[t('roleSpecB1'), t('roleSpecB2'), t('roleSpecB3')].map((item) => (
+                  <li key={item} className="flex items-start gap-3">
+                    <span className="mt-1.5 w-3 h-3 rounded-[5px] bg-[#2B3656]/85 shrink-0" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-auto pt-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenPrivilegedAuth('specialist')}
+                  className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[14px] bg-white text-[#2B3656] text-sm font-bold shadow-[inset_0_0_0_1.5px_#D5DDEE] hover:bg-[#EFF4FE] transition"
+                >
+                  {t('roleSpecBtn')}
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-[34px] bg-[#FBE9EF] p-8 sm:p-9 shadow-[0_0_0_1px_rgba(43,54,86,0.05)] flex flex-col gap-3">
+              <h3 className="font-display text-[24px] font-extrabold text-[#26304D]">
+                {t('roleAdminTitle')}
+              </h3>
+              <p className="text-[14.5px] leading-[1.6] text-[#5A6784]">{t('roleAdminDesc')}</p>
+              <ul className="space-y-2.5 my-2 text-[14.5px] text-[#33406A]">
+                {[t('roleAdminB1'), t('roleAdminB2'), t('roleAdminB3')].map((item) => (
+                  <li key={item} className="flex items-start gap-3">
+                    <span className="mt-1.5 w-3 h-3 rounded-[5px] bg-[#2B3656]/85 shrink-0" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-auto pt-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenPrivilegedAuth('admin')}
+                  className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[14px] bg-white text-[#2B3656] text-sm font-bold shadow-[inset_0_0_0_1.5px_#D5DDEE] hover:bg-[#EFF4FE] transition"
+                >
+                  {t('roleAdminBtn')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* === ILLUSTRATIVE STORIES (.stg) === */}
+        <section className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[90px]">
+          <h2 className="font-display font-extrabold text-[32px] sm:text-[44px] leading-[1.06] tracking-[-0.03em] text-[#26304D]">
+            {t('scenTitle')}
+          </h2>
+          <p className="text-[15.5px] leading-[1.6] text-[#46567F] mt-2.5">
+            {t('scenDisclaimer')}
+          </p>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-10">
+            {[
+              { initial: 'L', bg: '#5B84BF', quote: t('scen1Quote'), meta: t('scen1Meta') },
+              { initial: 'H', bg: '#D98BA6', quote: t('scen2Quote'), meta: t('scen2Meta') },
+              { initial: 'M', bg: '#9A8FD0', quote: t('scen3Quote'), meta: t('scen3Meta') },
+            ].map((s) => (
+              <div
+                key={s.initial}
+                className="bg-white rounded-[32px] p-7 sm:p-[30px] shadow-[0_0_0_1px_rgba(43,54,86,0.06)] flex flex-col justify-between gap-6"
+              >
+                <p className="font-display text-[18px] leading-[1.45] tracking-[-0.01em] text-[#26304D]">
+                  {s.quote}
+                </p>
+                <div className="flex items-center gap-3">
+                  <span
+                    className="w-[42px] h-[42px] rounded-full text-white font-bold inline-flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: s.bg }}
+                  >
+                    {s.initial}
+                  </span>
+                  <div className="text-[13px] text-[#6B7794] leading-snug">{s.meta}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* === MOBILE APP BANNER (.appb) === */}
+        <section className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[90px]">
+          <div className="mg-guilloche rounded-[40px] bg-gradient-to-br from-[#343F5C] to-[#5470A8] p-8 sm:p-14 grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-8 items-center">
+            <div>
+              <h2 className="font-display font-extrabold text-[32px] sm:text-[42px] leading-[1.08] tracking-[-0.03em] text-white">
+                {t('mobileShowcaseTitle')}
+              </h2>
+              <p className="text-[16px] leading-[1.6] text-[#C7D0EE] mt-3.5 max-w-[540px]">
+                {t('mobileShowcaseDesc')}
+              </p>
+              <div className="flex flex-wrap gap-3 mt-7">
+                <button
+                  type="button"
+                  onClick={onOpenMobilePreview}
+                  className="inline-flex flex-col items-start bg-black text-white border border-white/30 rounded-[16px] px-5 py-2.5 min-w-[164px] hover:bg-black/85 transition"
+                >
+                  <small className="text-[10.5px] opacity-80">{t('mobileDownloadOn')}</small>
+                  <b className="text-[17px] leading-tight">App Store</b>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenMobilePreview}
+                  className="inline-flex flex-col items-start bg-black text-white border border-white/30 rounded-[16px] px-5 py-2.5 min-w-[164px] hover:bg-black/85 transition"
+                >
+                  <small className="text-[10.5px] opacity-80">{t('mobileDownloadOn')}</small>
+                  <b className="text-[17px] leading-tight">Google Play</b>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenMobilePreview}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-[16px] bg-white/15 border border-white/25 text-white text-sm font-semibold hover:bg-white/25 transition"
+                >
+                  <Smartphone size={16} aria-hidden="true" />
+                  <span>{t('mobileShowcaseBtn')}</span>
+                </button>
+              </div>
+            </div>
+            <div className="flex justify-center">
+              <MobileAppIllustration className="w-full max-w-[300px] h-auto mg-animate-float" />
+            </div>
+          </div>
+        </section>
+
+        {/* === 2-COLUMN FAQ (.faqg) === */}
+        <section id="faq" className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[90px]">
+          <div className="grid grid-cols-1 lg:grid-cols-[0.8fr_1.4fr] gap-10 lg:gap-12 items-start">
+            <div>
+              <h2 className="font-display font-extrabold text-[32px] sm:text-[42px] leading-[1.08] tracking-[-0.03em] text-[#26304D]">
+                {t('faqEyebrow')}
+              </h2>
+              <p className="text-[15.5px] leading-[1.6] text-[#46567F] mt-3">
+                {t('faqRefSub')}
+              </p>
+              <div className="mt-5">
+                <button
+                  type="button"
+                  onClick={onOpenLocalWorker}
+                  className="inline-flex items-center justify-center min-h-[44px] px-5 rounded-[14px] bg-white text-[#2B3656] text-sm font-bold shadow-[inset_0_0_0_1.5px_#D5DDEE] hover:bg-[#EFF4FE] transition"
+                >
+                  {t('faqContactSupport')}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              {faqItems.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div
+                    key={item.q}
+                    className="bg-white rounded-[22px] shadow-[0_0_0_1px_rgba(43,54,86,0.07)] overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full text-left px-6 py-5 text-[16px] font-bold text-[#26304D] flex items-center justify-between gap-4"
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown
+                        size={18}
+                        className={`shrink-0 text-[#5B84BF] transition-transform duration-200 ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-6 pb-5 text-[14.5px] leading-[1.65] text-[#5A6784]">
+                        {item.a}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* === FINAL GRADIENT CTA BANNER (.ctab) === */}
+        <section className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-[100px]">
+          <div className="rounded-[40px] sm:rounded-[46px] bg-gradient-to-br from-[#DBD4E6] via-[#E8BCC8] to-[#99BEE0] p-8 sm:p-14 lg:p-16 flex flex-col lg:flex-row items-center gap-8 lg:gap-10 overflow-hidden">
+            <div className="flex-1 text-center lg:text-left">
+              <h2 className="font-display font-extrabold text-[30px] sm:text-[42px] leading-[1.08] tracking-[-0.03em] text-[#26304D]">
+                {t('finalCtaTitle')}
+              </h2>
+              <p className="text-[16px] leading-[1.6] text-[#46567F] mt-3 max-w-[560px] mx-auto lg:mx-0">
+                {t('finalCtaDesc')}
+              </p>
+              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 mt-7">
+                <button
+                  type="button"
+                  onClick={onStartSignup}
+                  className="mg-btn-primary inline-flex items-center justify-center gap-2 min-h-[54px] px-7 rounded-[16px] text-[15.5px] font-bold"
+                >
+                  <span>{t('finalCtaBtn')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  className="inline-flex items-center justify-center min-h-[54px] px-7 rounded-[16px] bg-white text-[#2B3656] text-[15.5px] font-bold shadow-[inset_0_0_0_1.5px_#D5DDEE] hover:bg-[#EFF4FE] transition"
+                >
+                  {t('login')}
+                </button>
+              </div>
+            </div>
+            <div className="w-[240px] sm:w-[260px] shrink-0">
+              <HeroShieldIllustration className="w-full h-auto mg-animate-float" />
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* === 5-COLUMN DARK NAVY FOOTER (.foot2) === */}
+      <footer className="mt-[90px] bg-[#2B3656] text-[#C7D0EE] pt-14 pb-8 px-5 sm:px-10 lg:px-12">
+        <div className="max-w-[1224px] mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.6fr_repeat(4,1fr)] gap-9">
+            {/* Brand + Newsletter + Socials */}
+            <div>
+              <BrandMark inverted />
+              <p className="mt-3.5 mb-4 text-[13.5px] leading-[1.65] max-w-[340px]">
+                {t('footerDesc')}
+              </p>
+              <form onSubmit={handleNewsletter} className="flex gap-2 max-w-[340px]">
+                <input
+                  type="email"
+                  value={newsletterEmail}
+                  onChange={(e) => setNewsletterEmail(e.target.value)}
+                  placeholder={t('newsletterPlaceholder')}
+                  aria-label={t('newsletterPlaceholder')}
+                  className="flex-1 min-w-0 h-[46px] rounded-[14px] border border-white/20 bg-white/[0.08] px-3.5 text-[13.5px] text-white placeholder:text-[#8E9BC0] focus:outline-none focus:border-[#E8BCC8]"
+                />
+                <button
+                  type="submit"
+                  className="rounded-[14px] bg-[#E8BCC8] text-[#2B3656] font-bold text-sm px-4 hover:opacity-95 transition whitespace-nowrap"
+                >
+                  {newsletterDone ? t('newsletterDone') : t('newsletterBtn')}
+                </button>
+              </form>
+              <div className="flex gap-2.5 mt-4">
+                {(['F', 'Z', 'Y', 'T'] as const).map((ch) => (
+                  <button
+                    key={ch}
+                    type="button"
+                    onClick={() => onNotify(t('footerLinkToast', { label: ch }), 'info')}
+                    className="w-10 h-10 rounded-[13px] border border-white/20 bg-white/[0.06] text-white font-bold text-sm hover:bg-white/[0.16] transition"
+                  >
+                    {ch}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Col 1: Sản phẩm */}
+            <div className="flex flex-col gap-0.5">
+              <b className="text-white text-sm mb-2.5">{t('footerCol1')}</b>
+              {[
+                { label: t('footerLinkPay'), action: onOpenLocalWorker },
+                { label: t('footerLinkContract'), action: onOpenLocalWorker },
+                { label: t('footerLinkVault'), action: onOpenLocalWorker },
+                { label: t('footerLinkLaw'), action: onOpenLocalWorker },
+                { label: t('footerLinkSpec'), action: () => onOpenPrivilegedAuth('specialist') },
+              ].map((lnk) => (
+                <button
+                  key={lnk.label}
+                  type="button"
+                  onClick={lnk.action}
+                  className="text-left text-[13.5px] text-[#C7D0EE] py-1.5 hover:text-white transition-colors"
+                >
+                  {lnk.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Col 2: Tài nguyên */}
+            <div className="flex flex-col gap-0.5">
+              <b className="text-white text-sm mb-2.5">{t('footerCol2')}</b>
+              {[
+                { label: t('footerLinkGuide'), action: onStartSignup },
+                { label: t('footerLinkRights'), action: onOpenLocalWorker },
+                { label: t('footerLinkHrDraft'), action: onOpenLocalWorker },
+                { label: t('footerLinkEmergency'), action: onOpenLocalWorker },
+                { label: t('footerLinkChangelog'), action: () => onNotify(t('footerLinkToast', { label: t('footerLinkChangelog') }), 'info') },
+              ].map((lnk) => (
+                <button
+                  key={lnk.label}
+                  type="button"
+                  onClick={lnk.action}
+                  className="text-left text-[13.5px] text-[#C7D0EE] py-1.5 hover:text-white transition-colors"
+                >
+                  {lnk.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Col 3: Về chúng tôi */}
+            <div className="flex flex-col gap-0.5">
+              <b className="text-white text-sm mb-2.5">{t('footerColAbout')}</b>
+              {[
+                { label: t('footerLinkMission'), action: () => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' }) },
+                { label: t('footerLinkZones'), action: () => document.getElementById('privacy')?.scrollIntoView({ behavior: 'smooth' }) },
+                { label: t('footerLinkPartners'), action: () => onOpenPrivilegedAuth('specialist') },
+                { label: t('footerLinkContact'), action: onOpenLocalWorker },
+              ].map((lnk) => (
+                <button
+                  key={lnk.label}
+                  type="button"
+                  onClick={lnk.action}
+                  className="text-left text-[13.5px] text-[#C7D0EE] py-1.5 hover:text-white transition-colors"
+                >
+                  {lnk.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Col 4: Pháp lý */}
+            <div className="flex flex-col gap-0.5">
+              <b className="text-white text-sm mb-2.5">{t('footerColLegal')}</b>
+              {[
+                { label: t('footerLinkTerms'), action: () => onNotify(t('footerLinkToast', { label: t('footerLinkTerms') }), 'info') },
+                { label: t('footerLinkPrivacy'), action: () => document.getElementById('privacy')?.scrollIntoView({ behavior: 'smooth' }) },
+                { label: t('footerLinkCookie'), action: () => onNotify(t('footerLinkToast', { label: t('footerLinkCookie') }), 'info') },
+                { label: t('footerLinkDisclaimer'), action: () => onNotify(t('footerLinkToast', { label: t('footerLinkDisclaimer') }), 'info') },
+                { label: t('footerLinkTransparency'), action: () => onOpenPrivilegedAuth('admin') },
+              ].map((lnk) => (
+                <button
+                  key={lnk.label}
+                  type="button"
+                  onClick={lnk.action}
+                  className="text-left text-[13.5px] text-[#C7D0EE] py-1.5 hover:text-white transition-colors"
+                >
+                  {lnk.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Emergency Rose Notice (.fmid) */}
+          <div className="mt-11 px-6 py-5 rounded-[22px] bg-[#E8BCC8]/[0.14] border border-[#E8BCC8]/30 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 text-[13.5px] leading-[1.55]">
+            <b className="text-[#F3C6D3] whitespace-nowrap">{t('emergencyTitle')}</b>
+            <span>{t('emergencyDesc')}</span>
+          </div>
+
+          {/* Bottom Bar (.fbot) with synced 8-Language Selector */}
+          <div className="mt-6 pt-5 border-t border-white/[0.12] flex flex-wrap items-center gap-4 text-[12.5px]">
+            <span>{t('footerCopyright')}</span>
+            <span className="flex-1" />
+            <label className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-3 py-2 text-white text-[12.5px]">
+              <Globe size={15} className="shrink-0" aria-hidden="true" />
               <span className="sr-only">{t('selectLanguage')}</span>
               <select
-                data-testid="header-lang-select"
+                data-testid="footer-lang-select"
                 aria-label={t('selectLanguage')}
                 value={lang}
                 onChange={(e) => onLangChange(e.target.value as SupportedLang)}
-                className="bg-transparent font-semibold text-[#2B3656] focus:outline-none cursor-pointer w-[96px] sm:w-auto sm:max-w-[152px] min-w-0 truncate"
+                className="bg-[#2B3656] text-white font-semibold focus:outline-none cursor-pointer"
               >
                 {LANGUAGES.map((l) => (
                   <option key={l.code} value={l.code}>
@@ -176,841 +1102,6 @@ export function LandingPage({
                 ))}
               </select>
             </label>
-
-            <button
-              type="button"
-              onClick={onOpenLogin}
-              className="hidden md:inline-flex px-3 py-2 text-sm font-semibold text-[#2B3656] hover:text-[#5B84BF] transition-colors whitespace-nowrap shrink-0"
-            >
-              {t('login')}
-            </button>
-            <button
-              type="button"
-              onClick={onStartSignup}
-              aria-label={t('startFree')}
-              className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:h-auto sm:w-auto sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white text-xs sm:text-sm font-semibold mg-btn-shadow hover:opacity-95 active:scale-[0.98] transition whitespace-nowrap shrink-0"
-            >
-              <span className="hidden sm:inline">{t('startFree')}</span>
-              <ArrowRight size={15} className="shrink-0" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mg-wave-canvas">
-        {/* Section 1: Hero */}
-        <section className="relative overflow-hidden pt-10 pb-14 sm:pt-16 sm:pb-22">
-          <div
-            className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-[#99BEE0]/25 blur-3xl"
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute bottom-0 -left-16 h-80 w-80 rounded-full bg-[#E8BCC8]/28 blur-3xl"
-            aria-hidden="true"
-          />
-
-          <div className="max-w-[1280px] mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6 space-y-6 min-w-0"
-            >
-              <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold text-[#46567F]">
-                <span className="px-2 py-0.5 rounded-md bg-[#E8BCC8]/40 text-[#2B3656] font-bold">
-                  {t('heroPillNew')}
-                </span>
-                <span className="break-words">{t('heroPillText')}</span>
-              </div>
-
-              <h1
-                className="font-display font-extrabold text-[#2B3656] tracking-[-0.03em] leading-[1.12] break-words"
-                style={{ fontSize: 'clamp(2.1rem, 4.1vw, 3.65rem)', textWrap: 'balance' }}
-              >
-                {t('heroHeadline')}
-              </h1>
-
-              <p className="text-base sm:text-lg text-[#46567F] leading-relaxed max-w-xl break-words">
-                {t('heroSubhead')}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={onOpenLocalWorker}
-                  className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white text-sm sm:text-base font-semibold mg-btn-shadow hover:opacity-95 active:scale-[0.98] transition"
-                >
-                  <span>{t('heroCtaPrimary')}</span>
-                  <ArrowRight size={17} className="shrink-0" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenLogin}
-                  className="inline-flex items-center justify-center px-5 py-3.5 rounded-2xl bg-white border border-[#D5DDEE] text-[#2B3656] text-sm sm:text-base font-semibold hover:bg-[#EFF4FE] active:scale-[0.98] transition"
-                >
-                  {t('heroCtaSecondary')}
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenMobilePreview}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl text-[#46567F] hover:text-[#2B3656] hover:bg-white/80 text-sm font-semibold transition"
-                >
-                  <Smartphone size={16} className="shrink-0" aria-hidden="true" />
-                  <span>{t('openMobilePreview')}</span>
-                </button>
-              </div>
-
-              <div className="pt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#6B7794]">
-                <span>{t('heroMeta1')}</span>
-                <span aria-hidden="true">·</span>
-                <span>{t('heroMeta2')}</span>
-                <span aria-hidden="true">·</span>
-                <span>{t('heroMeta3')}</span>
-              </div>
-            </motion.div>
-
-            {/* Hero Right Visual Stage: Navy Guilloche Payroll Card + Editorial Shield Art */}
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6 min-w-0"
-            >
-              <div className="relative rounded-[32px] bg-gradient-to-br from-[#2B3656] via-[#343F5C] to-[#46567F] mg-guilloche p-5 sm:p-7 text-white shadow-[0_28px_60px_-24px_rgba(43,54,86,0.55)]">
-                <div className="flex items-center justify-between gap-4 pb-5 border-b border-white/15">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-[#99BEE0] break-words">
-                      {t('heroCardSub')}
-                    </p>
-                    <h2 className="font-display text-lg sm:text-xl font-bold mt-1 break-words">
-                      {t('heroCardTitle')}
-                    </h2>
-                    <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#E8BCC8]">
-                      <ShieldCheck size={15} aria-hidden="true" />
-                      <span>{t('heroCardLocal')}</span>
-                    </span>
-                  </div>
-                  <div className="hidden sm:flex h-24 w-28 rounded-2xl bg-white/95 p-1.5 items-center justify-center shrink-0 shadow-md">
-                    <HeroShieldIllustration className="w-full h-full" />
-                  </div>
-                </div>
-
-                {/* Primary discrepancy readout */}
-                <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="rounded-2xl bg-white/10 p-3.5 sm:p-4 border border-white/10 min-w-0">
-                    <p className="text-xs text-[#D9EBFB] break-words">{t('heroExpected')}</p>
-                    <p className="font-display text-lg font-extrabold mt-1 tabular-nums whitespace-nowrap">
-                      8.420.000 ₫
-                    </p>
-                    <p className="text-[11px] text-white/75 mt-1 break-words">
-                      {t('heroExpectedHint')}
-                    </p>
-                  </div>
-                  <div className="rounded-2xl bg-white/10 p-3.5 sm:p-4 border border-white/10 min-w-0">
-                    <p className="text-xs text-[#D9EBFB] break-words">{t('heroReceived')}</p>
-                    <p className="font-display text-lg font-extrabold mt-1 tabular-nums whitespace-nowrap">
-                      7.180.000 ₫
-                    </p>
-                    <p className="text-[11px] text-white/75 mt-1 break-words">
-                      {t('heroReceivedHint')}
-                    </p>
-                  </div>
-                  <div className="rounded-2xl bg-[#FDECEF] text-[#9B2C3F] p-3.5 sm:p-4 min-w-0">
-                    <p className="text-xs font-semibold break-words">{t('heroDiff')}</p>
-                    <p className="font-display text-lg font-extrabold mt-1 tabular-nums whitespace-nowrap">
-                      −1.240.000 ₫
-                    </p>
-                    <p className="text-[11px] font-medium mt-1 break-words">{t('heroDiffHint')}</p>
-                  </div>
-                </div>
-
-                {/* Floating Evidence & Contract Summary Rows */}
-                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="mg-animate-float rounded-2xl bg-white/95 text-[#2B3656] p-4 shadow-lg min-w-0">
-                    <div className="flex items-center justify-between gap-2 text-xs text-[#6B7794]">
-                      <span className="truncate">{t('heroVaultLabel')}</span>
-                      <span className="font-mono text-[#25775C] font-semibold shrink-0">SHA-256</span>
-                    </div>
-                    <p className="font-semibold text-sm mt-1 break-words">{t('heroVaultTitle')}</p>
-                    <p className="text-xs text-[#6B7794] mt-1 break-words">{t('heroVaultSub')}</p>
-                  </div>
-                  <div className="mg-animate-float-delayed rounded-2xl bg-white/95 text-[#2B3656] p-4 shadow-lg min-w-0">
-                    <div className="flex items-center justify-between gap-2 text-xs text-[#6B7794]">
-                      <span className="truncate">{t('heroContractLabel')}</span>
-                      <span className="text-[#9A6A12] font-semibold shrink-0">
-                        {t('heroContractWarn')}
-                      </span>
-                    </div>
-                    <p className="font-semibold text-sm mt-1 break-words">
-                      {t('heroContractTitle')}
-                    </p>
-                    <p className="text-xs text-[#6B7794] mt-1 break-words">{t('heroContractSub')}</p>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </section>
-
-        {/* Section 2: Localized Marquee Country Strip */}
-        <section
-          aria-label={t('covEyebrow')}
-          className="border-y border-[#E2E8F4] bg-white/75 py-4 overflow-hidden"
-        >
-          <div className="flex w-max mg-animate-marquee gap-10 text-sm font-semibold text-[#46567F]">
-            {[...CORRIDOR_CODES, ...CORRIDOR_CODES].map((code, idx) => (
-              <span key={`${code}-${idx}`} className="inline-flex items-center gap-3 shrink-0">
-                <span>{countryLabel(code)}</span>
-                <span className="text-[#99BEE0]" aria-hidden="true">
-                  ·
-                </span>
-              </span>
-            ))}
-          </div>
-        </section>
-
-        {/* Section 3: 4 Core Trust Metrics Strip */}
-        <section className="max-w-[1280px] mx-auto px-5 sm:px-8 py-12">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 bg-white rounded-3xl border border-[#E2E8F4] divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F4] mg-card-shadow">
-            {[
-              { value: t('metric1Val'), label: t('metric1Desc') },
-              { value: t('metric2Val'), label: t('metric2Desc') },
-              { value: t('metric3Val'), label: t('metric3Desc') },
-              { value: t('metric4Val'), label: t('metric4Desc') },
-            ].map((item) => (
-              <div key={item.value} className="p-6 min-w-0">
-                <p className="font-display text-2xl sm:text-3xl font-extrabold text-[#2B3656] break-words">
-                  {item.value}
-                </p>
-                <p className="text-xs sm:text-sm text-[#6B7794] mt-1.5 leading-relaxed break-words">
-                  {item.label}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Section 4: Asymmetric 12-Col Editorial Bento Features Grid with Pastel SVG Art */}
-        <section id="features" className="max-w-[1280px] mx-auto px-5 sm:px-8 py-12 space-y-8">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold text-[#5B84BF]">{t('featuresEyebrow')}</p>
-            <h2
-              className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#2B3656] mt-2 break-words"
-              style={{ textWrap: 'balance' }}
-            >
-              {t('featuresTitle')}
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12 gap-5">
-            {/* 1. PayGuard AI (7 cols) */}
-            <div className="md:col-span-6 lg:col-span-7 bg-white rounded-[28px] border border-[#E2E8F4] p-6 sm:p-7 mg-card-shadow hover:-translate-y-1 transition-transform flex flex-col justify-between gap-5">
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
-                <div className="sm:col-span-7 space-y-3 min-w-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EFF4FE] text-[#5B84BF]">
-                      <Wallet size={21} aria-hidden="true" />
-                    </div>
-                    <span className="text-xs font-semibold text-[#9B2C3F]">{t('feat1Tag')}</span>
-                  </div>
-                  <h3 className="font-display text-xl font-bold break-words">{t('feat1Title')}</h3>
-                  <p className="text-sm text-[#6B7794] leading-relaxed break-words">
-                    {t('feat1Desc')}
-                  </p>
-                </div>
-                <div className="sm:col-span-5 rounded-2xl bg-[#EFF4FE]/75 border border-[#E2E8F4] p-3 flex items-center justify-center">
-                  <PayrollCheckIllustration className="w-full max-w-[200px] h-auto" />
-                </div>
-              </div>
-              <div className="pt-4 border-t border-[#E2E8F4] grid grid-cols-3 gap-3 text-sm tabular-nums">
-                <div className="min-w-0">
-                  <span className="text-xs text-[#6B7794] block truncate">{t('feat1Col1')}</span>
-                  <strong className="font-display text-base sm:text-lg text-[#2B3656] whitespace-nowrap">
-                    8.420.000 ₫
-                  </strong>
-                </div>
-                <div className="min-w-0">
-                  <span className="text-xs text-[#6B7794] block truncate">{t('feat1Col2')}</span>
-                  <strong className="font-display text-base sm:text-lg text-[#5B84BF] whitespace-nowrap">
-                    7.180.000 ₫
-                  </strong>
-                </div>
-                <div className="min-w-0">
-                  <span className="text-xs text-[#6B7794] block truncate">{t('feat1Col3')}</span>
-                  <strong className="font-display text-base sm:text-lg text-[#9B2C3F] whitespace-nowrap">
-                    −1.240.000 ₫
-                  </strong>
-                </div>
-              </div>
-            </div>
-
-            {/* 2. Legal Compass (5 cols) */}
-            <div className="md:col-span-6 lg:col-span-5 bg-white rounded-[28px] border border-[#E2E8F4] p-6 sm:p-7 mg-card-shadow hover:-translate-y-1 transition-transform flex flex-col justify-between gap-4">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EFF4FE] text-[#5B84BF] shrink-0">
-                    <Scale size={21} aria-hidden="true" />
-                  </div>
-                  <div className="h-16 w-24 rounded-2xl bg-[#F5F2FA] border border-[#DBD4E6]/70 p-1 flex items-center justify-center shrink-0">
-                    <JurisdictionLawIllustration className="w-full h-full" />
-                  </div>
-                </div>
-                <h3 className="font-display text-xl font-bold break-words">{t('feat2Title')}</h3>
-                <p className="text-sm text-[#6B7794] leading-relaxed break-words">{t('feat2Desc')}</p>
-              </div>
-              <div className="pt-4 border-t border-[#E2E8F4] text-xs text-[#46567F] space-y-1.5">
-                <p className="break-words">{t('feat2Line1')}</p>
-                <p className="break-words">{t('feat2Line2')}</p>
-              </div>
-            </div>
-
-            {/* 3. Evidence Vault (4 cols) */}
-            <div className="md:col-span-3 lg:col-span-4 bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow hover:-translate-y-1 transition-transform flex flex-col justify-between gap-4">
-              <div className="space-y-3">
-                <div className="rounded-2xl bg-[#EFF4FE]/70 border border-[#E2E8F4] p-3 flex items-center justify-center h-36">
-                  <PrivacyLockIllustration className="h-28 w-auto" />
-                </div>
-                <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#5B84BF]">
-                  <Lock size={15} aria-hidden="true" />
-                  <span>SHA-256</span>
-                </div>
-                <h3 className="font-display text-xl font-bold break-words">{t('feat3Title')}</h3>
-                <p className="text-sm text-[#6B7794] leading-relaxed break-words">{t('feat3Desc')}</p>
-              </div>
-              <div className="pt-3 border-t border-[#E2E8F4] text-xs font-mono text-[#46567F] flex items-center justify-between gap-2">
-                <span className="truncate">{t('feat3Meta')}</span>
-                <span className="text-[#25775C] shrink-0">{t('feat3Locked')}</span>
-              </div>
-            </div>
-
-            {/* 4. Specialist Support (4 cols) */}
-            <div className="md:col-span-3 lg:col-span-4 bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow hover:-translate-y-1 transition-transform flex flex-col justify-between gap-4">
-              <div className="space-y-3">
-                <div className="rounded-2xl bg-[#FDECEF]/65 border border-[#E8BCC8]/60 p-3 flex items-center justify-center h-36">
-                  <SpecialistSupportIllustration className="h-28 w-auto" />
-                </div>
-                <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#9B2C3F]">
-                  <HeartHandshake size={15} aria-hidden="true" />
-                  <span>6/6</span>
-                </div>
-                <h3 className="font-display text-xl font-bold break-words">{t('feat4Title')}</h3>
-                <p className="text-sm text-[#6B7794] leading-relaxed break-words">{t('feat4Desc')}</p>
-              </div>
-              <div className="pt-3 border-t border-[#E2E8F4] text-xs text-[#46567F] break-words">
-                {t('feat4Meta')}
-              </div>
-            </div>
-
-            {/* 5. Privacy Dark Card (4 cols) */}
-            <div className="md:col-span-6 lg:col-span-4 rounded-[28px] bg-gradient-to-br from-[#2B3656] via-[#343F5C] to-[#46567F] mg-guilloche text-white p-6 shadow-lg hover:-translate-y-1 transition-transform flex flex-col justify-between gap-4">
-              <div className="space-y-3">
-                <div className="rounded-2xl bg-white/95 p-3 flex items-center justify-center h-36">
-                  <HeroShieldIllustration className="h-28 w-auto" />
-                </div>
-                <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#E8BCC8]">
-                  <HardDrive size={15} aria-hidden="true" />
-                  <span>Z0 Local-First</span>
-                </div>
-                <h3 className="font-display text-xl font-bold break-words">{t('feat5Title')}</h3>
-                <p className="text-sm text-white/80 leading-relaxed break-words">{t('feat5Desc')}</p>
-              </div>
-              <div className="pt-3 border-t border-white/15 text-xs text-[#99BEE0] break-words">
-                {t('feat5Meta')}
-              </div>
-            </div>
-
-            {/* 6. 8 Languages (5 cols) */}
-            <div className="md:col-span-3 lg:col-span-5 bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow hover:-translate-y-1 transition-transform flex items-center gap-4">
-              <div className="flex-1 space-y-2.5 min-w-0">
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EFF4FE] text-[#5B84BF]">
-                  <Globe size={19} aria-hidden="true" />
-                </div>
-                <h3 className="font-display text-xl font-bold break-words">{t('feat6Title')}</h3>
-                <p className="text-sm text-[#6B7794] leading-relaxed break-words">{t('feat6Desc')}</p>
-              </div>
-              <div className="hidden sm:flex h-28 w-28 rounded-2xl bg-[#EFF4FE]/75 border border-[#E2E8F4] p-2 items-center justify-center shrink-0">
-                <CorridorGlobeIllustration className="w-full h-full" />
-              </div>
-            </div>
-
-            {/* 7. Contract DNA (7 cols) */}
-            <div className="md:col-span-3 lg:col-span-7 bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow hover:-translate-y-1 transition-transform">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EFF4FE] text-[#5B84BF]">
-                  <FileSearch size={20} aria-hidden="true" />
-                </div>
-                <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
-                  <StatusLabel tone="ok" label={t('statusRead')} />
-                  <StatusLabel tone="warn" label={t('statusNeedsQuestion')} />
-                  <StatusLabel tone="neutral" label={t('statusInsufficient')} />
-                </div>
-              </div>
-              <h3 className="font-display text-xl font-bold mt-4 break-words">{t('feat7Title')}</h3>
-              <p className="text-sm text-[#6B7794] mt-2 leading-relaxed break-words">
-                {t('feat7Desc')}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 5: 3 Steps with Rotated Editorial Number Badges */}
-        <section id="how-it-works" className="max-w-[1280px] mx-auto px-5 sm:px-8 py-12">
-          <div className="bg-white rounded-[32px] border border-[#E2E8F4] mg-card-shadow overflow-hidden">
-            <div className="px-6 sm:px-10 pt-8 pb-6 border-b border-[#E2E8F4]">
-              <p className="text-xs font-semibold text-[#5B84BF]">{t('howEyebrow')}</p>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#2B3656] mt-1 break-words">
-                {t('howTitle')}
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F4]">
-              {[
-                {
-                  num: '01',
-                  tilt: '-rotate-3 bg-[#EFF4FE] text-[#2B3656]',
-                  title: t('step1Title'),
-                  desc: t('step1Desc'),
-                },
-                {
-                  num: '02',
-                  tilt: 'rotate-2 bg-[#F5F2FA] text-[#2B3656]',
-                  title: t('step2Title'),
-                  desc: t('step2Desc'),
-                },
-                {
-                  num: '03',
-                  tilt: '-rotate-2 bg-[#FDECEF] text-[#9B2C3F]',
-                  title: t('step3Title'),
-                  desc: t('step3Desc'),
-                },
-              ].map((step) => (
-                <div key={step.num} className="p-6 sm:p-8 space-y-4">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl font-display text-xl font-extrabold shadow-xs ${step.tilt}`}
-                    >
-                      {step.num}
-                    </span>
-                    <span className="hidden md:block flex-1 border-t border-dashed border-[#D5DDEE]" />
-                  </div>
-                  <h3 className="font-display text-xl font-bold text-[#2B3656] break-words">
-                    {step.title}
-                  </h3>
-                  <p className="text-sm text-[#6B7794] leading-relaxed break-words">{step.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Section 6: 6-Country Law Coverage */}
-        <section id="law-coverage" className="max-w-[1280px] mx-auto px-5 sm:px-8 py-12">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-4 space-y-3">
-              <p className="text-xs font-semibold text-[#5B84BF]">{t('covEyebrow')}</p>
-              <h2 className="font-display text-3xl font-extrabold tracking-tight text-[#2B3656] break-words">
-                {t('covTitle')}
-              </h2>
-              <p className="text-sm text-[#6B7794] leading-relaxed break-words">{t('covDesc')}</p>
-            </div>
-            <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {lawCoverageItems.map((c) => (
-                <div
-                  key={c.code}
-                  className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow hover:-translate-y-1 transition-transform flex flex-col justify-between gap-3"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display text-lg font-bold text-[#2B3656] break-words">
-                        {countryLabel(c.code)}
-                      </h3>
-                      <span className="font-mono text-xs text-[#6B7794] shrink-0">{c.code}</span>
-                    </div>
-                    <div className="mt-2">
-                      <StatusLabel
-                        tone={
-                          c.status === 'approved'
-                            ? 'ok'
-                            : c.status === 'pending'
-                            ? 'warn'
-                            : 'neutral'
-                        }
-                        label={c.statusLabel}
-                      />
-                    </div>
-                    <p className="text-xs text-[#6B7794] mt-3 leading-relaxed break-words">{c.note}</p>
-                  </div>
-                  <p className="text-[11px] font-mono text-[#6B7794] pt-2 border-t border-[#E2E8F4]">
-                    {c.version}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Section 7: Data Belongs to You (Dark Trust Zone Section) */}
-        <section id="privacy" className="max-w-[1280px] mx-auto px-5 sm:px-8 py-12">
-          <div className="rounded-[36px] bg-gradient-to-br from-[#2B3656] via-[#343F5C] to-[#46567F] mg-guilloche text-white p-7 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-xl">
-            <div className="lg:col-span-5 space-y-5">
-              <p className="text-xs font-semibold text-[#E8BCC8]">{t('privEyebrow')}</p>
-              <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight break-words">
-                {t('privTitle')}
-              </h2>
-              <ul className="space-y-2.5 text-sm text-white/85">
-                {[t('privBullet1'), t('privBullet2'), t('privBullet3')].map((line) => (
-                  <li key={line} className="flex items-start gap-2.5">
-                    <CheckCircle2 size={17} className="text-[#5DBB9C] mt-0.5 shrink-0" />
-                    <span className="break-words">{line}</span>
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                onClick={onStartSignup}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#E8BCC8] text-[#2B3656] font-semibold text-sm hover:opacity-95 transition"
-              >
-                <span>{t('privCta')}</span>
-                <ArrowRight size={15} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {[
-                { title: t('zone0Title'), sub: t('zone0Sub'), desc: t('zone0Desc') },
-                { title: t('zone1Title'), sub: t('zone1Sub'), desc: t('zone1Desc') },
-                { title: t('zone2Title'), sub: t('zone2Sub'), desc: t('zone2Desc') },
-                { title: t('zone3Title'), sub: t('zone3Sub'), desc: t('zone3Desc') },
-              ].map((z) => (
-                <div
-                  key={z.sub}
-                  className="rounded-3xl bg-white/10 border border-white/15 p-5 space-y-2"
-                >
-                  <p className="text-xs font-semibold text-[#99BEE0]">{z.sub}</p>
-                  <h3 className="font-display text-lg font-bold break-words">{z.title}</h3>
-                  <p className="text-xs text-white/80 leading-relaxed break-words">{z.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Section 8: Other Two Roles (Specialist & Admin) */}
-        <section className="max-w-[1280px] mx-auto px-5 sm:px-8 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-7 mg-card-shadow flex flex-col justify-between gap-6">
-              <div className="space-y-3">
-                <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EFF4FE] text-[#5B84BF]">
-                  <UserCheck size={20} aria-hidden="true" />
-                </div>
-                <h3 className="font-display text-2xl font-bold break-words">{t('roleSpecTitle')}</h3>
-                <p className="text-sm text-[#6B7794] leading-relaxed break-words">
-                  {t('roleSpecDesc')}
-                </p>
-                <ul className="text-sm text-[#343F5C] space-y-1.5 pt-1">
-                  <li>· {t('roleSpecB1')}</li>
-                  <li>· {t('roleSpecB2')}</li>
-                  <li>· {t('roleSpecB3')}</li>
-                </ul>
-              </div>
-              <div>
-                <button
-                  type="button"
-                  onClick={() => onOpenPrivilegedAuth('specialist')}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border border-[#D5DDEE] bg-white text-sm font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
-                >
-                  <span>{t('roleSpecBtn')}</span>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-7 mg-card-shadow flex flex-col justify-between gap-6">
-              <div className="space-y-3">
-                <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EFF4FE] text-[#5B84BF]">
-                  <Building2 size={20} aria-hidden="true" />
-                </div>
-                <h3 className="font-display text-2xl font-bold break-words">
-                  {t('roleAdminTitle')}
-                </h3>
-                <p className="text-sm text-[#6B7794] leading-relaxed break-words">
-                  {t('roleAdminDesc')}
-                </p>
-                <ul className="text-sm text-[#343F5C] space-y-1.5 pt-1">
-                  <li>· {t('roleAdminB1')}</li>
-                  <li>· {t('roleAdminB2')}</li>
-                  <li>· {t('roleAdminB3')}</li>
-                </ul>
-              </div>
-              <div>
-                <button
-                  type="button"
-                  onClick={() => onOpenPrivilegedAuth('admin')}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border border-[#D5DDEE] bg-white text-sm font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
-                >
-                  <span>{t('roleAdminBtn')}</span>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 9: Illustrative Scenarios */}
-        <section className="max-w-[1280px] mx-auto px-5 sm:px-8 py-12 space-y-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#5B84BF]">{t('scenEyebrow')}</p>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#2B3656] mt-1 break-words">
-                {t('scenTitle')}
-              </h2>
-            </div>
-            <p className="text-xs font-medium text-[#6B7794]">{t('scenDisclaimer')}</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {[
-              { quote: t('scen1Quote'), meta: t('scen1Meta') },
-              { quote: t('scen2Quote'), meta: t('scen2Meta') },
-              { quote: t('scen3Quote'), meta: t('scen3Meta') },
-            ].map((item) => (
-              <div
-                key={item.meta}
-                className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col justify-between gap-4"
-              >
-                <p className="text-sm text-[#343F5C] leading-relaxed break-words">{item.quote}</p>
-                <p className="text-xs font-semibold text-[#6B7794] pt-3 border-t border-[#E2E8F4] break-words">
-                  {item.meta}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Section 10: Mobile App Showcase with Editorial Illustration */}
-        <section className="max-w-[1280px] mx-auto px-5 sm:px-8 py-12">
-          <div className="rounded-[32px] bg-[#2B3656] mg-guilloche text-white p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-8 space-y-4">
-              <p className="text-xs font-semibold text-[#99BEE0]">{t('mobileShowcaseEyebrow')}</p>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold break-words">
-                {t('mobileShowcaseTitle')}
-              </h2>
-              <p className="text-sm text-white/80 leading-relaxed max-w-xl break-words">
-                {t('mobileShowcaseDesc')}
-              </p>
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={onOpenMobilePreview}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white text-[#2B3656] text-sm font-semibold hover:bg-[#EFF4FE] transition"
-                >
-                  <Smartphone size={16} aria-hidden="true" />
-                  <span>{t('mobileShowcaseBtn')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNotify(t('mobileStoreToast'), 'info')}
-                  className="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/10 border border-white/20 text-white text-sm font-semibold hover:bg-white/15 transition"
-                >
-                  <span>App Store / Google Play</span>
-                </button>
-              </div>
-            </div>
-            <div className="lg:col-span-4 flex justify-center">
-              <div className="rounded-3xl bg-white/95 p-4 shadow-xl w-full max-w-[240px]">
-                <MobileAppIllustration className="w-full h-auto" />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 11: FAQ Accordion */}
-        <section id="faq" className="max-w-[920px] mx-auto px-5 sm:px-8 py-12 space-y-6">
-          <div className="text-center space-y-2">
-            <p className="text-xs font-semibold text-[#5B84BF]">{t('faqEyebrow')}</p>
-            <h2 className="font-display text-3xl font-extrabold text-[#2B3656] break-words">
-              {t('faqTitle')}
-            </h2>
-          </div>
-          <div className="bg-white rounded-3xl border border-[#E2E8F4] divide-y divide-[#E2E8F4] mg-card-shadow overflow-hidden">
-            {faqItems.map((item, idx) => {
-              const isOpen = openFaq === idx;
-              return (
-                <div key={item.q}>
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="w-full px-6 py-5 flex items-center justify-between gap-4 text-left hover:bg-[#F8FAFE] transition-colors"
-                  >
-                    <span className="font-semibold text-sm sm:text-base text-[#2B3656] break-words">
-                      {item.q}
-                    </span>
-                    <ChevronDown
-                      size={18}
-                      className={`text-[#5B84BF] shrink-0 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
-                  {isOpen && (
-                    <div className="px-6 pb-5 text-sm text-[#46567F] leading-relaxed break-words">
-                      {item.a}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Section 12: Final CTA Banner */}
-        <section className="max-w-[1280px] mx-auto px-5 sm:px-8 py-12">
-          <div className="rounded-[36px] bg-gradient-to-r from-[#DBD4E6] via-[#E8BCC8] to-[#99BEE0] p-7 sm:p-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
-              <div className="hidden sm:flex h-24 w-28 rounded-3xl bg-white/90 p-2 items-center justify-center shrink-0 shadow-sm">
-                <AccountReadyIllustration className="w-full h-full" />
-              </div>
-              <div className="space-y-2 max-w-xl">
-                <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-[#2B3656] tracking-tight break-words">
-                  {t('finalCtaTitle')}
-                </h2>
-                <p className="text-sm sm:text-base text-[#343F5C] break-words">
-                  {t('finalCtaDesc')}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={onStartSignup}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-[#2B3656] text-white text-sm font-semibold mg-btn-shadow hover:opacity-95 transition"
-              >
-                <span>{t('finalCtaBtn')}</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={onOpenLogin}
-                className="inline-flex items-center px-5 py-3.5 rounded-2xl bg-white text-[#2B3656] text-sm font-semibold hover:bg-[#EFF4FE] transition"
-              >
-                <span>{t('login')}</span>
-              </button>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      {/* Section 13: Quiet Footer + Emergency Banner + Synced Language Picker */}
-      <footer className="mt-12 bg-white border-t border-[#E2E8F4]">
-        <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-12 space-y-10">
-          <div className="rounded-2xl bg-[#FDECEF] border border-[#E8BCC8] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <ShieldAlert size={20} className="text-[#9B2C3F] mt-0.5 shrink-0" />
-              <p className="text-sm text-[#9B2C3F] break-words">
-                <strong>{t('emergencyTitle')}</strong> {t('emergencyDesc')}
-              </p>
-            </div>
-            <a
-              href="tel:1955"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9B2C3F] text-white text-xs font-semibold whitespace-nowrap shrink-0 hover:opacity-90"
-            >
-              <PhoneCall size={14} aria-hidden="true" />
-              <span>{t('call1955')}</span>
-            </a>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
-            <div className="lg:col-span-2 space-y-4">
-              <BrandMark />
-              <p className="text-sm text-[#6B7794] leading-relaxed max-w-sm break-words">
-                {t('footerDesc')}
-              </p>
-              <form onSubmit={handleNewsletter} className="flex flex-wrap sm:flex-nowrap items-center gap-2 max-w-sm">
-                <label htmlFor="mg-newsletter" className="sr-only">
-                  {t('newsletterPlaceholder')}
-                </label>
-                <input
-                  id="mg-newsletter"
-                  type="email"
-                  value={newsletterEmail}
-                  onChange={(e) => setNewsletterEmail(e.target.value)}
-                  placeholder={t('newsletterPlaceholder')}
-                  className="flex-1 min-w-[180px] h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF]"
-                />
-                <button
-                  type="submit"
-                  className="h-11 px-4 rounded-xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-90 whitespace-nowrap shrink-0"
-                >
-                  {newsletterDone ? t('newsletterDone') : t('newsletterBtn')}
-                </button>
-              </form>
-            </div>
-
-            {[
-              {
-                heading: t('footerCol1'),
-                links: [
-                  t('footerLinkPay'),
-                  t('footerLinkContract'),
-                  t('footerLinkVault'),
-                  t('footerLinkLaw'),
-                  t('footerLinkSpec'),
-                ],
-              },
-              {
-                heading: t('footerCol2'),
-                links: [
-                  t('footerLinkGuide'),
-                  t('footerLinkRights'),
-                  t('footerLinkHrDraft'),
-                  t('footerLinkEmergency'),
-                ],
-              },
-              {
-                heading: t('footerCol3'),
-                links: [
-                  t('footerLinkZones'),
-                  t('footerLinkTerms'),
-                  t('footerLinkPrivacy'),
-                  t('footerLinkDisclaimer'),
-                ],
-              },
-            ].map((col) => (
-              <div key={col.heading} className="space-y-3">
-                <h3 className="text-xs font-bold text-[#2B3656]">{col.heading}</h3>
-                <ul className="space-y-2 text-sm text-[#6B7794]">
-                  {col.links.map((label) => (
-                    <li key={label}>
-                      <button
-                        type="button"
-                        onClick={() => onNotify(t('footerLinkToast', { label }), 'info')}
-                        className="hover:text-[#2B3656] transition-colors text-left break-words"
-                      >
-                        {label}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-
-          <div className="pt-6 border-t border-[#E2E8F4] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#6B7794]">
-            <p className="break-words">{t('footerCopyright')}</p>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F8FAFE] border border-[#E2E8F4]">
-              <Sparkles size={13} className="text-[#5B84BF] shrink-0" aria-hidden="true" />
-              <select
-                data-testid="footer-lang-select"
-                aria-label={t('selectLanguage')}
-                value={lang}
-                onChange={(e) => onLangChange(e.target.value as SupportedLang)}
-                className="bg-transparent font-semibold text-[#2B3656] focus:outline-none cursor-pointer"
-              >
-                {LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
         </div>
       </footer>

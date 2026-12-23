@@ -103,7 +103,7 @@ function MigrantGuardAppInner() {
 
   return (
     <>
-      <AnimatePresence mode="wait">
+      <AnimatePresence mode="wait" initial={false}>
         {view === 'landing' && (
           <motion.div
             key="landing"

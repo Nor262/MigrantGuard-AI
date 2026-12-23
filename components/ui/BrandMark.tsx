@@ -1,48 +1,61 @@
 'use client';
 
-import { ShieldCheck } from 'lucide-react';
+import Image from 'next/image';
 
 interface BrandMarkProps {
   inverted?: boolean;
   size?: 'sm' | 'md' | 'lg';
+  subtitle?: string;
   onClick?: () => void;
 }
 
 export function BrandMark({
   inverted = false,
   size = 'md',
+  subtitle,
   onClick,
 }: BrandMarkProps) {
-  const iconBox =
+  const imgDim = size === 'lg' ? 42 : size === 'sm' ? 34 : 38;
+  const imgClass =
     size === 'lg'
-      ? 'h-12 w-12 rounded-2xl'
+      ? 'w-[42px] h-[42px]'
       : size === 'sm'
-      ? 'h-8 w-8 rounded-xl'
-      : 'h-9 w-9 rounded-xl';
-  const iconSize = size === 'lg' ? 24 : size === 'sm' ? 16 : 18;
+      ? 'w-[34px] h-[34px]'
+      : 'w-8 h-8 sm:w-[38px] sm:h-[38px]';
   const textSize =
-    size === 'lg' ? 'text-2xl' : size === 'sm' ? 'text-base' : 'text-lg';
+    size === 'lg'
+      ? 'text-[22px]'
+      : size === 'sm'
+      ? 'text-[17px]'
+      : 'text-[16.5px] sm:text-[20px]';
 
   const content = (
-    <span className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0">
-      <span
-        className={`${iconBox} inline-flex items-center justify-center shrink-0 ${
-          inverted
-            ? 'bg-white/15 text-white ring-1 ring-white/20'
-            : 'bg-gradient-to-br from-[#2B3656] via-[#343F5C] to-[#5B84BF] text-white shadow-sm'
-        }`}
-      >
-        <ShieldCheck size={iconSize} strokeWidth={2} aria-hidden="true" />
-      </span>
-      <span
-        className={`font-display font-extrabold tracking-tight ${textSize} ${
-          inverted ? 'text-white' : 'text-[#2B3656]'
-        }`}
-      >
-        MigrantGuard{' '}
-        <span className={inverted ? 'text-[#E8BCC8]' : 'text-[#D98BA6]'}>
-          AI
+    <span className="inline-flex items-center gap-2.5 shrink-0 min-w-0">
+      <Image
+        src="/mg-logo.png"
+        alt=""
+        width={imgDim}
+        height={imgDim}
+        referrerPolicy="no-referrer"
+        priority
+        className={`shrink-0 block select-none object-contain aspect-square ${imgClass}`}
+      />
+      <span className="flex flex-col min-w-0">
+        <span
+          className={`font-display font-extrabold tracking-[-0.02em] leading-[1.12] whitespace-nowrap ${textSize} ${
+            inverted ? 'text-white' : 'text-[#2B3656]'
+          }`}
+        >
+          MigrantGuard{' '}
+          <span className={inverted ? 'text-[#F3C6D3]' : 'text-[#D98BA6]'}>
+            AI
+          </span>
         </span>
+        {subtitle && (
+          <span className="text-[10.5px] font-medium text-[#8F9CC8] leading-tight mt-0.5 line-clamp-2">
+            {subtitle}
+          </span>
+        )}
       </span>
     </span>
   );

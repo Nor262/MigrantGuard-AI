@@ -1,31 +1,32 @@
 # Security Summary
 
-MigrantGuard AI protects worker privacy, role boundaries, and account access with server-enforced safeguards verified across both unit tests and live API checks:
+MigrantGuard AI protects worker privacy, role boundaries, and account access with server-enforced safeguards verified across unit tests, build checks, and live API verification:
 
-- **Strict Account Isolation & Role Boundaries:** Worker accounts can only view and manage their own consent grants and support cases. Self-registration always assigns the standard worker role, while Specialist and Administrator workspaces require separate server-verified access codes (configured via environment secrets or a one-time first-run setup that locks permanently once claimed).
+- **Strict Account Isolation & Specialist Recipient Binding:** Worker accounts can only view and manage their own consent grants and support cases. Support Specialists can only access cases linked to an active specialist-scoped grant expressly issued to them—blocking cross-specialist access and preventing specialists from reading family-only financial grants. Self-registration always assigns the standard worker role, while Specialist and Administrator workspaces require separate server-verified access codes.
 - **Admin Zero-Visibility Over Personal Cases:** System Administrators can govern Law Packs, privacy floors, and verified directories, but the server blocks Admin accounts from reading or modifying personal worker cases or consent grants and records every blocked attempt in the append-only audit log.
-- **Verified Recovery, Password Reset & Instant Session Revocation:** Sign-up OTP checks, password resets, and 12-word recovery phrases are verified against server-side cryptographic hashes and expiring challenges using constant-time comparison. Resetting a password immediately invalidates previously issued session tokens, and auth tokens stay in memory rather than browser storage.
-- **Privacy-Preserving Sharing & Request Protection:** Selective disclosure grants default to 14 days and can be revoked instantly to lock Specialist access. All state-changing API routes verify same-origin requests, recursively reject malformed object-prototype keys, sanitize user text, and keep AI service keys strictly on the server without exposing raw upstream errors.
+- **Hardened Password Reset, Recovery & Rate Limiting:** Password resets never expose reset codes in API responses and return uniform acknowledgements to prevent account discovery. Resetting a password requires verifying the account's 12-word recovery phrase against its server-side cryptographic hash, invalidates all previously issued session tokens immediately, enforces a 5-attempt lockout on sign-up verification challenges, and applies sliding-window rate limiting on authentication and anonymous radar endpoints.
+- **Immutable Revocation & Input Bounds:** Permanently revoked consent grants cannot be re-activated via extension requests. Anonymous Wage Radar contributions isolate per-client privacy budgets and reject out-of-range salary figures to protect aggregate medians. Law Pack drafts validate country codes and ISO effective dates strictly.
+- **Browser & Request Protections:** All pages and API responses include modern security headers (`Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, and `Cross-Origin-Resource-Policy`). State-changing API routes verify same-origin requests (blocking `Sec-Fetch-Site: cross-site` and mismatched origins), reject nested prototype-manipulation keys, sanitize user text, and keep AI service keys strictly on the server.
 
 ## PoC Verification
 
 Each safeguard above was verified against concrete test scenarios:
 
-1. **Cross-Worker Isolation on Grants & Cases**
-   - *Scenario:* Register Worker B (`u-worker-other-999`) and attempt to read or revoke grants/cases belonging to Worker A (`u-worker-lan`).
-   - *Result:* `/api/grants` and `/api/cases` return only records where `ownerId === session.sub`; `authorizeCaseAccess` returns `{ allowed: false }` for any cross-worker access attempt (verified in `lib/server-store.test.ts`).
+1. **Cross-Worker, Cross-Specialist & Family-Grant Isolation**
+   - *Scenario:* Attempt to read a worker's case as a different worker (`u-worker-other-999`), as a different specialist (`u-spec-other-2`) when a case is unassigned, or as a specialist targeting a family-only grant (`gr-02`).
+   - *Result:* `authorizeCaseAccess` returns `{ allowed: false }` in all three unauthorized cases while continuing to allow the case owner and the designated active specialist (verified in `lib/server-store.test.ts`).
 2. **Admin Blindness to Worker Payloads (`403` + Audit Entry)**
    - *Scenario:* Authenticated Administrator calls `GET /api/cases` or `GET /api/grants` (also testable directly via the "Kiểm thử chặn đọc ca (403)" button in the Admin Dashboard).
    - *Result:* Server rejects the request with HTTP `403`, returns zero case/grant data, and appends a `denied` audit record.
-3. **Instant Consent Revocation Lock**
-   - *Scenario:* Worker revokes `gr-01` linked to `Ca #214`; Specialist attempts to read or reply to `Ca #214`.
-   - *Result:* `authorizeCaseAccess` immediately denies access (`403`) once `grant.status === 'revoked'` or past `expiresAt`.
-4. **Fail-Closed OTP, Password Reset & Recovery Phrase Verification**
-   - *Scenario:* Submit `verify-otp` with no active challenge, submit `reset-password` with an arbitrary 6-digit code, or submit `recover-phrase` with an unverified 12-word string.
-   - *Result:* All three requests fail closed (`400`/`401`). Only a matching, unexpired server-issued OTP or the exact `scrypt`-verified 12-word recovery phrase succeeds, and a successful password reset updates `passwordChangedAtMs` so older Bearer tokens are rejected by `authenticateRequest`.
-5. **Two-Person Law Pack Governance (Separation of Duties)**
+3. **Hardened Password Reset Without Code Exposure**
+   - *Scenario:* Call `POST /api/auth` with `{ action: 'request-reset', contact: 'lan.worker@example.com' }` and with a non-existent email, then call `{ action: 'reset-password' }` without the exact 12-word recovery phrase.
+   - *Result:* `request-reset` returns an identical generic acknowledgement with no OTP preview field for both existing and non-existing accounts. `reset-password` rejects missing or wrong recovery phrases with `400`/`401`, and only updates the password (invalidating older Bearer tokens via `passwordChangedAtMs`) when the `scrypt`-verified 12-word phrase matches.
+4. **Permanent Consent Revocation Lock**
+   - *Scenario:* Worker revokes `gr-01`, then attempts to extend it via `PATCH /api/grants` (`action: 'extend'`), and Specialist attempts to read or reply to the linked case (`Ca #214`).
+   - *Result:* Extending a revoked grant returns `400`, and `authorizeCaseAccess` immediately denies Specialist access (`403`).
+5. **Same-Origin, HTTP Security Headers & Radar Bounds**
+   - *Scenario:* Inspect HTTP response headers on `GET /`, send `POST /api/auth` with `Sec-Fetch-Site: cross-site`, and send `POST /api/radar` with `noisyMonthlyMinor: 999999999999`.
+   - *Result:* `GET /` returns `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and `Content-Security-Policy`; cross-site `POST /api/auth` returns `403`; out-of-range `POST /api/radar` returns `400`.
+6. **Two-Person Law Pack Governance (Separation of Duties)**
    - *Scenario:* Law Pack author attempts to approve their own draft pack via `PATCH /api/admin` (`approve-law-pack`).
    - *Result:* Server enforces `canApproveLawPack` using the authenticated `session.sub`, rejects self-approval with `403`, and logs the blocked attempt.
-6. **Same-Origin & Payload Safety**
-   - *Scenario:* Send a state-changing `POST`/`PATCH` request with a mismatched `Origin` header, or send nested `__proto__` / `constructor` keys in JSON body.
-   - *Result:* `verifySameOrigin` returns `403` for cross-origin writes, and `parseSafeJsonBody` rejects nested prototype-manipulation keys with `400`.

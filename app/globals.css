@@ -12,7 +12,25 @@
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-9px);
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes mg-drift {
+  0% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  100% {
+    transform: translate(50px, 36px) scale(1.12);
+  }
+}
+
+@keyframes mg-shine {
+  0%, 70% {
+    left: -60%;
+  }
+  100% {
+    left: 130%;
   }
 }
 
@@ -26,18 +44,119 @@
 }
 
 .mg-animate-float {
-  animation: mg-float 6.5s ease-in-out infinite;
+  animation: mg-float 7s ease-in-out infinite;
+}
+
+.mg-animate-float-card {
+  animation: mg-float 6s ease-in-out infinite;
 }
 
 .mg-animate-float-delayed {
-  animation: mg-float 7.2s ease-in-out 1.4s infinite;
+  animation: mg-float 6s ease-in-out -2s infinite;
+}
+
+.mg-animate-float-delayed-2 {
+  animation: mg-float 6s ease-in-out -4s infinite;
+}
+
+.mg-animate-drift {
+  animation: mg-drift 14s ease-in-out infinite alternate;
+}
+
+.mg-animate-drift-2 {
+  animation: mg-drift 14s ease-in-out -5s infinite alternate;
+}
+
+.mg-animate-drift-3 {
+  animation: mg-drift 14s ease-in-out -9s infinite alternate;
 }
 
 .mg-animate-marquee {
   animation: mg-marquee 34s linear infinite;
 }
 
-/* Signature 640x220 multi-wave guilloche overlay for dark navy surfaces */
+/* Primary dark gradient button with animated shine sweep (.b1) */
+.mg-btn-primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #2B3656, #46598C);
+  color: #ffffff;
+  box-shadow: 0 10px 24px -10px rgba(43, 54, 86, 0.7);
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.mg-btn-primary:hover {
+  box-shadow: 0 14px 30px -10px rgba(43, 54, 86, 0.8);
+  transform: translateY(-1px);
+}
+
+.mg-btn-primary:active {
+  transform: scale(0.97);
+}
+
+.mg-btn-primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-20deg);
+  animation: mg-shine 4.5s infinite;
+  pointer-events: none;
+}
+
+/* Hero H1 accent gradient (<em>có bằng chứng</em>) */
+.mg-h1-accent {
+  font-style: normal;
+  background: linear-gradient(100deg, #5B84BF, #D98BA6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Hero Vector Stage Card (.stage .stm) */
+.mg-stage-card {
+  position: relative;
+  background: linear-gradient(150deg, #ffffff, #EFF4FE);
+  border-radius: 44px;
+  box-shadow: 0 40px 80px -30px rgba(43, 54, 86, 0.45), 0 0 0 1px rgba(43, 54, 86, 0.05);
+  overflow: hidden;
+}
+
+.mg-stage-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("/mg-wave-canvas.svg");
+  background-size: 600px 210px;
+  background-repeat: repeat;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.mg-stage-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Hero Floating Glass Cards (.gc2) */
+.mg-glass-float {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 20px;
+  box-shadow: 0 24px 50px -18px rgba(43, 54, 86, 0.48), 0 0 0 1px rgba(43, 54, 86, 0.06);
+}
+
+/* Marquee edge fade mask (.strip) */
+.mg-strip-mask {
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+/* Signature 640x220 multi-wave guilloche overlay for dark navy surfaces (.kp0, .dk, .al, .appb) */
 .mg-guilloche {
   position: relative;
   overflow: hidden;
@@ -49,19 +168,19 @@
   inset: 0;
   pointer-events: none;
   background-image: url("/mg-wave-light.svg");
-  background-size: 640px 220px;
+  background-size: 700px 240px;
   background-repeat: repeat;
   background-position: center top;
-  opacity: 0.72;
+  opacity: 0.9;
   z-index: 0;
 }
 
-.mg-guilloche > * {
+.mg-guilloche > :not(.absolute) {
   position: relative;
   z-index: 1;
 }
 
-/* Subtle top-band wave overlay for light #F3F6FC workspaces & landing hero stage */
+/* Subtle top-band wave overlay for light #F3F6FC workspaces (.main, .scr) */
 .mg-wave-canvas {
   position: relative;
 }
@@ -79,7 +198,7 @@
   background-repeat: repeat-x;
   -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
-  opacity: 0.85;
+  opacity: 0.9;
   z-index: 0;
 }
 
@@ -91,10 +210,10 @@
 /* Design-reference Hero KPI Card (.kp0) */
 .mg-kpi-hero {
   background: linear-gradient(140deg, #2B3656 0%, #46598C 68%, #8FB4DF 135%);
-  box-shadow: 0 24px 50px -24px rgba(27, 42, 140, 0.65);
+  box-shadow: 0 24px 50px -24px rgba(27, 42, 140, 0.7);
 }
 
-/* Design-reference Sidebar with bottom-right warm rose glow */
+/* Design-reference Sidebar with bottom-right warm rose glow (.side) */
 .mg-sidebar-surface {
   background: linear-gradient(185deg, #2B3656 0%, #343F5C 62%, #46567F 100%);
   position: relative;
@@ -103,12 +222,12 @@
 .mg-sidebar-surface::after {
   content: "";
   position: absolute;
-  bottom: -90px;
-  right: -90px;
-  width: 260px;
-  height: 260px;
+  bottom: -80px;
+  right: -60px;
+  width: 240px;
+  height: 240px;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgba(232, 188, 200, 0.30), transparent 68%);
+  background: radial-gradient(closest-side, rgba(232, 188, 200, 0.30), transparent);
   pointer-events: none;
   z-index: 0;
 }
@@ -140,8 +259,14 @@ html[lang="ne"] body {
 
 @media (prefers-reduced-motion: reduce) {
   .mg-animate-float,
+  .mg-animate-float-card,
   .mg-animate-float-delayed,
-  .mg-animate-marquee {
+  .mg-animate-float-delayed-2,
+  .mg-animate-drift,
+  .mg-animate-drift-2,
+  .mg-animate-drift-3,
+  .mg-animate-marquee,
+  .mg-btn-primary::after {
     animation: none !important;
   }
   * {

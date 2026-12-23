@@ -188,7 +188,14 @@ export async function PATCH(req: NextRequest) {
   }
 
   if (action === 'extend') {
-    const addDays = Math.max(1, Math.min(14, Math.round(Number(body.days ?? 14))));
+    if (grant.status === 'revoked') {
+      return jsonResponse(
+        { error: 'Quyền chia sẻ đã bị thu hồi vĩnh viễn. Vui lòng tạo quyền chia sẻ mới nếu muốn cấp lại.' },
+        400
+      );
+    }
+    const rawDays = Number(body.days ?? 14);
+    const addDays = Number.isFinite(rawDays) ? Math.max(1, Math.min(14, Math.round(rawDays))) : 14;
     const baseMs = Math.max(Date.now(), Date.parse(grant.expiresAt) || Date.now());
     grant.expiresAt = new Date(baseMs + addDays * 24 * 60 * 60 * 1000).toISOString();
     grant.status = 'active';

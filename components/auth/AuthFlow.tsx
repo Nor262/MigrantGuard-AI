@@ -5,24 +5,29 @@ import { motion } from 'motion/react';
 import {
   AlertCircle,
   ArrowLeft,
-  CheckCircle2,
+  Check,
+  Cloud,
   Eye,
   EyeOff,
   Fingerprint,
   Globe,
   HardDrive,
+  Info,
   KeyRound,
   Lock,
   Mail,
   Shield,
   UserCheck,
+  Users,
 } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
 import { BrandMark } from '@/components/ui/BrandMark';
 import {
   AccountReadyIllustration,
   AccountVerifyIllustration,
+  CorridorGlobeIllustration,
   HeroShieldIllustration,
+  MobileAppIllustration,
   PrivacyLockIllustration,
   SpecialistSupportIllustration,
 } from '@/components/ui/Illustrations';
@@ -98,8 +103,7 @@ export function AuthFlow({
   const [dataMode, setDataMode] = useState<DataMode>('local_only');
 
   const [forgotContact, setForgotContact] = useState('');
-  const [forgotOtp, setForgotOtp] = useState('');
-  const [forgotOtpHint, setForgotOtpHint] = useState<string | null>(null);
+  const [forgotRecoveryPhrase, setForgotRecoveryPhrase] = useState('');
   const [forgotNewPw, setForgotNewPw] = useState('');
   const [recoveryContact, setRecoveryContact] = useState('');
   const [recoveryPhrase, setRecoveryPhrase] = useState('');
@@ -358,39 +362,158 @@ export function AuthFlow({
   const isPrivClaimMode = !currentPrivStatus.configuredByEnv && !currentPrivStatus.claimed;
   const activePrivRoleLabel = privRole === 'admin' ? t('authRoleAdmin') : t('authRoleSpec');
 
-  const renderAsideIllustration = () => {
-    if (mode === 'privileged') return <SpecialistSupportIllustration className="h-36 w-auto" />;
-    if (mode === 'signup_done' || mode === 'forgot_3')
-      return <AccountReadyIllustration className="h-36 w-auto" />;
-    if (mode === 'signup_2' || mode === 'forgot_1' || mode === 'forgot_2' || mode === 'recover')
-      return <AccountVerifyIllustration className="h-36 w-auto" />;
-    if (mode === 'signup_1' || mode === 'signup_3' || mode === 'signup_4')
-      return <HeroShieldIllustration className="h-36 w-auto" />;
-    return <PrivacyLockIllustration className="h-36 w-auto" />;
+  const getSideContent = () => {
+    const cls = 'w-[260px] max-w-full h-auto mx-auto mg-animate-float drop-shadow-[0_18px_28px_rgba(12,18,38,.28)]';
+    switch (mode) {
+      case 'login':
+        return {
+          art: <PrivacyLockIllustration className={cls} />,
+          title: t('authSideLoginT'),
+          desc: t('authSideLoginD'),
+          dots: { total: 3, active: 0 },
+        };
+      case 'signup_1':
+        return {
+          art: <HeroShieldIllustration className={cls} />,
+          title: t('authSideReg1T'),
+          desc: t('authSideReg1D'),
+          dots: { total: 4, active: 0 },
+        };
+      case 'signup_2':
+        return {
+          art: <AccountVerifyIllustration className={cls} />,
+          title: t('authSideReg2T'),
+          desc: t('authSideReg2D'),
+          dots: { total: 4, active: 1 },
+        };
+      case 'signup_3':
+        return {
+          art: <CorridorGlobeIllustration className={cls} />,
+          title: t('authSideReg3T'),
+          desc: t('authSideReg3D'),
+          dots: { total: 4, active: 2 },
+        };
+      case 'signup_4':
+        return {
+          art: <MobileAppIllustration className={cls} />,
+          title: t('authSideReg4T'),
+          desc: t('authSideReg4D'),
+          dots: { total: 4, active: 3 },
+        };
+      case 'signup_done':
+        return {
+          art: <HeroShieldIllustration className={cls} />,
+          title: t('authSideDoneT'),
+          desc: t('authSideDoneD'),
+          dots: null,
+        };
+      case 'forgot_1':
+        return {
+          art: <AccountVerifyIllustration className={cls} />,
+          title: t('authSideFg1T'),
+          desc: t('authSideFg1D'),
+          dots: { total: 3, active: 0 },
+        };
+      case 'forgot_2':
+        return {
+          art: <PrivacyLockIllustration className={cls} />,
+          title: t('authSideFg2T'),
+          desc: t('authSideFg2D'),
+          dots: { total: 3, active: 1 },
+        };
+      case 'forgot_3':
+        return {
+          art: <HeroShieldIllustration className={cls} />,
+          title: t('authSideFg3T'),
+          desc: t('authSideFg3D'),
+          dots: { total: 3, active: 2 },
+        };
+      case 'recover':
+        return {
+          art: <AccountVerifyIllustration className={cls} />,
+          title: t('authSideRecT'),
+          desc: t('authSideRecD'),
+          dots: { total: 3, active: 0 },
+        };
+      case 'passkey':
+        return {
+          art: <PrivacyLockIllustration className={cls} />,
+          title: t('authSidePkT'),
+          desc: t('authSidePkD'),
+          dots: { total: 3, active: 0 },
+        };
+      case 'privileged':
+      default:
+        return {
+          art: <SpecialistSupportIllustration className={cls} />,
+          title: t('authSideTitle'),
+          desc: t('authSideDesc'),
+          dots: null,
+        };
+    }
   };
+
+  const side = getSideContent();
+
+  const renderStepProgress = (step: number, total = 4) => (
+    <div
+      className={`grid gap-2 ${total === 4 ? 'grid-cols-4' : 'grid-cols-3'}`}
+      aria-label={`${step}/${total}`}
+    >
+      {Array.from({ length: total }).map((_, idx) => (
+        <span
+          key={idx}
+          className={`h-1.5 rounded-full transition-all ${
+            idx < step
+              ? 'bg-gradient-to-r from-[#5B84BF] to-[#D98BA6]'
+              : 'bg-[#E4EAF5]'
+          }`}
+        />
+      ))}
+    </div>
+  );
 
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-white">
-      {/* Left Split Visual Column with Context-Aware Editorial Illustration */}
-      <aside className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-gradient-to-br from-[#2B3656] via-[#343F5C] to-[#46567F] mg-guilloche text-white p-10">
+      {/* Left Split Visual Column (.al + .card2) matching design reference */}
+      <aside className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-gradient-to-br from-[#2B3656] via-[#343F5C] to-[#5470A8] mg-guilloche text-white p-10 relative overflow-hidden">
         <BrandMark inverted onClick={onBackLanding} />
 
-        <div className="rounded-3xl bg-white/10 border border-white/15 backdrop-blur-md p-7 space-y-5">
-          <div className="rounded-2xl bg-white/95 p-4 flex items-center justify-center shadow-sm">
-            {renderAsideIllustration()}
+        <div className="rounded-[38px] bg-white/10 border border-white/[0.18] backdrop-blur-md p-8 space-y-5 shadow-[0_24px_56px_-18px_rgba(12,18,38,.38)] text-center">
+          <div className="px-2 pt-1 flex items-center justify-center">
+            {side.art}
           </div>
-          <h2 className="font-display text-2xl font-extrabold leading-snug break-words">
-            {t('authSideTitle')}
-          </h2>
-          <p className="text-sm text-white/80 leading-relaxed break-words">{t('authSideDesc')}</p>
-          <div className="space-y-2 pt-2 border-t border-white/15 text-xs text-[#D9EBFB]">
-            <p>· {t('authSideB1')}</p>
-            <p>· {t('authSideB2')}</p>
-            <p>· {t('authSideB3')}</p>
+          <div className="space-y-2.5">
+            <h2 className="font-display text-2xl font-extrabold leading-snug tracking-[-0.02em] break-words">
+              {side.title}
+            </h2>
+            <p className="text-sm text-white/80 leading-relaxed break-words">
+              {side.desc}
+            </p>
           </div>
+          {side.dots ? (
+            <div className="flex items-center justify-center gap-2 pt-2" aria-hidden="true">
+              {Array.from({ length: side.dots.total }).map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`h-2 rounded-full transition-all ${
+                    idx === side.dots?.active
+                      ? 'w-7 bg-[#F3C6D3]'
+                      : 'w-2 bg-white/30'
+                  }`}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-1.5 pt-3 border-t border-white/15 text-xs text-[#D9EBFB] text-left">
+              <p>· {t('authSideB1')}</p>
+              <p>· {t('authSideB2')}</p>
+              <p>· {t('authSideB3')}</p>
+            </div>
+          )}
         </div>
 
-        <p className="text-xs text-white/60">{t('authSideFoot')}</p>
+        <p className="text-xs text-white/65">{t('authSideFoot')}</p>
       </aside>
 
       {/* Right Split Form Column */}
@@ -550,7 +673,7 @@ export function AuthFlow({
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow hover:opacity-95 disabled:opacity-50 transition"
+                className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow hover:opacity-95 disabled:opacity-50 transition"
               >
                 {busy ? t('authVerifying') : t('login')}
               </button>
@@ -611,6 +734,7 @@ export function AuthFlow({
               onSubmit={handleSignupStep1}
               className="space-y-4"
             >
+              {renderStepProgress(1, 4)}
               <div>
                 <p className="text-xs font-semibold text-[#5B84BF]">{t('authStep1Badge')}</p>
                 <h1 className="font-display text-3xl font-extrabold text-[#2B3656] mt-1">
@@ -700,7 +824,7 @@ export function AuthFlow({
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow hover:opacity-95 disabled:opacity-50"
+                className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow hover:opacity-95 disabled:opacity-50"
               >
                 {busy ? t('authCreating') : t('continueBtn')}
               </button>
@@ -735,6 +859,7 @@ export function AuthFlow({
           {/* SIGNUP STEP 2/4: OTP */}
           {mode === 'signup_2' && (
             <form onSubmit={handleVerifyOtp} className="space-y-5">
+              {renderStepProgress(2, 4)}
               <div>
                 <p className="text-xs font-semibold text-[#5B84BF]">{t('authStep2Badge')}</p>
                 <h1 className="font-display text-2xl font-extrabold text-[#2B3656] mt-1">
@@ -768,7 +893,7 @@ export function AuthFlow({
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
+                className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
               >
                 {t('authVerifyBtn')}
               </button>
@@ -793,12 +918,36 @@ export function AuthFlow({
           {/* SIGNUP STEP 3/4: Work Context */}
           {mode === 'signup_3' && (
             <div className="space-y-4">
+              {renderStepProgress(3, 4)}
               <div>
                 <p className="text-xs font-semibold text-[#5B84BF]">{t('authStep3Badge')}</p>
                 <h1 className="font-display text-2xl font-extrabold text-[#2B3656] mt-1">
                   {t('authStep3Title')}
                 </h1>
                 <p className="text-xs text-[#6B7794] mt-1">{t('authStep3Sub')}</p>
+              </div>
+
+              {/* 8-Language chips matching design reference Step 3 (.chs) */}
+              <div className="space-y-1.5">
+                <span className="text-xs font-semibold text-[#343F5C] block">
+                  {t('selectLanguage')}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {LANGUAGES.map((l) => (
+                    <button
+                      key={l.code}
+                      type="button"
+                      onClick={() => handleLangChange(l.code)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                        lang === l.code
+                          ? 'bg-[#2B3656] text-white border-[#2B3656] shadow-sm'
+                          : 'bg-[#F8FAFE] text-[#46567F] border-[#D5DDEE] hover:bg-[#EFF4FE]'
+                      }`}
+                    >
+                      {l.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="space-y-1.5">
@@ -872,14 +1021,14 @@ export function AuthFlow({
                 <button
                   type="button"
                   onClick={() => setMode('signup_4')}
-                  className="flex-1 min-w-[140px] h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
+                  className="mg-btn-primary flex-1 min-w-[140px] h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
                 >
                   {t('continueBtn')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode('signup_4')}
-                  className="px-4 h-12 rounded-2xl border border-[#D5DDEE] text-xs font-semibold text-[#46567F]"
+                  className="px-4 h-12 rounded-2xl border border-[#D5DDEE] text-xs font-semibold text-[#46567F] hover:bg-[#EFF4FE] transition"
                 >
                   {t('authSkipStep')}
                 </button>
@@ -890,6 +1039,7 @@ export function AuthFlow({
           {/* SIGNUP STEP 4/4: Data Mode */}
           {mode === 'signup_4' && (
             <div className="space-y-4">
+              {renderStepProgress(4, 4)}
               <div>
                 <p className="text-xs font-semibold text-[#5B84BF]">{t('authStep4Badge')}</p>
                 <h1 className="font-display text-2xl font-extrabold text-[#2B3656] mt-1">
@@ -900,31 +1050,55 @@ export function AuthFlow({
               <div className="space-y-2.5">
                 {(
                   [
-                    ['local_only', t('modeLocalTitle'), t('modeLocalDesc')],
-                    ['with_specialist', t('modeSpecTitle'), t('modeSpecDesc')],
-                    ['multi_device', t('modeSyncTitle'), t('modeSyncDesc')],
+                    ['local_only', t('modeLocalTitle'), t('modeLocalDesc'), HardDrive, 'bg-[#E3EEFB] text-[#5B84BF]'],
+                    ['with_specialist', t('modeSpecTitle'), t('modeSpecDesc'), Users, 'bg-[#E3F5EE] text-[#25775C]'],
+                    ['multi_device', t('modeSyncTitle'), t('modeSyncDesc'), Cloud, 'bg-[#EFE9F7] text-[#6B5B95]'],
                   ] as const
-                ).map(([val, title, desc]) => (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() => setDataMode(val)}
-                    className={`w-full text-left p-4 rounded-2xl border transition ${
-                      dataMode === val
-                        ? 'border-[#5B84BF] bg-[#EFF4FE]'
-                        : 'border-[#E2E8F4] bg-white hover:bg-[#F8FAFE]'
-                    }`}
-                  >
-                    <p className="font-semibold text-sm text-[#2B3656] break-words">{title}</p>
-                    <p className="text-xs text-[#6B7794] mt-1 break-words">{desc}</p>
-                  </button>
-                ))}
+                ).map(([val, title, desc, Icon, iconStyle]) => {
+                  const selected = dataMode === val;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setDataMode(val)}
+                      className={`w-full text-left p-4 rounded-2xl border transition flex items-start gap-3.5 ${
+                        selected
+                          ? 'border-[#5B84BF] bg-[#EFF4FE] ring-2 ring-[#99BEE0]/30'
+                          : 'border-[#E2E8F4] bg-white hover:bg-[#F8FAFE]'
+                      }`}
+                    >
+                      <span
+                        className={`h-10 w-10 rounded-xl shrink-0 inline-flex items-center justify-center ${iconStyle}`}
+                      >
+                        <Icon size={18} aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-sm text-[#2B3656] break-words">{title}</p>
+                        <p className="text-xs text-[#6B7794] mt-1 break-words leading-relaxed">{desc}</p>
+                      </div>
+                      <span
+                        className={`h-5 w-5 rounded-full border shrink-0 mt-0.5 inline-flex items-center justify-center ${
+                          selected
+                            ? 'bg-[#2B3656] border-[#2B3656] text-white'
+                            : 'border-[#CBD5E8] bg-white'
+                        }`}
+                      >
+                        {selected && <Check size={12} aria-hidden="true" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="rounded-2xl bg-[#F3F6FC] border border-[#E2E8F4] px-4 py-3 text-xs text-[#46567F] flex items-start gap-2.5">
+                <Info size={15} className="text-[#5B84BF] shrink-0 mt-0.5" aria-hidden="true" />
+                <span className="leading-relaxed break-words">{t('authLockNextHint')}</span>
               </div>
 
               <button
                 type="button"
                 onClick={() => setMode('signup_done')}
-                className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
+                className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
               >
                 {t('authFinishBtn')}
               </button>
@@ -933,10 +1107,8 @@ export function AuthFlow({
 
           {/* SIGNUP DONE */}
           {mode === 'signup_done' && (
-            <div className="space-y-5 text-center py-4">
-              <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#DDF3EA] text-[#25775C]">
-                <CheckCircle2 size={28} />
-              </div>
+            <div className="space-y-5 text-center py-2">
+              <AccountReadyIllustration className="w-44 h-auto mx-auto mg-animate-float" />
               <div>
                 <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
                   {t('authDoneTitle')}
@@ -954,13 +1126,22 @@ export function AuthFlow({
                   </p>
                 </div>
               )}
-              <button
-                type="button"
-                onClick={handleFinishSignup}
-                className="w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
-              >
-                {t('authEnterWorkspace')}
-              </button>
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={handleFinishSignup}
+                  className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
+                >
+                  {t('authEnterWorkspace')}
+                </button>
+                <button
+                  type="button"
+                  onClick={onBackLanding}
+                  className="w-full h-11 rounded-2xl border border-[#D5DDEE] bg-white text-xs font-semibold text-[#46567F] hover:bg-[#EFF4FE] transition"
+                >
+                  {t('authReturnHome')}
+                </button>
+              </div>
             </div>
           )}
 
@@ -986,7 +1167,6 @@ export function AuthFlow({
                     setError(data.error ?? t('errServerOffline'));
                     return;
                   }
-                  setForgotOtpHint(data.resetOtpPreview ? String(data.resetOtpPreview) : null);
                   setMode('forgot_2');
                 } finally {
                   setBusy(false);
@@ -1009,7 +1189,7 @@ export function AuthFlow({
                 disabled={busy}
                 className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm disabled:opacity-50"
               >
-                {busy ? t('authSendingCode') : t('authSendCode')}
+                {busy ? t('authSendingCode') : t('continueBtn')}
               </button>
               <button
                 type="button"
@@ -1029,39 +1209,49 @@ export function AuthFlow({
               onSubmit={async (e) => {
                 e.preventDefault();
                 setError(null);
-                const res = await fetch('/api/auth', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    action: 'reset-password',
-                    contact: forgotContact,
-                    code: forgotOtp,
-                    newPassword: forgotNewPw,
-                  }),
-                });
-                const data = await res.json();
-                if (!res.ok) {
-                  setError(data.error ?? t('errOtp6'));
+                const words = forgotRecoveryPhrase.trim().split(/\s+/).filter(Boolean);
+                if (words.length !== 12) {
+                  setError(t('err12Words'));
                   return;
                 }
-                setMode('forgot_3');
+                setBusy(true);
+                try {
+                  const res = await fetch('/api/auth', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      action: 'reset-password',
+                      contact: forgotContact,
+                      recoveryPhrase: forgotRecoveryPhrase,
+                      newPassword: forgotNewPw,
+                    }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) {
+                    setError(data.error ?? t('err12Words'));
+                    return;
+                  }
+                  setMode('forgot_3');
+                } catch {
+                  setError(t('errServerOffline'));
+                } finally {
+                  setBusy(false);
+                }
               }}
               className="space-y-4"
             >
               <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
                 {t('authForgot2Title')}
               </h1>
-              {forgotOtpHint && (
-                <p className="text-xs font-mono text-[#25775C] bg-[#DDF3EA] px-3 py-1.5 rounded-xl">
-                  {t('authForgotOtpPreview', { code: forgotOtpHint })}
-                </p>
-              )}
-              <input
-                type="text"
-                value={forgotOtp}
-                onChange={(e) => setForgotOtp(e.target.value)}
-                placeholder={t('authOtp6Placeholder')}
-                className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
+              <p className="text-xs text-[#46567F] bg-[#EFF4FE] border border-[#99BEE0] px-3.5 py-2.5 rounded-2xl leading-relaxed">
+                {t('authForgotSafeHint')}
+              </p>
+              <textarea
+                rows={3}
+                value={forgotRecoveryPhrase}
+                onChange={(e) => setForgotRecoveryPhrase(e.target.value)}
+                placeholder={t('authRecoverPhrasePh')}
+                className="w-full p-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
               />
               <input
                 type="password"
@@ -1072,16 +1262,17 @@ export function AuthFlow({
               />
               <button
                 type="submit"
-                className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
+                disabled={busy}
+                className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm disabled:opacity-50"
               >
-                {t('authChangePwBtn')}
+                {busy ? t('authVerifying') : t('authChangePwBtn')}
               </button>
             </form>
           )}
 
           {mode === 'forgot_3' && (
-            <div className="space-y-4 text-center">
-              <CheckCircle2 size={32} className="mx-auto text-[#25775C]" />
+            <div className="space-y-4 text-center py-2">
+              <AccountReadyIllustration className="w-40 h-auto mx-auto mg-animate-float" />
               <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
                 {t('authForgot3Title')}
               </h1>
@@ -1089,7 +1280,7 @@ export function AuthFlow({
               <button
                 type="button"
                 onClick={() => setMode('login')}
-                className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
+                className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
               >
                 {t('authBackLogin')}
               </button>
@@ -1122,7 +1313,7 @@ export function AuthFlow({
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
+                className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
               >
                 {t('authRecoverBtn')}
               </button>
@@ -1131,10 +1322,8 @@ export function AuthFlow({
 
           {/* PASSKEY */}
           {mode === 'passkey' && (
-            <div className="space-y-5 text-center">
-              <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EFF4FE] text-[#5B84BF]">
-                <Fingerprint size={28} />
-              </div>
+            <div className="space-y-5 text-center py-2">
+              <AccountVerifyIllustration className="w-44 h-auto mx-auto mg-animate-float" />
               <div>
                 <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
                   {t('authPasskeyTitle')}
@@ -1145,7 +1334,7 @@ export function AuthFlow({
                 type="button"
                 onClick={handlePasskeyWorker}
                 disabled={busy}
-                className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
+                className="mg-btn-primary w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
               >
                 {busy ? t('authVerifying') : t('authPasskeyBtn')}
               </button>
