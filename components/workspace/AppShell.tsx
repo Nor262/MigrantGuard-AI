@@ -70,15 +70,20 @@ export function AppShell({
 
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(navGroups.map((g) => [g.id, true]))
-  );
+  const [manualGroup, setManualGroup] = useState<{ screen: string; groupId: string } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
 
   const allItems = navGroups.flatMap((g) => g.items);
   const activeItem = allItems.find((i) => i.id === activeScreen) ?? allItems[0];
+  const activeGroupId =
+    navGroups.find((g) => g.items.some((i) => i.id === activeScreen))?.id ??
+    navGroups[0]?.id ??
+    '';
+  const useAccordion = navGroups.length > 1 && allItems.length > 8;
+  const expandedGroupId =
+    manualGroup && manualGroup.screen === activeScreen ? manualGroup.groupId : activeGroupId;
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const searchResults = searchQuery.trim()
@@ -134,68 +139,190 @@ export function AppShell({
     };
   }, [notifOpen]);
 
-  const renderNavGroups = (isCompact: boolean, onItemPicked?: () => void) => (
-    <div className="space-y-4">
-      {navGroups.map((group) => {
-        const isOpen = openGroups[group.id] !== false;
-        return (
-          <div key={group.id} className="space-y-1">
-            {!isCompact && (
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() =>
-                  setOpenGroups((prev) => ({ ...prev, [group.id]: !isOpen }))
-                }
-                className="w-full px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold tracking-[0.01em] text-[#99BEE0] hover:text-white rounded-lg transition-colors"
-              >
-                <span className="truncate">{group.title}</span>
-                <ChevronDown
-                  size={13}
-                  className={`shrink-0 transition-transform duration-150 ${isOpen ? '' : '-rotate-90'}`}
-                  aria-hidden="true"
-                />
-              </button>
-            )}
-            {(isCompact || isOpen) && (
-              <div className="space-y-0.5">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = item.id === activeScreen;
+  const renderNavGroups = (isCompact: boolean, onItemPicked?: () => void) => {
+    if (isCompact && useAccordion) {
+      const activeGroup =
+        navGroups.find((g) => g.id === expandedGroupId) ?? navGroups[0];
+      const otherGroups = navGroups.filter((g) => g.id !== activeGroup?.id);
+
+      return (
+        <div className="flex flex-col items-center gap-2">
+          <div className="w-full space-y-1">
+            {activeGroup?.items.map((item) => {
+              const Icon = item.icon;
+              const isActive = item.id === activeScreen;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  title={item.label}
+                  aria-label={item.label}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => {
+                    onSelectScreen(item.id);
+                    onItemPicked?.();
+                  }}
+                  className={`relative w-full h-9 flex items-center justify-center rounded-xl transition-colors ${
+                    isActive
+                      ? 'bg-white/[0.16] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]'
+                      : 'text-white/75 hover:bg-white/[0.09] hover:text-white'
+                  }`}
+                >
+                  {isActive && (
+                    <span
+                      className="absolute inset-y-2 start-0 w-1 rounded-e-full bg-[#E8BCC8]"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <Icon size={17} aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+          {otherGroups.length > 0 && (
+            <>
+              <div className="w-8 h-px bg-white/12 my-1" aria-hidden="true" />
+              <div className="w-full space-y-1">
+                {otherGroups.map((group) => {
+                  const LeadIcon = group.items[0]?.icon;
+                  if (!LeadIcon) return null;
+                  const containsActive = group.id === activeGroupId;
                   return (
                     <button
-                      key={item.id}
+                      key={group.id}
                       type="button"
-                      title={isCompact ? item.label : undefined}
-                      aria-current={isActive ? 'page' : undefined}
+                      title={`${group.title} (${group.items.length})`}
+                      aria-label={group.title}
                       onClick={() => {
-                        onSelectScreen(item.id);
-                        onItemPicked?.();
+                        setManualGroup({ screen: activeScreen, groupId: group.id });
                       }}
-                      className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-colors min-w-0 ${
-                        isActive
-                          ? 'bg-white/[0.15] text-white font-semibold shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]'
-                          : 'text-white/78 hover:bg-white/[0.09] hover:text-white'
-                      } ${isCompact ? 'justify-center px-0' : ''}`}
+                      className={`relative w-full h-9 flex items-center justify-center rounded-xl border border-white/[0.08] transition-colors ${
+                        containsActive
+                          ? 'bg-white/[0.12] text-[#E8BCC8]'
+                          : 'bg-white/[0.04] text-white/65 hover:bg-white/[0.11] hover:text-white'
+                      }`}
                     >
-                      {isActive && (
-                        <span
-                          className="absolute inset-y-2 start-0 w-1 rounded-e-full bg-[#E8BCC8]"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <Icon size={17} className="shrink-0" aria-hidden="true" />
-                      {!isCompact && <span className="truncate text-start">{item.label}</span>}
+                      <LeadIcon size={16} aria-hidden="true" />
                     </button>
                   );
                 })}
               </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
+            </>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <div className={useAccordion ? 'space-y-2' : 'space-y-4'}>
+        {navGroups.map((group) => {
+          const isOpen = useAccordion ? group.id === expandedGroupId : true;
+          const containsActive = group.id === activeGroupId;
+
+          return (
+            <div
+              key={group.id}
+              className={
+                useAccordion
+                  ? `rounded-2xl transition-colors ${
+                      isOpen
+                        ? 'bg-white/[0.04] p-1.5 border border-white/[0.07]'
+                        : 'bg-white/[0.025] hover:bg-white/[0.06] border border-white/[0.05]'
+                    }`
+                  : 'space-y-1'
+              }
+            >
+              {!isCompact && (
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => {
+                    if (useAccordion) {
+                      setManualGroup({ screen: activeScreen, groupId: group.id });
+                    }
+                  }}
+                  className={`w-full px-2.5 flex items-center justify-between gap-2 text-[11px] font-semibold tracking-[0.01em] rounded-xl transition-colors ${
+                    useAccordion ? 'py-2' : 'py-1.5 cursor-default'
+                  } ${
+                    isOpen
+                      ? 'text-[#CFE2F7]'
+                      : containsActive
+                        ? 'text-white'
+                        : 'text-[#99BEE0] hover:text-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    {!isOpen && containsActive && (
+                      <span
+                        className="h-1.5 w-1.5 rounded-full bg-[#E8BCC8] shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="truncate">{group.title}</span>
+                  </span>
+                  {useAccordion && (
+                    <span className="flex items-center gap-1.5 shrink-0">
+                      <span
+                        className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums ${
+                          isOpen
+                            ? 'bg-white/[0.12] text-white'
+                            : 'bg-white/[0.08] text-[#B9D3EE]'
+                        }`}
+                      >
+                        {group.items.length}
+                      </span>
+                      <ChevronDown
+                        size={13}
+                        className={`shrink-0 transition-transform duration-150 ${
+                          isOpen ? '' : '-rotate-90'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  )}
+                </button>
+              )}
+              {(isCompact || isOpen) && (
+                <div className={useAccordion ? 'space-y-0.5 pt-1' : 'space-y-0.5'}>
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = item.id === activeScreen;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        title={isCompact ? item.label : undefined}
+                        aria-current={isActive ? 'page' : undefined}
+                        onClick={() => {
+                          onSelectScreen(item.id);
+                          setManualGroup(null);
+                          onItemPicked?.();
+                        }}
+                        className={`relative w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors min-w-0 ${
+                          isActive
+                            ? 'bg-white/[0.16] text-white font-semibold shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]'
+                            : 'text-white/78 hover:bg-white/[0.09] hover:text-white'
+                        } ${isCompact ? 'justify-center px-0' : ''}`}
+                      >
+                        {isActive && (
+                          <span
+                            className="absolute inset-y-1.5 start-0 w-1 rounded-e-full bg-[#E8BCC8]"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <Icon size={16} className="shrink-0" aria-hidden="true" />
+                        {!isCompact && <span className="truncate text-start">{item.label}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
 
   const renderAccountFooter = (isCompact: boolean, onActionDone?: () => void) => (
     <div className="p-3 border-t border-white/10 space-y-2.5">
@@ -250,7 +377,7 @@ export function AppShell({
 
   return (
     <div className="min-h-dvh md:h-dvh md:overflow-hidden flex bg-[#F3F6FC] text-[#2B3656] overflow-x-clip">
-      {/* Desktop / Tablet Sidebar — permanently full viewport height, independent internal scroll */}
+      {/* Desktop / Tablet Sidebar — full viewport height, scrollbar-free accordion navigation */}
       <aside
         data-testid="desktop-sidebar"
         className={`hidden md:flex flex-col shrink-0 h-full overflow-hidden mg-sidebar-surface text-white transition-[width] duration-200 ${
@@ -258,7 +385,7 @@ export function AppShell({
         }`}
       >
         <div
-          className={`min-h-[76px] py-3.5 px-4 flex items-center gap-2 border-b border-white/[0.08] ${
+          className={`min-h-[72px] py-3 px-4 flex items-center gap-2 border-b border-white/[0.08] ${
             collapsed ? 'justify-center' : 'justify-between'
           }`}
         >
@@ -284,8 +411,9 @@ export function AppShell({
         </div>
 
         <nav
+          data-testid="desktop-sidebar-nav"
           aria-label={t('navWorkspaceAria')}
-          className="flex-1 overflow-y-auto mg-scroll-region px-3 py-4"
+          className="flex-1 overflow-hidden px-3 py-3"
         >
           {renderNavGroups(collapsed)}
         </nav>
@@ -310,7 +438,7 @@ export function AppShell({
         className="mg-drawer-dialog md:hidden"
       >
         <div className="h-dvh w-full mg-sidebar-surface text-white flex flex-col shadow-2xl">
-          <div className="min-h-[72px] py-3.5 px-4 flex items-center justify-between gap-2 border-b border-white/[0.08]">
+          <div className="min-h-[72px] py-3 px-4 flex items-center justify-between gap-2 border-b border-white/[0.08]">
             <BrandMark inverted size="sm" subtitle={t('brandSidebarSub')} />
             <button
               type="button"
@@ -324,7 +452,7 @@ export function AppShell({
           </div>
           <nav
             aria-label={t('navWorkspaceAria')}
-            className="flex-1 overflow-y-auto mg-scroll-region px-3 py-4"
+            className="flex-1 overflow-y-auto mg-no-scrollbar px-3 py-3"
           >
             {renderNavGroups(false, () => setDrawerOpen(false))}
           </nav>

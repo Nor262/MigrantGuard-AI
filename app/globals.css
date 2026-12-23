@@ -278,6 +278,15 @@ textarea:focus-visible {
   scrollbar-gutter: stable;
 }
 
+.mg-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.mg-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Modern Web Guidance: Top-layer <dialog> Navigation Drawer with @starting-style */
 .mg-drawer-dialog {
   margin: 0;

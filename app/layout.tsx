@@ -1,63 +1,9 @@
 import type { Metadata } from 'next';
-import {
-  Bricolage_Grotesque,
-  Be_Vietnam_Pro,
-  JetBrains_Mono,
-  Noto_Sans_Thai,
-  Noto_Sans_Myanmar,
-  Noto_Sans_Khmer,
-  Noto_Sans_Devanagari,
-} from 'next/font/google';
+import { ChunkRecovery } from '@/components/ui/ChunkRecovery';
 import './globals.css';
 
-const bricolage = Bricolage_Grotesque({
-  subsets: ['latin', 'vietnamese'],
-  weight: ['600', '700', '800'],
-  variable: '--font-bricolage',
-  display: 'swap',
-});
-
-const beVietnam = Be_Vietnam_Pro({
-  subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-be-vietnam',
-  display: 'swap',
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600'],
-  variable: '--font-jetbrains',
-  display: 'swap',
-});
-
-const notoThai = Noto_Sans_Thai({
-  subsets: ['thai'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-noto-thai',
-  display: 'swap',
-});
-
-const notoMyanmar = Noto_Sans_Myanmar({
-  subsets: ['myanmar'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-noto-myanmar',
-  display: 'swap',
-});
-
-const notoKhmer = Noto_Sans_Khmer({
-  subsets: ['khmer'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-noto-khmer',
-  display: 'swap',
-});
-
-const notoDevanagari = Noto_Sans_Devanagari({
-  subsets: ['devanagari'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-noto-devanagari',
-  display: 'swap',
-});
+const GOOGLE_FONTS_HREF =
+  'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap';
 
 export const metadata: Metadata = {
   title: 'MigrantGuard AI — Biết rõ quyền lao động của bạn, có bằng chứng đi kèm',
@@ -83,14 +29,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="vi"
-      className={`${bricolage.variable} ${beVietnam.variable} ${jetbrainsMono.variable} ${notoThai.variable} ${notoMyanmar.variable} ${notoKhmer.variable} ${notoDevanagari.variable} scroll-smooth`}
-    >
+    <html lang="vi" className="scroll-smooth">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+      </head>
       <body
         suppressHydrationWarning
         className="font-sans bg-[#F3F6FC] text-[#2B3656] antialiased selection:bg-[#99BEE0]/40 selection:text-[#2B3656] overflow-x-clip"
       >
+        <ChunkRecovery />
         {children}
       </body>
     </html>

@@ -314,17 +314,17 @@ export function LandingPage({
                 {/* Main White Rounded Square Vector Card — exact 1:1 square */}
                 <div
                   data-testid="hero-stage-surface"
-                  className="mg-stage-card relative flex items-center justify-center p-7 sm:p-9"
+                  className="mg-stage-card relative flex items-center justify-center p-8 sm:p-10"
                 >
-                  <HeroShieldIllustration className="w-[84%] max-w-[348px] h-auto mg-animate-float" />
+                  <HeroShieldIllustration className="w-[78%] max-w-[328px] h-auto mg-animate-float" />
                 </div>
 
-                {/* Desktop / Tablet Floating Glass Cards — anchored directly to the 1:1 square */}
-                {/* Card 1: Upper-left overlapping left edge */}
+                {/* Desktop / Tablet Floating Glass Cards — matched to reference geometry */}
+                {/* Card 1: Upper-left overlapping left edge right above the pink star */}
                 <button
                   type="button"
                   onClick={onOpenLocalWorker}
-                  className="hidden md:flex mg-glass-float mg-animate-float-card absolute -left-[15%] top-[9%] z-20 py-3 pl-3.5 pr-5 items-center gap-3 text-left hover:scale-[1.02] transition-transform w-max max-w-[340px]"
+                  className="hidden md:flex mg-glass-float mg-animate-float-card absolute -left-[15%] top-[6.5%] z-20 py-3 pl-3.5 pr-5 items-center gap-3 text-left hover:scale-[1.02] transition-transform w-max max-w-[340px]"
                 >
                   <span className="w-10 h-10 rounded-[13px] bg-[#FDECEF] text-[#C2546E] inline-flex items-center justify-center shrink-0">
                     <Wallet size={19} aria-hidden="true" />
@@ -339,11 +339,11 @@ export function LandingPage({
                   </div>
                 </button>
 
-                {/* Card 2: Middle-right overlapping shield & right edge */}
+                {/* Card 2: Middle-right overlapping right half of shield & right square edge */}
                 <button
                   type="button"
                   onClick={onOpenLocalWorker}
-                  className="hidden md:flex mg-glass-float mg-animate-float-delayed absolute -right-[10%] top-[44%] z-20 py-3 pl-3.5 pr-5 items-center gap-3 text-left hover:scale-[1.02] transition-transform w-max max-w-[330px]"
+                  className="hidden md:flex mg-glass-float mg-animate-float-delayed absolute -right-[10%] top-[41.5%] z-20 py-3 pl-3.5 pr-5 items-center gap-3 text-left hover:scale-[1.02] transition-transform w-max max-w-[330px]"
                 >
                   <span className="w-10 h-10 rounded-[13px] bg-[#E3F5EE] text-[#2F8A6D] inline-flex items-center justify-center shrink-0">
                     <ShieldCheck size={19} aria-hidden="true" />
@@ -358,7 +358,7 @@ export function LandingPage({
                   </div>
                 </button>
 
-                {/* Card 3: Bottom-left straddling the bottom-left corner */}
+                {/* Card 3: Bottom-left straddling bottom-left corner below the golden coin */}
                 <button
                   type="button"
                   onClick={onOpenLocalWorker}
@@ -430,16 +430,28 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* === CORRIDOR MARQUEE (.strip) === */}
-        <section aria-label={t('navCov')} className="mg-strip-mask overflow-hidden py-5 mt-1">
-          <div className="flex gap-3.5 w-max mg-animate-marquee">
-            {[...CORRIDOR_CODES, ...CORRIDOR_CODES].map((code, idx) => (
-              <span
-                key={`${code}-${idx}`}
-                className="px-5 py-3 bg-white rounded-full font-semibold text-sm text-[#46567F] shadow-[0_0_0_1px_#E2E8F4] whitespace-nowrap"
+        {/* === CORRIDOR MARQUEE (.strip) — seamless dual-track infinite loop across wide viewports === */}
+        <section
+          aria-label={t('navCov')}
+          data-testid="corridor-marquee"
+          className="mg-strip-mask overflow-hidden py-5 mt-1 w-full"
+        >
+          <div className="flex w-max mg-animate-marquee">
+            {[0, 1].map((trackIdx) => (
+              <div
+                key={trackIdx}
+                aria-hidden={trackIdx === 1}
+                className="flex items-center gap-3.5 pr-3.5 shrink-0"
               >
-                {countryLabel(code)}
-              </span>
+                {[...CORRIDOR_CODES, ...CORRIDOR_CODES].map((code, idx) => (
+                  <span
+                    key={`${trackIdx}-${code}-${idx}`}
+                    className="px-5 py-3 bg-white rounded-full font-semibold text-sm text-[#46567F] shadow-[0_0_0_1px_#E2E8F4] whitespace-nowrap shrink-0"
+                  >
+                    {countryLabel(code)}
+                  </span>
+                ))}
+              </div>
             ))}
           </div>
         </section>
