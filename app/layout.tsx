@@ -3,6 +3,10 @@ import {
   Bricolage_Grotesque,
   Be_Vietnam_Pro,
   JetBrains_Mono,
+  Noto_Sans_Thai,
+  Noto_Sans_Myanmar,
+  Noto_Sans_Khmer,
+  Noto_Sans_Devanagari,
 } from 'next/font/google';
 import './globals.css';
 
@@ -24,6 +28,34 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin', 'vietnamese'],
   weight: ['400', '500', '600'],
   variable: '--font-jetbrains',
+  display: 'swap',
+});
+
+const notoThai = Noto_Sans_Thai({
+  subsets: ['thai'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-noto-thai',
+  display: 'swap',
+});
+
+const notoMyanmar = Noto_Sans_Myanmar({
+  subsets: ['myanmar'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-noto-myanmar',
+  display: 'swap',
+});
+
+const notoKhmer = Noto_Sans_Khmer({
+  subsets: ['khmer'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-noto-khmer',
+  display: 'swap',
+});
+
+const notoDevanagari = Noto_Sans_Devanagari({
+  subsets: ['devanagari'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-noto-devanagari',
   display: 'swap',
 });
 
@@ -53,11 +85,11 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      className={`${bricolage.variable} ${beVietnam.variable} ${jetbrainsMono.variable} scroll-smooth`}
+      className={`${bricolage.variable} ${beVietnam.variable} ${jetbrainsMono.variable} ${notoThai.variable} ${notoMyanmar.variable} ${notoKhmer.variable} ${notoDevanagari.variable} scroll-smooth`}
     >
       <body
         suppressHydrationWarning
-        className="font-sans bg-[#F3F6FC] text-[#2B3656] antialiased selection:bg-[#99BEE0]/40 selection:text-[#2B3656]"
+        className="font-sans bg-[#F3F6FC] text-[#2B3656] antialiased selection:bg-[#99BEE0]/40 selection:text-[#2B3656] overflow-x-hidden"
       >
         {children}
       </body>

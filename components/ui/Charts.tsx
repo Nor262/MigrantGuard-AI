@@ -24,7 +24,7 @@ export function HorizontalComparisonChart({
           <div key={item.label} className="space-y-1">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-medium text-[#343F5C] truncate">{item.label}</span>
-              <span className="font-mono font-semibold text-[#2B3656] tabular-nums shrink-0">
+              <span className="font-mono font-semibold text-[#2B3656] tabular-nums whitespace-nowrap shrink-0">
                 {item.displayValue}
               </span>
             </div>
@@ -60,15 +60,15 @@ export function RatioSplitBar({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         {segments.map((seg) => (
           <div key={seg.label} className="flex items-center justify-between sm:justify-start gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 text-[#6B7794]">
+            <span className="inline-flex items-center gap-1.5 text-[#6B7794] min-w-0">
               <span
                 className="h-2.5 w-2.5 rounded-sm shrink-0"
                 style={{ backgroundColor: seg.color }}
                 aria-hidden="true"
               />
-              <span>{seg.label}</span>
+              <span className="truncate">{seg.label}</span>
             </span>
-            <span className="font-mono font-semibold text-[#2B3656] tabular-nums">
+            <span className="font-mono font-semibold text-[#2B3656] tabular-nums whitespace-nowrap shrink-0">
               {seg.amountText}
             </span>
           </div>

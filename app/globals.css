@@ -2,8 +2,8 @@
 @import "tw-animate-css";
 
 @theme inline {
-  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-be-vietnam), var(--font-noto-thai), var(--font-noto-myanmar), var(--font-noto-khmer), var(--font-noto-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-be-vietnam), var(--font-noto-thai), var(--font-noto-myanmar), var(--font-noto-khmer), var(--font-noto-devanagari), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -12,7 +12,7 @@
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-10px);
+    transform: translateY(-9px);
   }
 }
 
@@ -30,13 +30,14 @@
 }
 
 .mg-animate-float-delayed {
-  animation: mg-float 7s ease-in-out 1.4s infinite;
+  animation: mg-float 7.2s ease-in-out 1.4s infinite;
 }
 
 .mg-animate-marquee {
   animation: mg-marquee 34s linear infinite;
 }
 
+/* Signature 640x220 multi-wave guilloche overlay for dark navy surfaces */
 .mg-guilloche {
   position: relative;
   overflow: hidden;
@@ -47,8 +48,11 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%2399BEE0' stroke-opacity='0.14' stroke-width='0.9'%3E%3Cpath d='M0 60 Q 30 20 60 60 T 120 60'/%3E%3Cpath d='M0 40 Q 30 80 60 40 T 120 40'/%3E%3Cpath d='M0 80 Q 30 40 60 80 T 120 80'/%3E%3Ccircle cx='60' cy='60' r='26'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 120px 120px;
+  background-image: url("/mg-wave-light.svg");
+  background-size: 640px 220px;
+  background-repeat: repeat;
+  background-position: center top;
+  opacity: 0.72;
   z-index: 0;
 }
 
@@ -57,16 +61,81 @@
   z-index: 1;
 }
 
+/* Subtle top-band wave overlay for light #F3F6FC workspaces & landing hero stage */
+.mg-wave-canvas {
+  position: relative;
+}
+
+.mg-wave-canvas::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 230px;
+  pointer-events: none;
+  background-image: url("/mg-wave-canvas.svg");
+  background-size: 640px 220px;
+  background-repeat: repeat-x;
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
+  opacity: 0.85;
+  z-index: 0;
+}
+
+.mg-wave-canvas > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Design-reference Hero KPI Card (.kp0) */
+.mg-kpi-hero {
+  background: linear-gradient(140deg, #2B3656 0%, #46598C 68%, #8FB4DF 135%);
+  box-shadow: 0 24px 50px -24px rgba(27, 42, 140, 0.65);
+}
+
+/* Design-reference Sidebar with bottom-right warm rose glow */
+.mg-sidebar-surface {
+  background: linear-gradient(185deg, #2B3656 0%, #343F5C 62%, #46567F 100%);
+  position: relative;
+}
+
+.mg-sidebar-surface::after {
+  content: "";
+  position: absolute;
+  bottom: -90px;
+  right: -90px;
+  width: 260px;
+  height: 260px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(232, 188, 200, 0.30), transparent 68%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mg-sidebar-surface > * {
+  position: relative;
+  z-index: 1;
+}
+
 .mg-card-shadow {
-  box-shadow: 0 0 0 1px rgba(43, 54, 86, 0.06), 0 18px 40px -26px rgba(43, 54, 86, 0.35);
+  box-shadow: 0 1px 2px rgba(15, 26, 51, 0.04), 0 18px 40px -22px rgba(15, 26, 51, 0.18);
 }
 
 .mg-btn-shadow {
-  box-shadow: 0 10px 24px -10px rgba(43, 54, 86, 0.65);
+  box-shadow: 0 10px 24px -10px rgba(43, 54, 86, 0.58);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Improve line-height slightly for tall Indic/Southeast Asian scripts */
+html[lang="th"] body,
+html[lang="my"] body,
+html[lang="km"] body,
+html[lang="ne"] body {
+  line-height: 1.68;
 }
 
 @media (prefers-reduced-motion: reduce) {

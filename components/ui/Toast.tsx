@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, AlertTriangle, Info, X } from 'lucide-react';
+import { useI18n } from '@/components/i18n/I18nProvider';
 
 export interface ToastMessage {
   id: string;
@@ -15,6 +16,7 @@ interface ToastViewportProps {
 }
 
 export function ToastViewport({ toast, onDismiss }: ToastViewportProps) {
+  const { t } = useI18n();
   return (
     <div
       className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] pointer-events-none px-4 w-full max-w-md flex justify-center"
@@ -46,7 +48,7 @@ export function ToastViewport({ toast, onDismiss }: ToastViewportProps) {
             <button
               type="button"
               onClick={onDismiss}
-              aria-label="Đóng thông báo"
+              aria-label={t('close')}
               className="ml-1 p-1 rounded-lg text-white/70 hover:text-white hover:bg-white/10 shrink-0"
             >
               <X size={14} />

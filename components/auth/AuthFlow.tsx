@@ -9,15 +9,24 @@ import {
   Eye,
   EyeOff,
   Fingerprint,
+  Globe,
   HardDrive,
   KeyRound,
   Lock,
   Mail,
   Shield,
-  ShieldCheck,
   UserCheck,
 } from 'lucide-react';
+import { useI18n } from '@/components/i18n/I18nProvider';
 import { BrandMark } from '@/components/ui/BrandMark';
+import {
+  AccountReadyIllustration,
+  AccountVerifyIllustration,
+  HeroShieldIllustration,
+  PrivacyLockIllustration,
+  SpecialistSupportIllustration,
+} from '@/components/ui/Illustrations';
+import { LANGUAGES } from '@/lib/i18n';
 import { getPasswordStrength, validateSignupInput } from '@/lib/security';
 import type { AuthUser, DataMode, JourneyStage, SupportedLang } from '@/lib/types';
 
@@ -44,6 +53,7 @@ interface AuthFlowProps {
   initialMode?: AuthScreenMode;
   initialPrivilegedRole?: 'specialist' | 'admin';
   lang: SupportedLang;
+  onLangChange?: (lang: SupportedLang) => void;
   onBackLanding: () => void;
   onEnterLocalOnly: (profile: Partial<AuthUser>) => void;
   onAuthenticated: (user: AuthUser, token: string) => void;
@@ -54,16 +64,22 @@ export function AuthFlow({
   initialMode = 'login',
   initialPrivilegedRole = 'specialist',
   lang,
+  onLangChange,
   onBackLanding,
   onEnterLocalOnly,
   onAuthenticated,
   onNotify,
 }: AuthFlowProps) {
+  const { t, setLang, countryLabel } = useI18n();
+  const handleLangChange = (next: SupportedLang) => {
+    setLang(next);
+    onLangChange?.(next);
+  };
+
   const [mode, setMode] = useState<AuthScreenMode>(initialMode);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Preserved form inputs across errors (MO_TA_GIAO_DIEN §9)
   const [displayName, setDisplayName] = useState('');
   const [contact, setContact] = useState('');
   const [password, setPassword] = useState('');
@@ -71,19 +87,16 @@ export function AuthFlow({
   const [rememberDevice, setRememberDevice] = useState(true);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
 
-  // OTP & Recovery
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [otpHint, setOtpHint] = useState<string | null>(null);
   const [generatedPhrase, setGeneratedPhrase] = useState<string | null>(null);
   const [pendingSession, setPendingSession] = useState<{ user: AuthUser; token: string } | null>(null);
 
-  // Work context (Step 3/4)
   const [countryCode, setCountryCode] = useState('TW');
   const [currency, setCurrency] = useState('VND');
   const [stage, setStage] = useState<JourneyStage>('working');
   const [dataMode, setDataMode] = useState<DataMode>('local_only');
 
-  // Forgot password & Recovery phrase
   const [forgotContact, setForgotContact] = useState('');
   const [forgotOtp, setForgotOtp] = useState('');
   const [forgotOtpHint, setForgotOtpHint] = useState<string | null>(null);
@@ -91,7 +104,6 @@ export function AuthFlow({
   const [recoveryContact, setRecoveryContact] = useState('');
   const [recoveryPhrase, setRecoveryPhrase] = useState('');
 
-  // Specialist / Admin Server Claim or Login
   const [privRole, setPrivRole] = useState<'specialist' | 'admin'>(initialPrivilegedRole);
   const [privPasscode, setPrivPasscode] = useState('');
   const [privStatus, setPrivStatus] = useState<PrivilegedRoleStatus>({
@@ -108,9 +120,7 @@ export function AuthFlow({
           setPrivStatus(data.privilegedStatus);
         }
       })
-      .catch(() => {
-        // Ignore offline check
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -122,11 +132,11 @@ export function AuthFlow({
     e.preventDefault();
     setError(null);
     if (!contact.trim()) {
-      setError('Nhập email hoặc số điện thoại của bạn.');
+      setError(t('errContactRequired'));
       return;
     }
     if (password.length < 6) {
-      setError('Mật khẩu chưa đúng. Kiểm tra lại hoặc chọn Quên mật khẩu.');
+      setError(t('errPwWrong'));
       return;
     }
     setBusy(true);
@@ -138,12 +148,12 @@ export function AuthFlow({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? 'Đăng nhập không thành công.');
+        setError(data.error ?? t('errPwWrong'));
         return;
       }
       onAuthenticated(data.user, data.token);
     } catch {
-      setError('Không kết nối được máy chủ. Bạn vẫn có thể chọn Dùng chỉ trên máy.');
+      setError(t('errServerOffline'));
     } finally {
       setBusy(false);
     }
@@ -154,7 +164,7 @@ export function AuthFlow({
     setError(null);
     const localCheck = validateSignupInput({ contact, password, acceptedTerms });
     if (!localCheck.valid) {
-      setError(localCheck.error ?? 'Kiểm tra lại thông tin đăng ký.');
+      setError(localCheck.error ?? t('errContactRequired'));
       return;
     }
     setBusy(true);
@@ -164,7 +174,7 @@ export function AuthFlow({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'signup',
-          displayName: displayName || 'Người lao động',
+          displayName: displayName || t('authTabWorker'),
           contact,
           password,
           acceptedTerms,
@@ -177,19 +187,15 @@ export function AuthFlow({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? 'Không thể tạo tài khoản.');
+        setError(data.error ?? t('errServerOffline'));
         return;
       }
       setPendingSession({ user: data.user, token: data.token });
-      if (data.otpPreviewCode) {
-        setOtpHint(String(data.otpPreviewCode));
-      }
-      if (data.recoveryPhrase) {
-        setGeneratedPhrase(String(data.recoveryPhrase));
-      }
+      if (data.otpPreviewCode) setOtpHint(String(data.otpPreviewCode));
+      if (data.recoveryPhrase) setGeneratedPhrase(String(data.recoveryPhrase));
       setMode('signup_2');
     } catch {
-      setError('Lỗi mạng khi tạo tài khoản. Bạn có thể chọn Dùng chỉ trên máy.');
+      setError(t('errServerOffline'));
     } finally {
       setBusy(false);
     }
@@ -200,7 +206,7 @@ export function AuthFlow({
     setError(null);
     const code = otpDigits.join('');
     if (!/^\d{6}$/.test(code)) {
-      setError('Nhập đủ 6 chữ số của mã.');
+      setError(t('errOtp6'));
       return;
     }
     setBusy(true);
@@ -212,7 +218,7 @@ export function AuthFlow({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? 'Mã xác minh chưa đúng.');
+        setError(data.error ?? t('errOtp6'));
         return;
       }
       setMode('signup_3');
@@ -247,7 +253,7 @@ export function AuthFlow({
       );
     } else {
       onEnterLocalOnly({
-        displayName: displayName || 'Người lao động (Cục bộ)',
+        displayName: displayName || `${t('authTabWorker')} (Z0)`,
         countryCode,
         currency,
         stage,
@@ -264,11 +270,7 @@ export function AuthFlow({
     const isClaimFlow = !currentStatus.configuredByEnv && !currentStatus.claimed;
 
     if (privPasscode.length < (isClaimFlow ? 10 : 8)) {
-      setError(
-        isClaimFlow
-          ? 'Mật khẩu thiết lập lần đầu cần tối thiểu 10 ký tự.'
-          : 'Nhập mã truy cập đã thiết lập (tối thiểu 8 ký tự).'
-      );
+      setError(isClaimFlow ? t('errPrivMin10') : t('errPrivMin8'));
       return;
     }
 
@@ -285,19 +287,21 @@ export function AuthFlow({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? 'Xác thực vai trò không thành công.');
+        setError(data.error ?? t('errPwWrong'));
         return;
       }
       if (data.privilegedStatus) setPrivStatus(data.privilegedStatus);
       onNotify(
         isClaimFlow
-          ? `Đã thiết lập khóa bảo mật và mở không gian ${privRole === 'admin' ? 'Quản trị hệ thống' : 'Chuyên viên hỗ trợ'}.`
-          : 'Đăng nhập thành công.',
+          ? t('authPrivClaimTitle', {
+              role: privRole === 'admin' ? t('authRoleAdmin') : t('authRoleSpec'),
+            })
+          : t('login'),
         'ok'
       );
       onAuthenticated(data.user, data.token);
     } catch {
-      setError('Không thể kết nối máy chủ xác thực.');
+      setError(t('errServerOffline'));
     } finally {
       setBusy(false);
     }
@@ -305,9 +309,9 @@ export function AuthFlow({
 
   const handlePasskeyWorker = () => {
     setError(null);
-    onNotify('Mở không gian cục bộ trên thiết bị này mà không gửi dữ liệu lên máy chủ.', 'info');
+    onNotify(t('toastLocalOpened'), 'info');
     onEnterLocalOnly({
-      displayName: 'Người lao động (Cục bộ)',
+      displayName: `${t('authTabWorker')} (Z0)`,
       countryCode: 'TW',
       currency: 'VND',
       stage: 'working',
@@ -320,12 +324,12 @@ export function AuthFlow({
     e.preventDefault();
     setError(null);
     if (!recoveryContact.trim()) {
-      setError('Nhập email hoặc số điện thoại gắn với hồ sơ của bạn.');
+      setError(t('errContactRequired'));
       return;
     }
     const words = recoveryPhrase.trim().split(/\s+/).filter(Boolean);
     if (words.length !== 12) {
-      setError('Cụm từ khôi phục gồm 12 từ.');
+      setError(t('err12Words'));
       return;
     }
     setBusy(true);
@@ -341,7 +345,7 @@ export function AuthFlow({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? 'Khôi phục không thành công.');
+        setError(data.error ?? t('err12Words'));
         return;
       }
       onAuthenticated(data.user, data.token);
@@ -352,78 +356,104 @@ export function AuthFlow({
 
   const currentPrivStatus = privStatus[privRole];
   const isPrivClaimMode = !currentPrivStatus.configuredByEnv && !currentPrivStatus.claimed;
+  const activePrivRoleLabel = privRole === 'admin' ? t('authRoleAdmin') : t('authRoleSpec');
+
+  const renderAsideIllustration = () => {
+    if (mode === 'privileged') return <SpecialistSupportIllustration className="h-36 w-auto" />;
+    if (mode === 'signup_done' || mode === 'forgot_3')
+      return <AccountReadyIllustration className="h-36 w-auto" />;
+    if (mode === 'signup_2' || mode === 'forgot_1' || mode === 'forgot_2' || mode === 'recover')
+      return <AccountVerifyIllustration className="h-36 w-auto" />;
+    if (mode === 'signup_1' || mode === 'signup_3' || mode === 'signup_4')
+      return <HeroShieldIllustration className="h-36 w-auto" />;
+    return <PrivacyLockIllustration className="h-36 w-auto" />;
+  };
 
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-white">
-      {/* Left Split Visual Column (Hidden on <=1100px per MO_TA_GIAO_DIEN §9.1) */}
+      {/* Left Split Visual Column with Context-Aware Editorial Illustration */}
       <aside className="hidden lg:flex lg:col-span-5 flex-col justify-between bg-gradient-to-br from-[#2B3656] via-[#343F5C] to-[#46567F] mg-guilloche text-white p-10">
         <BrandMark inverted onClick={onBackLanding} />
 
         <div className="rounded-3xl bg-white/10 border border-white/15 backdrop-blur-md p-7 space-y-5">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E8BCC8]/20 text-[#E8BCC8]">
-            <ShieldCheck size={24} aria-hidden="true" />
+          <div className="rounded-2xl bg-white/95 p-4 flex items-center justify-center shadow-sm">
+            {renderAsideIllustration()}
           </div>
-          <h2 className="font-display text-2xl font-extrabold leading-snug">
-            Hồ sơ lao động nằm trên máy của bạn trước tiên
+          <h2 className="font-display text-2xl font-extrabold leading-snug break-words">
+            {t('authSideTitle')}
           </h2>
-          <p className="text-sm text-white/80 leading-relaxed">
-            Bạn có thể dùng chế độ cục bộ mà không cần tạo tài khoản, hoặc tạo tài khoản bảo vệ
-            bằng mật khẩu và cụm từ khôi phục để chia sẻ có hạn 14 ngày khi cần chuyên viên hỗ trợ.
-          </p>
+          <p className="text-sm text-white/80 leading-relaxed break-words">{t('authSideDesc')}</p>
           <div className="space-y-2 pt-2 border-t border-white/15 text-xs text-[#D9EBFB]">
-            <p>· Tự đăng ký luôn cấp quyền người lao động an toàn</p>
-            <p>· Không lưu phiên đăng nhập trong bộ nhớ trình duyệt dễ bị đánh cắp</p>
-            <p>· Chuyên viên &amp; Quản trị xác thực riêng biệt với khóa máy chủ</p>
+            <p>· {t('authSideB1')}</p>
+            <p>· {t('authSideB2')}</p>
+            <p>· {t('authSideB3')}</p>
           </div>
         </div>
 
-        <p className="text-xs text-white/60">
-          MigrantGuard AI · Thông tin tham khảo, không thay thế tư vấn pháp lý.
-        </p>
+        <p className="text-xs text-white/60">{t('authSideFoot')}</p>
       </aside>
 
       {/* Right Split Form Column */}
       <section className="lg:col-span-7 flex flex-col justify-center items-center px-5 py-8 sm:px-10">
-        <div className="w-full max-w-[440px] space-y-6">
-          <div className="flex items-center justify-between gap-4">
+        <div className="w-full max-w-[460px] space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             <button
               type="button"
               onClick={onBackLanding}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#46567F] hover:text-[#2B3656] transition-colors"
             >
               <ArrowLeft size={16} aria-hidden="true" />
-              <span>Trang chủ</span>
+              <span>{t('authBackHome')}</span>
             </button>
 
-            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F3F6FC] border border-[#E2E8F4]">
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  setMode('login');
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                  mode !== 'privileged'
-                    ? 'bg-white text-[#2B3656] shadow-sm'
-                    : 'text-[#6B7794] hover:text-[#2B3656]'
-                }`}
-              >
-                Người lao động
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  setMode('privileged');
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                  mode === 'privileged'
-                    ? 'bg-white text-[#2B3656] shadow-sm'
-                    : 'text-[#6B7794] hover:text-[#2B3656]'
-                }`}
-              >
-                Chuyên viên / Quản trị
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1 h-8 px-2 rounded-xl bg-[#F3F6FC] border border-[#E2E8F4] text-xs font-semibold text-[#2B3656]">
+                <Globe size={13} className="text-[#5B84BF] shrink-0" aria-hidden="true" />
+                <span className="sr-only">{t('selectLanguage')}</span>
+                <select
+                  aria-label={t('selectLanguage')}
+                  value={lang}
+                  onChange={(e) => handleLangChange(e.target.value as SupportedLang)}
+                  className="bg-transparent text-xs font-semibold text-[#2B3656] focus:outline-none cursor-pointer max-w-[100px]"
+                >
+                  {LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F3F6FC] border border-[#E2E8F4]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setMode('login');
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+                    mode !== 'privileged'
+                      ? 'bg-white text-[#2B3656] shadow-sm'
+                      : 'text-[#6B7794] hover:text-[#2B3656]'
+                  }`}
+                >
+                  {t('authTabWorker')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setMode('privileged');
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+                    mode === 'privileged'
+                      ? 'bg-white text-[#2B3656] shadow-sm'
+                      : 'text-[#6B7794] hover:text-[#2B3656]'
+                  }`}
+                >
+                  {t('authTabPrivileged')}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -433,7 +463,7 @@ export function AuthFlow({
               className="rounded-2xl bg-[#FDECEF] border border-[#E8BCC8] px-4 py-3 text-sm text-[#9B2C3F] flex items-start gap-2.5"
             >
               <AlertCircle size={18} className="mt-0.5 shrink-0" />
-              <span>{error}</span>
+              <span className="break-words">{error}</span>
             </div>
           )}
 
@@ -447,15 +477,15 @@ export function AuthFlow({
               className="space-y-4"
             >
               <div>
-                <h1 className="font-display text-3xl font-extrabold text-[#2B3656]">Đăng nhập</h1>
-                <p className="text-sm text-[#6B7794] mt-1">
-                  Mở không gian đối chiếu lương và kho bằng chứng của bạn.
-                </p>
+                <h1 className="font-display text-3xl font-extrabold text-[#2B3656]">
+                  {t('authLoginTitle')}
+                </h1>
+                <p className="text-sm text-[#6B7794] mt-1">{t('authLoginSub')}</p>
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="login-contact" className="text-xs font-semibold text-[#343F5C]">
-                  Email hoặc số điện thoại
+                  {t('authContactLabel')}
                 </label>
                 <div className="relative">
                   <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7794]" />
@@ -464,15 +494,15 @@ export function AuthFlow({
                     type="text"
                     value={contact}
                     onChange={(e) => setContact(e.target.value)}
-                    placeholder="lan@example.com hoặc +84..."
-                    className="w-full h-13 pl-10 pr-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF] focus:ring-4 focus:ring-[#99BEE0]/25"
+                    placeholder={t('authContactPlaceholder')}
+                    className="w-full h-12 pl-10 pr-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF] focus:ring-4 focus:ring-[#99BEE0]/25"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="login-pw" className="text-xs font-semibold text-[#343F5C]">
-                  Mật khẩu
+                  {t('authPasswordLabel')}
                 </label>
                 <div className="relative">
                   <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7794]" />
@@ -481,13 +511,13 @@ export function AuthFlow({
                     type={showPw ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Nhập mật khẩu của bạn"
-                    className="w-full h-13 pl-10 pr-12 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF] focus:ring-4 focus:ring-[#99BEE0]/25"
+                    placeholder={t('authPasswordPlaceholder')}
+                    className="w-full h-12 pl-10 pr-12 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF] focus:ring-4 focus:ring-[#99BEE0]/25"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPw((v) => !v)}
-                    aria-label={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    aria-label={showPw ? t('authHidePw') : t('authShowPw')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#6B7794] hover:text-[#2B3656]"
                   >
                     {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -495,7 +525,7 @@ export function AuthFlow({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <label className="inline-flex items-center gap-2 text-[#46567F] cursor-pointer">
                   <input
                     type="checkbox"
@@ -503,7 +533,7 @@ export function AuthFlow({
                     onChange={(e) => setRememberDevice(e.target.checked)}
                     className="h-4 w-4 rounded accent-[#2B3656]"
                   />
-                  <span>Ghi nhớ trên thiết bị này</span>
+                  <span>{t('authRemember')}</span>
                 </label>
                 <button
                   type="button"
@@ -513,35 +543,35 @@ export function AuthFlow({
                   }}
                   className="font-semibold text-[#5B84BF] hover:underline"
                 >
-                  Quên mật khẩu?
+                  {t('authForgotLink')}
                 </button>
               </div>
 
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full h-13 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow hover:opacity-95 disabled:opacity-50 transition"
+                className="w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow hover:opacity-95 disabled:opacity-50 transition"
               >
-                {busy ? 'Đang xác thực...' : 'Đăng nhập'}
+                {busy ? t('authVerifying') : t('login')}
               </button>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => {
                     setError(null);
                     setMode('passkey');
                   }}
-                  className="h-11 rounded-2xl border border-[#D5DDEE] bg-white text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] inline-flex items-center justify-center gap-1.5"
+                  className="h-11 px-3 rounded-2xl border border-[#D5DDEE] bg-white text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] inline-flex items-center justify-center gap-1.5"
                 >
-                  <Fingerprint size={15} />
-                  <span>Dùng khóa Passkey</span>
+                  <Fingerprint size={15} className="shrink-0" />
+                  <span className="truncate">{t('authUsePasskey')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() =>
                     onEnterLocalOnly({
-                      displayName: 'Chị Lan (Cục bộ)',
+                      displayName: 'Lan (Z0)',
                       countryCode: 'TW',
                       currency: 'VND',
                       stage: 'working',
@@ -549,15 +579,15 @@ export function AuthFlow({
                       language: lang,
                     })
                   }
-                  className="h-11 rounded-2xl border border-[#D5DDEE] bg-[#EFF4FE] text-xs font-semibold text-[#2B3656] hover:bg-[#D9EBFB] inline-flex items-center justify-center gap-1.5"
+                  className="h-11 px-3 rounded-2xl border border-[#D5DDEE] bg-[#EFF4FE] text-xs font-semibold text-[#2B3656] hover:bg-[#D9EBFB] inline-flex items-center justify-center gap-1.5"
                 >
-                  <HardDrive size={15} />
-                  <span>Dùng chỉ trên máy</span>
+                  <HardDrive size={15} className="shrink-0" />
+                  <span className="truncate">{t('authUseLocalOnly')}</span>
                 </button>
               </div>
 
               <p className="text-center text-sm text-[#6B7794] pt-2">
-                Chưa có tài khoản?{' '}
+                {t('authNoAccount')}{' '}
                 <button
                   type="button"
                   onClick={() => {
@@ -566,7 +596,7 @@ export function AuthFlow({
                   }}
                   className="font-semibold text-[#5B84BF] hover:underline"
                 >
-                  Đăng ký miễn phí
+                  {t('authSignupFree')}
                 </button>
               </p>
             </motion.form>
@@ -582,43 +612,43 @@ export function AuthFlow({
               className="space-y-4"
             >
               <div>
-                <p className="text-xs font-semibold text-[#5B84BF]">Bước 1 / 4 · Tạo tài khoản</p>
+                <p className="text-xs font-semibold text-[#5B84BF]">{t('authStep1Badge')}</p>
                 <h1 className="font-display text-3xl font-extrabold text-[#2B3656] mt-1">
-                  Tạo hồ sơ người lao động
+                  {t('authStep1Title')}
                 </h1>
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="su-name" className="text-xs font-semibold text-[#343F5C]">
-                  Tên hiển thị (không bắt buộc — nên dùng biệt danh)
+                  {t('authDisplayNameLabel')}
                 </label>
                 <input
                   id="su-name"
                   type="text"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Ví dụ: Chị Lan, Minh T."
+                  placeholder={t('authDisplayNamePlaceholder')}
                   className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF]"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="su-contact" className="text-xs font-semibold text-[#343F5C]">
-                  Email hoặc số điện thoại
+                  {t('authContactLabel')}
                 </label>
                 <input
                   id="su-contact"
                   type="text"
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
-                  placeholder="ten@example.com hoặc +84912345678"
+                  placeholder={t('authContactPlaceholder')}
                   className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF]"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="su-pw" className="text-xs font-semibold text-[#343F5C]">
-                  Mật khẩu (tối thiểu 10 ký tự)
+                  {t('authPwMin10')}
                 </label>
                 <div className="relative">
                   <input
@@ -626,13 +656,13 @@ export function AuthFlow({
                     type={showPw ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Nhập tối thiểu 10 ký tự"
+                    placeholder={t('authPwMin10Placeholder')}
                     className="w-full h-12 pl-4 pr-12 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPw((v) => !v)}
-                    aria-label={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    aria-label={showPw ? t('authHidePw') : t('authShowPw')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#6B7794]"
                   >
                     {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -653,7 +683,7 @@ export function AuthFlow({
                       />
                     ))}
                   </div>
-                  <span className="font-semibold text-[#46567F]">{strength.label}</span>
+                  <span className="font-mono font-semibold text-[#46567F]">{strength.score}/4</span>
                 </div>
               </div>
 
@@ -662,12 +692,9 @@ export function AuthFlow({
                   type="checkbox"
                   checked={acceptedTerms}
                   onChange={(e) => setAcceptedTerms(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded accent-[#2B3656]"
+                  className="mt-0.5 h-4 w-4 rounded accent-[#2B3656] shrink-0"
                 />
-                <span>
-                  Tôi hiểu dữ liệu mặc định lưu trên thiết bị và thông tin trên MigrantGuard AI chỉ
-                  mang tính tham khảo, không thay thế tư vấn pháp lý.
-                </span>
+                <span className="break-words">{t('authTermsAgree')}</span>
               </label>
 
               <button
@@ -675,7 +702,7 @@ export function AuthFlow({
                 disabled={busy}
                 className="w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow hover:opacity-95 disabled:opacity-50"
               >
-                {busy ? 'Đang tạo tài khoản...' : 'Tiếp tục'}
+                {busy ? t('authCreating') : t('continueBtn')}
               </button>
 
               <button
@@ -686,11 +713,11 @@ export function AuthFlow({
                 }}
                 className="w-full h-11 rounded-2xl border border-[#D5DDEE] bg-[#EFF4FE] text-xs font-semibold text-[#2B3656] hover:bg-[#D9EBFB]"
               >
-                Dùng chỉ trên máy (không cần tài khoản)
+                {t('authLocalNoAccount')}
               </button>
 
               <p className="text-center text-sm text-[#6B7794]">
-                Đã có tài khoản?{' '}
+                {t('authHaveAccount')}{' '}
                 <button
                   type="button"
                   onClick={() => {
@@ -699,7 +726,7 @@ export function AuthFlow({
                   }}
                   className="font-semibold text-[#5B84BF] hover:underline"
                 >
-                  Đăng nhập
+                  {t('login')}
                 </button>
               </p>
             </motion.form>
@@ -709,16 +736,16 @@ export function AuthFlow({
           {mode === 'signup_2' && (
             <form onSubmit={handleVerifyOtp} className="space-y-5">
               <div>
-                <p className="text-xs font-semibold text-[#5B84BF]">Bước 2 / 4 · Mã xác minh</p>
+                <p className="text-xs font-semibold text-[#5B84BF]">{t('authStep2Badge')}</p>
                 <h1 className="font-display text-2xl font-extrabold text-[#2B3656] mt-1">
-                  Nhập mã xác minh 6 chữ số
+                  {t('authStep2Title')}
                 </h1>
                 <p className="text-xs text-[#6B7794] mt-1">
-                  Đã gửi tới {contact}. Mã có hiệu lực trong 10 phút.
+                  {t('authStep2Sent', { contact })}
                 </p>
                 {otpHint && (
                   <p className="mt-2 text-xs font-mono text-[#25775C] bg-[#DDF3EA] px-3 py-1.5 rounded-xl inline-block">
-                    Mã xác minh phiên hiện tại: {otpHint}
+                    {t('authOtpPreview', { code: otpHint })}
                   </p>
                 )}
               </div>
@@ -730,7 +757,7 @@ export function AuthFlow({
                     type="text"
                     inputMode="numeric"
                     maxLength={6}
-                    aria-label={`Chữ số ${idx + 1}`}
+                    aria-label={`OTP ${idx + 1}`}
                     value={digit}
                     onChange={(e) => handleOtpInput(idx, e.target.value)}
                     className="h-14 text-center font-display text-2xl font-bold rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] focus:outline-none focus:border-[#5B84BF]"
@@ -743,16 +770,12 @@ export function AuthFlow({
                 disabled={busy}
                 className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
               >
-                Xác minh
+                {t('authVerifyBtn')}
               </button>
 
-              <div className="flex items-center justify-between text-xs text-[#5B84BF] font-semibold">
-                <button
-                  type="button"
-                  onClick={() => setMode('signup_1')}
-                  className="hover:underline"
-                >
-                  Đổi email hoặc số điện thoại
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5B84BF] font-semibold">
+                <button type="button" onClick={() => setMode('signup_1')} className="hover:underline">
+                  {t('authChangeContact')}
                 </button>
                 <button
                   type="button"
@@ -761,7 +784,7 @@ export function AuthFlow({
                   }}
                   className="hover:underline"
                 >
-                  Điền nhanh mã phiên
+                  {t('authQuickFillOtp')}
                 </button>
               </div>
             </form>
@@ -771,18 +794,16 @@ export function AuthFlow({
           {mode === 'signup_3' && (
             <div className="space-y-4">
               <div>
-                <p className="text-xs font-semibold text-[#5B84BF]">Bước 3 / 4 · Nơi làm việc</p>
+                <p className="text-xs font-semibold text-[#5B84BF]">{t('authStep3Badge')}</p>
                 <h1 className="font-display text-2xl font-extrabold text-[#2B3656] mt-1">
-                  Bạn đang làm việc ở đâu?
+                  {t('authStep3Title')}
                 </h1>
-                <p className="text-xs text-[#6B7794] mt-1">
-                  Giúp chọn đúng gói luật đã duyệt. Bạn có thể bỏ qua bước này.
-                </p>
+                <p className="text-xs text-[#6B7794] mt-1">{t('authStep3Sub')}</p>
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="su-country" className="text-xs font-semibold text-[#343F5C]">
-                  Quốc gia nơi làm việc
+                  {t('authCountryLabel')}
                 </label>
                 <select
                   id="su-country"
@@ -790,18 +811,18 @@ export function AuthFlow({
                   onChange={(e) => setCountryCode(e.target.value)}
                   className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
                 >
-                  <option value="TW">Đài Loan (Gói luật đã duyệt)</option>
-                  <option value="KR">Hàn Quốc (Gói luật đã duyệt)</option>
-                  <option value="MY">Malaysia (Gói luật đã duyệt)</option>
-                  <option value="JP">Nhật Bản (Đang chờ duyệt)</option>
-                  <option value="SG">Singapore (Đang chờ duyệt)</option>
-                  <option value="SA">Ả Rập Xê Út (Chưa có dữ liệu)</option>
+                  <option value="TW">{`${countryLabel('TW')} (${t('statusApproved')})`}</option>
+                  <option value="KR">{`${countryLabel('KR')} (${t('statusApproved')})`}</option>
+                  <option value="MY">{`${countryLabel('MY')} (${t('statusApproved')})`}</option>
+                  <option value="JP">{`${countryLabel('JP')} (${t('statusPendingReview')})`}</option>
+                  <option value="SG">{`${countryLabel('SG')} (${t('statusPendingReview')})`}</option>
+                  <option value="SA">{`${countryLabel('SA')} (${t('statusUnsupported')})`}</option>
                 </select>
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="su-currency" className="text-xs font-semibold text-[#343F5C]">
-                  Tiền tệ hiển thị
+                  {t('authCurrencyLabel')}
                 </label>
                 <select
                   id="su-currency"
@@ -810,25 +831,25 @@ export function AuthFlow({
                   className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
                 >
                   <option value="VND">VND (₫)</option>
-                  <option value="TWD">TWD (Đài tệ)</option>
-                  <option value="KRW">KRW (Won)</option>
-                  <option value="JPY">JPY (Yên)</option>
-                  <option value="MYR">MYR (Ringgit)</option>
+                  <option value="TWD">TWD (NT$)</option>
+                  <option value="KRW">KRW (₩)</option>
+                  <option value="JPY">JPY (¥)</option>
+                  <option value="MYR">MYR (RM)</option>
                 </select>
               </div>
 
               <div className="space-y-1.5">
                 <span className="text-xs font-semibold text-[#343F5C] block">
-                  Giai đoạn hành trình
+                  {t('authStageLabel')}
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {(
                     [
-                      ['pre_departure', 'Trước khi sang'],
-                      ['contract_signing', 'Ký hợp đồng'],
-                      ['working', 'Đang làm việc'],
-                      ['wage_and_rights', 'Lương và quyền'],
-                      ['returning', 'Về nước'],
+                      ['pre_departure', t('stagePreDeparture')],
+                      ['contract_signing', t('stageContractSigning')],
+                      ['working', t('stageWorking')],
+                      ['wage_and_rights', t('stageWageRights')],
+                      ['returning', t('stageReturning')],
                     ] as const
                   ).map(([val, label]) => (
                     <button
@@ -847,20 +868,20 @@ export function AuthFlow({
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setMode('signup_4')}
-                  className="flex-1 h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
+                  className="flex-1 min-w-[140px] h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
                 >
-                  Tiếp tục
+                  {t('continueBtn')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode('signup_4')}
                   className="px-4 h-12 rounded-2xl border border-[#D5DDEE] text-xs font-semibold text-[#46567F]"
                 >
-                  Bỏ qua bước này
+                  {t('authSkipStep')}
                 </button>
               </div>
             </div>
@@ -870,30 +891,18 @@ export function AuthFlow({
           {mode === 'signup_4' && (
             <div className="space-y-4">
               <div>
-                <p className="text-xs font-semibold text-[#5B84BF]">Bước 4 / 4 · Cách lưu dữ liệu</p>
+                <p className="text-xs font-semibold text-[#5B84BF]">{t('authStep4Badge')}</p>
                 <h1 className="font-display text-2xl font-extrabold text-[#2B3656] mt-1">
-                  Chọn mức độ riêng tư ban đầu
+                  {t('authStep4Title')}
                 </h1>
               </div>
 
               <div className="space-y-2.5">
                 {(
                   [
-                    [
-                      'local_only',
-                      'Chỉ trên thiết bị này (Khuyến nghị)',
-                      'Dữ liệu nằm hoàn toàn trên máy, không đồng bộ lên máy chủ.',
-                    ],
-                    [
-                      'with_specialist',
-                      'Có chuyên viên hỗ trợ khi cần',
-                      'Vẫn lưu trên máy, chỉ gửi gói bằng chứng đã che khi bạn cấp quyền 14 ngày.',
-                    ],
-                    [
-                      'multi_device',
-                      'Đồng bộ nhiều thiết bị có mã hóa',
-                      'Sao lưu mã hóa đầu cuối để khôi phục khi đổi điện thoại.',
-                    ],
+                    ['local_only', t('modeLocalTitle'), t('modeLocalDesc')],
+                    ['with_specialist', t('modeSpecTitle'), t('modeSpecDesc')],
+                    ['multi_device', t('modeSyncTitle'), t('modeSyncDesc')],
                   ] as const
                 ).map(([val, title, desc]) => (
                   <button
@@ -906,8 +915,8 @@ export function AuthFlow({
                         : 'border-[#E2E8F4] bg-white hover:bg-[#F8FAFE]'
                     }`}
                   >
-                    <p className="font-semibold text-sm text-[#2B3656]">{title}</p>
-                    <p className="text-xs text-[#6B7794] mt-1">{desc}</p>
+                    <p className="font-semibold text-sm text-[#2B3656] break-words">{title}</p>
+                    <p className="text-xs text-[#6B7794] mt-1 break-words">{desc}</p>
                   </button>
                 ))}
               </div>
@@ -917,7 +926,7 @@ export function AuthFlow({
                 onClick={() => setMode('signup_done')}
                 className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
               >
-                Hoàn tất
+                {t('authFinishBtn')}
               </button>
             </div>
           )}
@@ -930,19 +939,17 @@ export function AuthFlow({
               </div>
               <div>
                 <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
-                  Hồ sơ của bạn đã sẵn sàng
+                  {t('authDoneTitle')}
                 </h1>
-                <p className="text-sm text-[#6B7794] mt-1">
-                  Dữ liệu mặc định lưu an toàn trên thiết bị. Bạn có thể thay đổi chế độ bất cứ lúc
-                  nào trong Cài đặt.
-                </p>
+                <p className="text-sm text-[#6B7794] mt-1">{t('authDoneDesc')}</p>
               </div>
               {generatedPhrase && (
                 <div className="rounded-2xl bg-[#FCEBCF]/60 border border-[#E7B24C]/50 p-4 text-left space-y-1.5">
-                  <p className="text-xs font-semibold text-[#9A6A12]">
-                    Cụm từ khôi phục 12 từ (hãy ghi lại, chỉ hiển thị một lần):
-                  </p>
-                  <p className="font-mono text-xs text-[#2B3656] break-words select-all">
+                  <p className="text-xs font-semibold text-[#9A6A12]">{t('authPhraseLabel')}</p>
+                  <p
+                    data-testid="recovery-phrase-box"
+                    className="font-mono text-xs text-[#2B3656] break-words select-all"
+                  >
                     {generatedPhrase}
                   </p>
                 </div>
@@ -952,7 +959,7 @@ export function AuthFlow({
                 onClick={handleFinishSignup}
                 className="w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
               >
-                Vào không gian làm việc
+                {t('authEnterWorkspace')}
               </button>
             </div>
           )}
@@ -964,7 +971,7 @@ export function AuthFlow({
                 e.preventDefault();
                 setError(null);
                 if (!forgotContact.trim()) {
-                  setError('Nhập email hoặc số điện thoại đã đăng ký.');
+                  setError(t('errContactRequired'));
                   return;
                 }
                 setBusy(true);
@@ -976,7 +983,7 @@ export function AuthFlow({
                   });
                   const data = await res.json();
                   if (!res.ok) {
-                    setError(data.error ?? 'Không gửi được mã đặt lại.');
+                    setError(data.error ?? t('errServerOffline'));
                     return;
                   }
                   setForgotOtpHint(data.resetOtpPreview ? String(data.resetOtpPreview) : null);
@@ -988,13 +995,13 @@ export function AuthFlow({
               className="space-y-4"
             >
               <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
-                Quên mật khẩu (1/3)
+                {t('authForgot1Title')}
               </h1>
               <input
                 type="text"
                 value={forgotContact}
                 onChange={(e) => setForgotContact(e.target.value)}
-                placeholder="Email hoặc số điện thoại đã đăng ký"
+                placeholder={t('authForgot1Placeholder')}
                 className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
               />
               <button
@@ -1002,7 +1009,7 @@ export function AuthFlow({
                 disabled={busy}
                 className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm disabled:opacity-50"
               >
-                {busy ? 'Đang gửi mã...' : 'Gửi mã'}
+                {busy ? t('authSendingCode') : t('authSendCode')}
               </button>
               <button
                 type="button"
@@ -1012,7 +1019,7 @@ export function AuthFlow({
                 }}
                 className="w-full text-xs font-semibold text-[#5B84BF] hover:underline"
               >
-                Dùng cụm từ khôi phục 12 từ
+                {t('authUse12Words')}
               </button>
             </form>
           )}
@@ -1034,7 +1041,7 @@ export function AuthFlow({
                 });
                 const data = await res.json();
                 if (!res.ok) {
-                  setError(data.error ?? 'Không đổi được mật khẩu.');
+                  setError(data.error ?? t('errOtp6'));
                   return;
                 }
                 setMode('forgot_3');
@@ -1042,32 +1049,32 @@ export function AuthFlow({
               className="space-y-4"
             >
               <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
-                Đặt mật khẩu mới (2/3)
+                {t('authForgot2Title')}
               </h1>
               {forgotOtpHint && (
                 <p className="text-xs font-mono text-[#25775C] bg-[#DDF3EA] px-3 py-1.5 rounded-xl">
-                  Mã xác minh đặt lại phiên hiện tại: {forgotOtpHint}
+                  {t('authForgotOtpPreview', { code: forgotOtpHint })}
                 </p>
               )}
               <input
                 type="text"
                 value={forgotOtp}
                 onChange={(e) => setForgotOtp(e.target.value)}
-                placeholder="Mã xác minh 6 chữ số"
+                placeholder={t('authOtp6Placeholder')}
                 className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
               />
               <input
                 type="password"
                 value={forgotNewPw}
                 onChange={(e) => setForgotNewPw(e.target.value)}
-                placeholder="Mật khẩu mới (tối thiểu 10 ký tự)"
+                placeholder={t('authNewPwPlaceholder')}
                 className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
               />
               <button
                 type="submit"
                 className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
               >
-                Đổi mật khẩu
+                {t('authChangePwBtn')}
               </button>
             </form>
           )}
@@ -1076,17 +1083,15 @@ export function AuthFlow({
             <div className="space-y-4 text-center">
               <CheckCircle2 size={32} className="mx-auto text-[#25775C]" />
               <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
-                Đã cập nhật mật khẩu
+                {t('authForgot3Title')}
               </h1>
-              <p className="text-sm text-[#6B7794]">
-                Các thiết bị đăng nhập trước đó đã được đăng xuất để đảm bảo an toàn.
-              </p>
+              <p className="text-sm text-[#6B7794]">{t('authForgot3Desc')}</p>
               <button
                 type="button"
                 onClick={() => setMode('login')}
                 className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
               >
-                Quay lại đăng nhập
+                {t('authBackLogin')}
               </button>
             </div>
           )}
@@ -1095,24 +1100,23 @@ export function AuthFlow({
           {mode === 'recover' && (
             <form onSubmit={handleRecoverySubmit} className="space-y-4">
               <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
-                Khôi phục bằng 12 từ
+                {t('authRecoverTitle')}
               </h1>
               <p className="text-xs text-[#9A6A12] bg-[#FCEBCF] rounded-2xl px-4 py-3">
-                Không bao giờ chia sẻ cụm từ khôi phục cho bất kỳ ai, kể cả chuyên viên hay quản
-                trị viên.
+                {t('authRecoverWarn')}
               </p>
               <input
                 type="text"
                 value={recoveryContact}
                 onChange={(e) => setRecoveryContact(e.target.value)}
-                placeholder="Email hoặc số điện thoại gắn với hồ sơ"
+                placeholder={t('authRecoverContactPh')}
                 className="w-full h-12 px-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
               />
               <textarea
                 rows={3}
                 value={recoveryPhrase}
                 onChange={(e) => setRecoveryPhrase(e.target.value)}
-                placeholder="Nhập đủ 12 từ cách nhau bởi dấu cách..."
+                placeholder={t('authRecoverPhrasePh')}
                 className="w-full p-4 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
               />
               <button
@@ -1120,7 +1124,7 @@ export function AuthFlow({
                 disabled={busy}
                 className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
               >
-                Khôi phục hồ sơ
+                {t('authRecoverBtn')}
               </button>
             </form>
           )}
@@ -1133,12 +1137,9 @@ export function AuthFlow({
               </div>
               <div>
                 <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
-                  Đăng nhập bằng khóa Passkey
+                  {t('authPasskeyTitle')}
                 </h1>
-                <p className="text-sm text-[#6B7794] mt-1">
-                  Xác thực nhanh bằng vân tay, khuôn mặt hoặc khóa bảo mật trên thiết bị cho tài
-                  khoản người lao động.
-                </p>
+                <p className="text-sm text-[#6B7794] mt-1">{t('authPasskeyDesc')}</p>
               </div>
               <button
                 type="button"
@@ -1146,32 +1147,29 @@ export function AuthFlow({
                 disabled={busy}
                 className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
               >
-                {busy ? 'Đang xác nhận...' : 'Xác nhận trên thiết bị'}
+                {busy ? t('authVerifying') : t('authPasskeyBtn')}
               </button>
               <button
                 type="button"
                 onClick={() => setMode('login')}
                 className="text-xs font-semibold text-[#5B84BF] hover:underline"
               >
-                Dùng mật khẩu thay thế
+                {t('authUsePwInstead')}
               </button>
             </div>
           )}
 
-          {/* PRIVILEGED ROLE CLAIM / LOGIN (Specialist & Admin) */}
+          {/* PRIVILEGED ROLE CLAIM / LOGIN */}
           {mode === 'privileged' && (
             <form onSubmit={handlePrivilegedSubmit} className="space-y-4">
               <div>
                 <h1 className="font-display text-2xl font-extrabold text-[#2B3656]">
-                  Cổng Chuyên viên &amp; Quản trị
+                  {t('authPrivTitle')}
                 </h1>
-                <p className="text-xs text-[#6B7794] mt-1">
-                  Tách biệt hoàn toàn với tài khoản người lao động. Mật khẩu được băm scrypt và xác
-                  thực trên máy chủ.
-                </p>
+                <p className="text-xs text-[#6B7794] mt-1">{t('authPrivDesc')}</p>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -1185,8 +1183,8 @@ export function AuthFlow({
                   }`}
                 >
                   <UserCheck size={17} className="text-[#5B84BF]" />
-                  <p className="font-semibold text-sm mt-1.5">Chuyên viên hỗ trợ</p>
-                  <p className="text-[11px] text-[#6B7794]">Xử lý ca có quyền chia sẻ</p>
+                  <p className="font-semibold text-sm mt-1.5 break-words">{t('authRoleSpec')}</p>
+                  <p className="text-[11px] text-[#6B7794] break-words">{t('authRoleSpecSub')}</p>
                 </button>
                 <button
                   type="button"
@@ -1201,8 +1199,8 @@ export function AuthFlow({
                   }`}
                 >
                   <Shield size={17} className="text-[#5B84BF]" />
-                  <p className="font-semibold text-sm mt-1.5">Quản trị hệ thống</p>
-                  <p className="text-[11px] text-[#6B7794]">Gói luật &amp; kiểm toán Z3</p>
+                  <p className="font-semibold text-sm mt-1.5 break-words">{t('authRoleAdmin')}</p>
+                  <p className="text-[11px] text-[#6B7794] break-words">{t('authRoleAdminSub')}</p>
                 </button>
               </div>
 
@@ -1210,32 +1208,23 @@ export function AuthFlow({
                 {isPrivClaimMode ? (
                   <>
                     <p className="font-semibold text-[#2B3656]">
-                      Thiết lập mật khẩu lần đầu cho{' '}
-                      {privRole === 'admin' ? 'Quản trị hệ thống' : 'Chuyên viên hỗ trợ'}
+                      {t('authPrivClaimTitle', { role: activePrivRoleLabel })}
                     </p>
-                    <p>
-                      Môi trường hiện chưa cấu hình mã truy cập cố định. Hãy đặt một mật khẩu tối
-                      thiểu 10 ký tự để khóa thiết lập một lần cho phiên máy chủ này.
-                    </p>
+                    <p>{t('authPrivClaimDesc')}</p>
                   </>
                 ) : (
                   <>
                     <p className="font-semibold text-[#2B3656]">
-                      Đăng nhập{' '}
-                      {privRole === 'admin' ? 'Quản trị hệ thống' : 'Chuyên viên hỗ trợ'}
+                      {t('authPrivLoginTitle', { role: activePrivRoleLabel })}
                     </p>
-                    <p>
-                      Nhập mã truy cập đã thiết lập (hoặc mã trong biến môi trường cấu hình).
-                    </p>
+                    <p>{t('authPrivLoginDesc')}</p>
                   </>
                 )}
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="priv-pass" className="text-xs font-semibold text-[#343F5C]">
-                  {isPrivClaimMode
-                    ? 'Tạo mật khẩu mới (tối thiểu 10 ký tự)'
-                    : 'Mật khẩu / Mã truy cập vai trò'}
+                  {isPrivClaimMode ? t('authPrivNewPwLabel') : t('authPrivPassLabel')}
                 </label>
                 <div className="relative">
                   <KeyRound
@@ -1247,13 +1236,13 @@ export function AuthFlow({
                     type={showPw ? 'text' : 'password'}
                     value={privPasscode}
                     onChange={(e) => setPrivPasscode(e.target.value)}
-                    placeholder="Nhập mật khẩu bảo vệ..."
+                    placeholder={t('authPrivPassPh')}
                     className="w-full h-12 pl-10 pr-12 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPw((v) => !v)}
-                    aria-label={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    aria-label={showPw ? t('authHidePw') : t('authShowPw')}
                     className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-[#6B7794]"
                   >
                     {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -1267,10 +1256,10 @@ export function AuthFlow({
                 className="w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow disabled:opacity-50"
               >
                 {busy
-                  ? 'Đang xác thực...'
+                  ? t('authVerifying')
                   : isPrivClaimMode
-                  ? 'Thiết lập mật khẩu & vào không gian'
-                  : 'Đăng nhập vai trò'}
+                  ? t('authPrivClaimBtn')
+                  : t('authPrivLoginBtn')}
               </button>
             </form>
           )}

@@ -1,22 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
   CalendarClock,
-  CheckCircle2,
   ClipboardCheck,
   FileCheck2,
   Inbox,
-  Lock,
   MessageSquare,
   Send,
-  ShieldAlert,
   ShieldCheck,
-  Sparkles,
-  UserCheck,
 } from 'lucide-react';
+import { useI18n } from '@/components/i18n/I18nProvider';
 import { Modal } from '@/components/ui/Modal';
 import { StatusLabel } from '@/components/ui/StatusBadge';
 import { AppShell, type NavGroupDef } from '@/components/workspace/AppShell';
@@ -31,35 +27,21 @@ import type {
   SupportedLang,
 } from '@/lib/types';
 
-const SPECIALIST_NAV_GROUPS: NavGroupDef[] = [
-  {
-    id: 'work',
-    title: 'Công việc chuyên viên',
-    items: [
-      { id: 'queue', label: 'Hàng đợi ca', icon: Inbox },
-      { id: 'active_case', label: 'Ca đang xử lý', icon: MessageSquare },
-      { id: 'rcn_review', label: 'Rà soát lịch RCN', icon: CalendarClock },
-      { id: 'templates', label: 'Mẫu phản hồi chuẩn', icon: ClipboardCheck },
-      { id: 'closed', label: 'Ca đã đóng', icon: Archive },
-    ],
-  },
-];
-
 const VERIFIED_TEMPLATES = [
   {
     id: 'tpl-1',
-    title: 'Hướng dẫn đối chiếu tăng ca & khấu trừ chỗ ở',
-    body: 'Cảm ơn anh/chị đã gửi gói bằng chứng có mã cam kết hợp lệ. Theo quy định tham khảo của gói luật đã duyệt, bước an toàn đầu tiên là gửi bảng đối chiếu giờ làm kèm câu hỏi lịch sự cho bộ phận Nhân sự để xác nhận lại cách tính. Lưu ý đây là hướng dẫn tham khảo, không thay thế tư vấn pháp lý.',
+    titleKey: 'feat1Title' as const,
+    bodyKey: 'feat1Desc' as const,
   },
   {
     id: 'tpl-2',
-    title: 'Rà soát phụ lục hợp đồng trước khi ký',
-    body: 'Trước khi ký phụ lục mới, anh/chị nên đề nghị ghi rõ con số hệ số làm thêm giờ và mức trần khấu trừ bằng văn bản thay vì cụm từ "theo thỏa thuận nội bộ". Hãy lưu ảnh chụp bản phụ lục vào Kho bằng chứng cục bộ trên máy trước khi trao đổi thêm.',
+    titleKey: 'feat7Title' as const,
+    bodyKey: 'feat7Desc' as const,
   },
   {
     id: 'tpl-3',
-    title: 'Kênh khẩn cấp khi bị giữ giấy tờ tùy thân',
-    body: 'An toàn cá nhân của anh/chị là ưu tiên cao nhất. Anh/chị vui lòng liên hệ ngay đường dây nóng bảo vệ lao động chính thức tại sở tại (ví dụ 1955 tại Đài Loan) và giữ ảnh chụp giấy tờ ở kho cục bộ trên thiết bị.',
+    titleKey: 'emergencyTitle' as const,
+    bodyKey: 'emergencyDesc' as const,
   },
 ];
 
@@ -84,6 +66,7 @@ export function SpecialistWorkspace({
   onLogout,
   onNotify,
 }: SpecialistWorkspaceProps) {
+  const { t } = useI18n();
   const [activeScreen, setActiveScreen] = useState('queue');
   const [cases, setCases] = useState<SupportCase[]>([]);
   const [revokedCount, setRevokedCount] = useState(0);
@@ -91,6 +74,23 @@ export function SpecialistWorkspace({
   const [loading, setLoading] = useState(true);
   const [notifications, setNotifications] = useState<AppNotification[]>(() =>
     INITIAL_NOTIFICATIONS.filter((n) => n.role === 'specialist')
+  );
+
+  const navGroups: NavGroupDef[] = useMemo(
+    () => [
+      {
+        id: 'work',
+        title: t('sGroupWork'),
+        items: [
+          { id: 'queue', label: t('sNavQueue'), icon: Inbox },
+          { id: 'active_case', label: t('sNavActiveCase'), icon: MessageSquare },
+          { id: 'rcn_review', label: t('sNavRcnReview'), icon: CalendarClock },
+          { id: 'templates', label: t('sNavTemplates'), icon: ClipboardCheck },
+          { id: 'closed', label: t('sNavClosed'), icon: Archive },
+        ],
+      },
+    ],
+    [t]
   );
 
   // FR-SUP-07 6-point safety & non-legal-advice checklist
@@ -123,7 +123,7 @@ export function SpecialistWorkspace({
           setSelectedCaseId(data.cases[0].id);
         }
       } else {
-        onNotify(data.error ?? 'Không tải được danh sách ca hỗ trợ.', 'danger');
+        onNotify(data.error ?? t('errServerOffline'), 'danger');
       }
     } finally {
       setLoading(false);
@@ -143,11 +143,11 @@ export function SpecialistWorkspace({
           setRevokedCount(data.revokedOrExpiredCount ?? 0);
           setSelectedCaseId((prev) => prev || (data.cases[0]?.id ?? ''));
         } else {
-          onNotify(data.error ?? 'Không tải được danh sách ca hỗ trợ.', 'danger');
+          onNotify(data.error ?? t('errServerOffline'), 'danger');
         }
       })
       .catch(() => {
-        if (active) onNotify('Không tải được danh sách ca hỗ trợ.', 'danger');
+        if (active) onNotify(t('errServerOffline'), 'danger');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -173,7 +173,7 @@ export function SpecialistWorkspace({
     });
     const data = await res.json();
     if (!res.ok) {
-      onNotify(data.error ?? 'Không thể cập nhật ca hỗ trợ.', 'danger');
+      onNotify(data.error ?? t('errServerOffline'), 'danger');
       return false;
     }
     setCases((prev) =>
@@ -187,14 +187,11 @@ export function SpecialistWorkspace({
     e.preventDefault();
     if (!activeCase) return;
     if (!checklistReady) {
-      onNotify(
-        'Vui lòng xác nhận đủ 6 mục kiểm tra an toàn & không đưa kết luận pháp lý trước khi gửi.',
-        'warn'
-      );
+      onNotify(t('sNeedAll6'), 'warn');
       return;
     }
     if (!replyText.trim()) {
-      onNotify('Nhập nội dung phản hồi cho người lao động.', 'warn');
+      onNotify(t('sReplyPh'), 'warn');
       return;
     }
     setSending(true);
@@ -206,7 +203,7 @@ export function SpecialistWorkspace({
           text: replyText.trim(),
           checklist,
         },
-        'Đã gửi phản hồi an toàn (đã ghi dấu xác nhận 6 tiêu chí).'
+        t('sSendSafeReply')
       );
       if (ok) {
         setReplyText('');
@@ -233,7 +230,7 @@ export function SpecialistWorkspace({
       isLocalOnly={false}
       lang={lang}
       onLangChange={onLangChange}
-      navGroups={SPECIALIST_NAV_GROUPS}
+      navGroups={navGroups}
       activeScreen={activeScreen}
       onSelectScreen={setActiveScreen}
       notifications={notifications}
@@ -248,70 +245,74 @@ export function SpecialistWorkspace({
       {activeScreen === 'queue' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-3xl bg-gradient-to-br from-[#2B3656] to-[#46567F] text-white p-5 space-y-1">
-              <p className="text-xs text-[#99BEE0]">Ca đang có quyền chia sẻ hiệu lực</p>
+            <div className="rounded-3xl mg-kpi-hero mg-guilloche text-white p-5 shadow-md space-y-1">
+              <p className="text-xs text-[#99BEE0]">{t('sKpiActive')}</p>
               <p className="font-display text-3xl font-extrabold tabular-nums">{openCases.length}</p>
             </div>
             <div className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow space-y-1">
-              <p className="text-xs text-[#6B7794]">Ca đã bị thu hồi / hết hạn quyền</p>
+              <p className="text-xs text-[#6B7794]">{t('sKpiRevoked')}</p>
               <p className="font-display text-3xl font-extrabold text-[#2B3656] tabular-nums">
                 {revokedCount}
               </p>
-              <p className="text-[11px] text-[#6B7794]">Tự động khóa, không lộ nội dung</p>
+              <p className="text-[11px] text-[#6B7794]">{t('sKpiRevokedSub')}</p>
             </div>
             <div className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow space-y-1">
-              <p className="text-xs text-[#6B7794]">Quy chuẩn phản hồi bắt buộc</p>
+              <p className="text-xs text-[#6B7794]">{t('sKpiChecklist')}</p>
               <p className="font-display text-xl font-extrabold text-[#25775C]">
-                6/6 tiêu chí an toàn
+                {t('sKpiChecklistVal')}
               </p>
-              <p className="text-[11px] text-[#6B7794]">Kiểm tra cả trên trình duyệt và máy chủ</p>
+              <p className="text-[11px] text-[#6B7794]">{t('sKpiChecklistSub')}</p>
             </div>
           </div>
 
           <div className="bg-white rounded-3xl border border-[#E2E8F4] divide-y divide-[#E2E8F4] mg-card-shadow">
-            <div className="p-5 flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold">Danh sách ca được cấp quyền</h2>
+            <div className="p-5 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-lg font-bold">{t('sQueueTitle')}</h2>
               <button
                 type="button"
                 onClick={loadCases}
                 className="text-xs font-semibold text-[#5B84BF] hover:underline"
               >
-                Làm mới quyền truy cập
+                {t('sQueueRefresh')}
               </button>
             </div>
             {loading ? (
-              <div className="p-6 text-sm text-[#6B7794]">Đang kiểm tra quyền chia sẻ hợp lệ...</div>
+              <div className="p-6 text-sm text-[#6B7794]">{t('sQueueLoading')}</div>
             ) : openCases.length === 0 ? (
-              <div className="p-8 text-center text-sm text-[#6B7794]">
-                Hiện không có ca nào đang mở quyền chia sẻ cho bạn.
-              </div>
+              <div className="p-8 text-center text-sm text-[#6B7794]">{t('sQueueEmpty')}</div>
             ) : (
               openCases.map((c) => (
                 <div
                   key={c.id}
                   className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#F8FAFE]"
                 >
-                  <div className="space-y-1">
+                  <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="font-mono font-bold text-[#5B84BF]">{c.code}</span>
                       <span>·</span>
                       <span className="font-semibold text-[#2B3656]">{c.workerAlias}</span>
                       <StatusLabel
                         tone={c.priority === 'high' ? 'danger' : 'warn'}
-                        label={c.priority === 'high' ? 'Ưu tiên cao' : 'Ưu tiên trung bình'}
+                        label={
+                          c.priority === 'high'
+                            ? t('statusHighPriority')
+                            : t('statusMediumPriority')
+                        }
                       />
                     </div>
                     <h3 className="font-display text-base font-bold text-[#2B3656]">{c.topic}</h3>
                     <p className="text-xs text-[#6B7794]">{c.sharedSummary}</p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {!c.assignedSpecialistId && (
                       <button
                         type="button"
-                        onClick={() => mutateCase({ caseId: c.id, action: 'assign' }, `Đã nhận xử lý ${c.code}.`)}
-                        className="px-3.5 py-2 rounded-xl border border-[#5B84BF] text-xs font-semibold text-[#2B3656]"
+                        onClick={() =>
+                          mutateCase({ caseId: c.id, action: 'assign' }, `${t('sBtnClaim')} · ${c.code}`)
+                        }
+                        className="px-3.5 py-2 rounded-xl border border-[#5B84BF] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
                       >
-                        Nhận ca
+                        {t('sBtnClaim')}
                       </button>
                     )}
                     <button
@@ -320,9 +321,9 @@ export function SpecialistWorkspace({
                         setSelectedCaseId(c.id);
                         setActiveScreen('active_case');
                       }}
-                      className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold"
+                      className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
                     >
-                      Mở bàn xử lý
+                      {t('sBtnOpenDesk')}
                     </button>
                   </div>
                 </div>
@@ -337,7 +338,7 @@ export function SpecialistWorkspace({
         <div className="space-y-6">
           {!activeCase ? (
             <div className="bg-white rounded-3xl border border-[#E2E8F4] p-8 text-center text-sm text-[#6B7794]">
-              Chưa chọn ca hỗ trợ nào.
+              {t('sNoCaseSelected')}
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -345,19 +346,19 @@ export function SpecialistWorkspace({
               <div className="lg:col-span-7 space-y-5">
                 <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-mono text-[#5B84BF] font-bold">
-                        {activeCase.code} · {activeCase.workerAlias} · Mã gói {activeCase.casePackHash}
+                    <div className="min-w-0">
+                      <p className="text-xs font-mono text-[#5B84BF] font-bold break-all">
+                        {activeCase.code} · {activeCase.workerAlias} · {activeCase.casePackHash}
                       </p>
                       <h2 className="font-display text-xl font-bold mt-1">{activeCase.topic}</h2>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() => setEscalateOpen(true)}
                         className="px-3 py-1.5 rounded-xl border border-[#E7B24C] bg-[#FCEBCF] text-[#9A6A12] text-xs font-semibold"
                       >
-                        Xin ý kiến chuyên gia
+                        {t('sBtnEscalate')}
                       </button>
                       <button
                         type="button"
@@ -367,24 +368,26 @@ export function SpecialistWorkspace({
                               caseId: activeCase.id,
                               action: activeCase.status === 'closed' ? 'reopen' : 'close',
                             },
-                            activeCase.status === 'closed' ? 'Đã mở lại ca.' : 'Đã đóng ca hỗ trợ.'
+                            activeCase.status === 'closed'
+                              ? t('sBtnReopenCase')
+                              : t('sBtnCloseCase')
                           )
                         }
                         className="px-3 py-1.5 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656]"
                       >
-                        {activeCase.status === 'closed' ? 'Mở lại ca' : 'Đóng ca'}
+                        {activeCase.status === 'closed' ? t('sBtnReopenCase') : t('sBtnCloseCase')}
                       </button>
                     </div>
                   </div>
 
                   {/* Verified Commitments */}
                   <div className="rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] p-4 space-y-2.5">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="font-bold text-[#2B3656] inline-flex items-center gap-1.5">
-                        <FileCheck2 size={15} className="text-[#25775C]" />
-                        <span>Các trường người lao động cho phép xem (có mã cam kết SHA-256)</span>
+                        <FileCheck2 size={15} className="text-[#25775C] shrink-0" />
+                        <span>{t('sCommitmentsTitle')}</span>
                       </span>
-                      <StatusLabel tone="ok" label="Khớp cam kết" />
+                      <StatusLabel tone="ok" label={t('sCommitmentsMatch')} />
                     </div>
                     {activeCase.sharedFields.map((f) => (
                       <div
@@ -407,14 +410,16 @@ export function SpecialistWorkspace({
                         key={m.id}
                         className={`p-4 rounded-2xl text-sm ${
                           m.senderRole === 'specialist'
-                            ? 'bg-[#EFF4FE] text-[#2B3656] ml-6'
-                            : 'bg-[#F8FAFE] border border-[#E2E8F4] text-[#343F5C] mr-6'
+                            ? 'bg-[#EFF4FE] text-[#2B3656] ml-4 sm:ml-6'
+                            : 'bg-[#F8FAFE] border border-[#E2E8F4] text-[#343F5C] mr-4 sm:mr-6'
                         }`}
                       >
-                        <div className="flex items-center justify-between text-xs text-[#6B7794] mb-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B7794] mb-1">
                           <strong>{m.senderName}</strong>
                           {m.checklistVerified && (
-                            <span className="text-[#25775C] font-semibold">Đã duyệt 6/6 kiểm tra</span>
+                            <span className="text-[#25775C] font-semibold">
+                              {t('wMyCasesVerified6')}
+                            </span>
                           )}
                         </div>
                         <p className="leading-relaxed">{m.text}</p>
@@ -428,14 +433,14 @@ export function SpecialistWorkspace({
               <div className="lg:col-span-5">
                 <form
                   onSubmit={handleSendReply}
-                  className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4 sticky top-20"
+                  className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4 lg:sticky lg:top-20"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-display text-base font-bold flex items-center gap-2">
-                      <ShieldCheck size={18} className="text-[#5B84BF]" />
-                      <span>Danh mục kiểm tra an toàn bắt buộc</span>
+                      <ShieldCheck size={18} className="text-[#5B84BF] shrink-0" />
+                      <span>{t('sChecklistTitle')}</span>
                     </h3>
-                    <span className="text-xs font-mono font-bold text-[#5B84BF] tabular-nums">
+                    <span className="text-xs font-mono font-bold text-[#5B84BF] tabular-nums shrink-0">
                       {Object.values(checklist).filter(Boolean).length}/6
                     </span>
                   </div>
@@ -443,12 +448,12 @@ export function SpecialistWorkspace({
                   <div className="space-y-2 text-xs">
                     {(
                       [
-                        ['noLegalConclusion', 'Không đưa kết luận pháp lý thay luật sư'],
-                        ['sourcesCited', 'Đã dẫn nguồn gói luật & ngày hiệu lực rõ ràng'],
-                        ['safetyChecked', 'Đã kiểm tra dấu hiệu nguy hiểm / trả đũa'],
-                        ['noPiiLeak', 'Không yêu cầu thêm giấy tờ định danh nhạy cảm thừa'],
-                        ['plainLanguage', 'Ngôn ngữ bình tĩnh, rõ ràng, dễ hiểu'],
-                        ['nextStepClear', 'Nêu rõ bước tiếp theo an toàn cho người lao động'],
+                        ['noLegalConclusion', t('sChk1')],
+                        ['sourcesCited', t('sChk2')],
+                        ['safetyChecked', t('sChk3')],
+                        ['noPiiLeak', t('sChk4')],
+                        ['plainLanguage', t('sChk5')],
+                        ['nextStepClear', t('sChk6')],
                       ] as const
                     ).map(([key, label]) => (
                       <label
@@ -469,16 +474,16 @@ export function SpecialistWorkspace({
                   </div>
 
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <label htmlFor="spec-reply" className="text-xs font-semibold text-[#343F5C]">
-                        Nội dung phản hồi
+                        {t('sReplyLabel')}
                       </label>
                       <button
                         type="button"
-                        onClick={() => setReplyText(VERIFIED_TEMPLATES[0].body)}
+                        onClick={() => setReplyText(t(VERIFIED_TEMPLATES[0].bodyKey))}
                         className="text-[11px] font-semibold text-[#5B84BF] hover:underline"
                       >
-                        Chèn mẫu chuẩn
+                        {t('sInsertTemplate')}
                       </button>
                     </div>
                     <textarea
@@ -486,7 +491,7 @@ export function SpecialistWorkspace({
                       rows={4}
                       value={replyText}
                       onChange={(e) => setReplyText(e.target.value)}
-                      placeholder="Nhập phản hồi đã kiểm chứng nguồn cho người lao động..."
+                      placeholder={t('sReplyPh')}
                       className="w-full p-3.5 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm focus:outline-none focus:border-[#5B84BF]"
                     />
                   </div>
@@ -500,9 +505,9 @@ export function SpecialistWorkspace({
                     <span>
                       {checklistReady
                         ? sending
-                          ? 'Đang gửi...'
-                          : 'Gửi phản hồi an toàn'
-                        : 'Cần xác nhận đủ 6/6 tiêu chí để gửi'}
+                          ? t('sSending')
+                          : t('sSendSafeReply')
+                        : t('sNeedAll6')}
                     </span>
                   </button>
                 </form>
@@ -515,19 +520,15 @@ export function SpecialistWorkspace({
       {/* === RCN REVIEW === */}
       {activeScreen === 'rcn_review' && (
         <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
-          <h2 className="font-display text-xl font-bold">
-            Rà soát mốc thời gian &amp; phản ví dụ RCN (Ca #214)
-          </h2>
-          <p className="text-sm text-[#6B7794]">
-            Kiểm tra các mốc chuyển chủ / báo trước nghỉ việc được người lao động chia sẻ.
-          </p>
+          <h2 className="font-display text-xl font-bold">{t('sRcnTitle')}</h2>
+          <p className="text-sm text-[#6B7794]">{t('sRcnDesc')}</p>
           {rcnReview.violations.map((v) => (
             <div
               key={v.milestoneId}
               className="rounded-2xl bg-[#FDECEF] border border-[#E8BCC8] p-4 space-y-1 text-sm text-[#9B2C3F]"
             >
               <p className="font-bold flex items-center gap-2">
-                <AlertTriangle size={16} /> {v.label}
+                <AlertTriangle size={16} className="shrink-0" /> {v.label}
               </p>
               <p>{v.counterexample}</p>
               <p className="text-xs opacity-80">{v.ruleCitation}</p>
@@ -545,19 +546,21 @@ export function SpecialistWorkspace({
               className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col justify-between gap-4"
             >
               <div className="space-y-2">
-                <h3 className="font-display text-base font-bold text-[#2B3656]">{tpl.title}</h3>
-                <p className="text-xs text-[#46567F] leading-relaxed">{tpl.body}</p>
+                <h3 className="font-display text-base font-bold text-[#2B3656]">
+                  {t(tpl.titleKey)}
+                </h3>
+                <p className="text-xs text-[#46567F] leading-relaxed">{t(tpl.bodyKey)}</p>
               </div>
               <button
                 type="button"
                 onClick={() => {
-                  setReplyText(tpl.body);
+                  setReplyText(t(tpl.bodyKey));
                   setActiveScreen('active_case');
-                  onNotify('Đã chèn mẫu phản hồi vào khung soạn thảo.', 'info');
+                  onNotify(t('sInsertTemplate'), 'info');
                 }}
-                className="px-4 py-2 rounded-xl bg-[#EFF4FE] text-[#2B3656] text-xs font-semibold hover:bg-[#D9EBFB]"
+                className="px-4 py-2 rounded-xl bg-[#EFF4FE] text-[#2B3656] text-xs font-semibold hover:bg-[#D9EBFB] transition"
               >
-                Dùng mẫu này
+                {t('sUseTemplateBtn')}
               </button>
             </div>
           ))}
@@ -567,25 +570,31 @@ export function SpecialistWorkspace({
       {/* === CLOSED CASES === */}
       {activeScreen === 'closed' && (
         <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
-          <h2 className="font-display text-lg font-bold">Ca đã đóng ({closedCases.length})</h2>
+          <h2 className="font-display text-lg font-bold">
+            {t('sClosedTitle', { count: closedCases.length })}
+          </h2>
           {closedCases.length === 0 ? (
-            <p className="text-sm text-[#6B7794]">Chưa có ca nào được đóng trong phiên này.</p>
+            <p className="text-sm text-[#6B7794]">{t('sClosedEmpty')}</p>
           ) : (
             closedCases.map((c) => (
               <div
                 key={c.id}
-                className="p-4 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] flex items-center justify-between"
+                className="p-4 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] flex items-center justify-between gap-3"
               >
-                <div>
-                  <p className="font-semibold text-sm">{c.code} · {c.topic}</p>
+                <div className="min-w-0">
+                  <p className="font-semibold text-sm">
+                    {c.code} · {c.topic}
+                  </p>
                   <p className="text-xs text-[#6B7794]">{c.workerAlias}</p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => mutateCase({ caseId: c.id, action: 'reopen' }, `Đã mở lại ${c.code}.`)}
-                  className="px-3 py-1.5 rounded-xl border border-[#D5DDEE] text-xs font-semibold"
+                  onClick={() =>
+                    mutateCase({ caseId: c.id, action: 'reopen' }, `${t('sBtnReopenCase')} · ${c.code}`)
+                  }
+                  className="px-3 py-1.5 rounded-xl border border-[#D5DDEE] text-xs font-semibold shrink-0"
                 >
-                  Mở lại
+                  {t('sBtnReopenCase')}
                 </button>
               </div>
             ))
@@ -597,8 +606,8 @@ export function SpecialistWorkspace({
       <Modal
         open={escalateOpen}
         onClose={() => setEscalateOpen(false)}
-        title="Chuyển tuyến xin ý kiến chuyên gia pháp lý"
-        description="Ghi rõ điểm vướng mắc để chuyên gia pháp lý xem xét mà không lộ thông tin định danh cá nhân."
+        title={t('sEscalateTitle')}
+        description={t('sEscalateDesc')}
         footer={
           <>
             <button
@@ -606,7 +615,7 @@ export function SpecialistWorkspace({
               onClick={() => setEscalateOpen(false)}
               className="px-4 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold"
             >
-              Hủy
+              {t('cancel')}
             </button>
             <button
               type="button"
@@ -614,7 +623,7 @@ export function SpecialistWorkspace({
                 if (!activeCase) return;
                 const ok = await mutateCase(
                   { caseId: activeCase.id, action: 'escalate', note: escalateNote },
-                  'Đã chuyển tuyến ca sang chuyên gia pháp lý.'
+                  t('sEscalateConfirm')
                 );
                 if (ok) {
                   setEscalateOpen(false);
@@ -623,7 +632,7 @@ export function SpecialistWorkspace({
               }}
               className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold"
             >
-              Xác nhận chuyển tuyến
+              {t('sEscalateConfirm')}
             </button>
           </>
         }
@@ -632,7 +641,7 @@ export function SpecialistWorkspace({
           rows={3}
           value={escalateNote}
           onChange={(e) => setEscalateNote(e.target.value)}
-          placeholder="Mô tả câu hỏi chuyên sâu cần luật sư đối tác rà soát..."
+          placeholder={t('sEscalatePh')}
           className="w-full p-3.5 rounded-2xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
         />
       </Modal>

@@ -7,7 +7,6 @@ import {
   Briefcase,
   Calculator,
   CalendarClock,
-  CheckCircle2,
   Clock,
   Coins,
   Compass,
@@ -27,6 +26,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
+import { useI18n } from '@/components/i18n/I18nProvider';
 import { RatioSplitBar } from '@/components/ui/Charts';
 import { Modal } from '@/components/ui/Modal';
 import { StatusLabel } from '@/components/ui/StatusBadge';
@@ -72,50 +72,6 @@ import type {
   WorkLogEvent,
 } from '@/lib/types';
 
-const WORKER_NAV_GROUPS: NavGroupDef[] = [
-  {
-    id: 'journey',
-    title: 'Hành trình & Lương',
-    items: [
-      { id: 'overview', label: 'Tổng quan', icon: Home },
-      { id: 'contract', label: 'Hồ sơ hợp đồng', icon: FileSearch },
-      { id: 'worklog', label: 'Nhật ký giờ làm', icon: Clock },
-      { id: 'payguard', label: 'Kiểm tra lương', icon: Wallet },
-      { id: 'contexts', label: 'Bối cảnh việc làm', icon: Briefcase },
-    ],
-  },
-  {
-    id: 'legal',
-    title: 'Quyền lợi & Pháp lý',
-    items: [
-      { id: 'legal', label: 'La bàn pháp lý', icon: Scale },
-      { id: 'agent', label: 'Trợ lý quyền lợi', icon: Bot },
-      { id: 'err', label: 'Dựng lại quyền lợi', icon: Compass },
-      { id: 'rcn', label: 'Hoa tiêu quyền lợi', icon: CalendarClock },
-    ],
-  },
-  {
-    id: 'finance',
-    title: 'Tài chính',
-    items: [
-      { id: 'salary_twin', label: 'Mô phỏng thu nhập', icon: Calculator },
-      { id: 'costs', label: 'Sổ chi phí', icon: Coins },
-      { id: 'loans', label: 'Nợ và gia đình', icon: Users },
-    ],
-  },
-  {
-    id: 'evidence',
-    title: 'Bằng chứng & Riêng tư',
-    items: [
-      { id: 'evidence', label: 'Kho bằng chứng', icon: FolderLock },
-      { id: 'radar', label: 'Ra-đa lương', icon: Radio },
-      { id: 'my_cases', label: 'Ca hỗ trợ của tôi', icon: MessageSquare },
-      { id: 'channels', label: 'Kênh hỗ trợ', icon: HeartHandshake },
-      { id: 'settings', label: 'Cài đặt & Bảo mật', icon: Settings },
-    ],
-  },
-];
-
 interface WorkerWorkspaceProps {
   user: AuthUser;
   authToken: string | null;
@@ -137,9 +93,57 @@ export function WorkerWorkspace({
   onLogout,
   onNotify,
 }: WorkerWorkspaceProps) {
+  const { t, countryLabel } = useI18n();
   const [activeScreen, setActiveScreen] = useState('overview');
   const [notifications, setNotifications] = useState<AppNotification[]>(() =>
     INITIAL_NOTIFICATIONS.filter((n) => n.role === 'worker')
+  );
+
+  const navGroups: NavGroupDef[] = useMemo(
+    () => [
+      {
+        id: 'journey',
+        title: t('wGroupJourney'),
+        items: [
+          { id: 'overview', label: t('wNavOverview'), icon: Home },
+          { id: 'contract', label: t('wNavContract'), icon: FileSearch },
+          { id: 'worklog', label: t('wNavWorklog'), icon: Clock },
+          { id: 'payguard', label: t('wNavPayguard'), icon: Wallet },
+          { id: 'contexts', label: t('wNavContexts'), icon: Briefcase },
+        ],
+      },
+      {
+        id: 'legal',
+        title: t('wGroupLegal'),
+        items: [
+          { id: 'legal', label: t('wNavLegal'), icon: Scale },
+          { id: 'agent', label: t('wNavAgent'), icon: Bot },
+          { id: 'err', label: t('wNavErr'), icon: Compass },
+          { id: 'rcn', label: t('wNavRcn'), icon: CalendarClock },
+        ],
+      },
+      {
+        id: 'finance',
+        title: t('wGroupFinance'),
+        items: [
+          { id: 'salary_twin', label: t('wNavSalaryTwin'), icon: Calculator },
+          { id: 'costs', label: t('wNavCosts'), icon: Coins },
+          { id: 'loans', label: t('wNavLoans'), icon: Users },
+        ],
+      },
+      {
+        id: 'evidence',
+        title: t('wGroupEvidence'),
+        items: [
+          { id: 'evidence', label: t('wNavEvidence'), icon: FolderLock },
+          { id: 'radar', label: t('wNavRadar'), icon: Radio },
+          { id: 'my_cases', label: t('wNavMyCases'), icon: MessageSquare },
+          { id: 'channels', label: t('wNavChannels'), icon: HeartHandshake },
+          { id: 'settings', label: t('wNavSettings'), icon: Settings },
+        ],
+      },
+    ],
+    [t]
   );
 
   // Z0 Local-First Data State (stored locally on device, never silently uploaded)
@@ -222,8 +226,8 @@ export function WorkerWorkspace({
   const [correctionReason, setCorrectionReason] = useState('');
 
   const [newCtxCountry, setNewCtxCountry] = useState('TW');
-  const [newCtxRegion, setNewCtxRegion] = useState('Tân Bắc');
-  const [newCtxIndustry, setNewCtxIndustry] = useState('Linh kiện điện tử');
+  const [newCtxRegion, setNewCtxRegion] = useState('New Taipei');
+  const [newCtxIndustry, setNewCtxIndustry] = useState('Electronics');
   const [newCtxStart, setNewCtxStart] = useState('2026-06-01');
   const [ctxOverlapWarning, setCtxOverlapWarning] = useState(false);
 
@@ -251,9 +255,10 @@ export function WorkerWorkspace({
     e.preventDefault();
     const calc = computeShiftMinutes(newShiftStart, newShiftEnd, newShiftBreak);
     if (!calc) {
-      onNotify('Giờ vào/ra không đúng định dạng HH:mm.', 'warn');
+      onNotify(t('wShiftModalDesc'), 'warn');
       return;
     }
+    const hrsLabel = (calc.totalMinutes / 60).toFixed(1);
     const ev: WorkLogEvent = {
       id: `wl-${Date.now().toString(36)}`,
       period: '2026-11',
@@ -263,23 +268,18 @@ export function WorkerWorkspace({
       breakMinutes: newShiftBreak,
       shiftType: newShiftType,
       locked: false,
-      note: calc.overnight
-        ? `Ca đêm xuyên nửa đêm (${(calc.totalMinutes / 60).toFixed(1)}h)`
-        : `Ca làm (${(calc.totalMinutes / 60).toFixed(1)}h)`,
+      note: `${calc.overnight ? t('wShiftTypeNight') : t('wShiftTypeReg')} (${hrsLabel}h)`,
       corrections: [],
     };
     setWorkLogs((prev) => [...prev, ev]);
     setAddShiftOpen(false);
-    onNotify(
-      `Đã ghi ca ${newShiftStart}–${newShiftEnd} (${(calc.totalMinutes / 60).toFixed(1)} giờ) vào nhật ký cục bộ.`,
-      'ok'
-    );
+    onNotify(`${newShiftStart}–${newShiftEnd} (${t('wWorklogHoursUnit', { hours: hrsLabel })})`, 'ok');
   };
 
   const handleAppendCorrection = (e: React.FormEvent) => {
     e.preventDefault();
     if (!correctionTarget || !correctionReason.trim()) {
-      onNotify('Nhập lý do đính chính bổ sung sau khi đã khóa sổ.', 'warn');
+      onNotify(t('wCorrReasonLabel'), 'warn');
       return;
     }
     const hrs = Number(correctionHours);
@@ -307,7 +307,7 @@ export function WorkerWorkspace({
     );
     setCorrectionTarget(null);
     setCorrectionReason('');
-    onNotify('Đã thêm bản ghi đính chính (giữ nguyên dữ liệu gốc đã khóa).', 'ok');
+    onNotify(t('wCorrSaveBtn'), 'ok');
   };
 
   const handleAddContext = (e: React.FormEvent) => {
@@ -318,31 +318,27 @@ export function WorkerWorkspace({
       endDate: null,
     });
     setCtxOverlapWarning(overlap);
-    const nameMap: Record<string, string> = {
-      TW: 'Đài Loan',
-      KR: 'Hàn Quốc',
-      MY: 'Malaysia',
-      JP: 'Nhật Bản',
-      SG: 'Singapore',
-    };
     const nextCtx: EmploymentContext = {
       id: `ctx-${Date.now().toString(36)}`,
       countryCode: newCtxCountry,
-      countryName: nameMap[newCtxCountry] ?? newCtxCountry,
-      region: newCtxRegion.trim() || 'Chưa ghi rõ',
-      industry: newCtxIndustry.trim() || 'Sản xuất',
+      countryName: countryLabel(newCtxCountry),
+      region: newCtxRegion.trim() || '—',
+      industry: newCtxIndustry.trim() || '—',
       startDate: newCtxStart,
       endDate: null,
       status: overlap ? 'overlap_warning' : 'active',
     };
     setContexts((prev) => [nextCtx, ...prev]);
-    onNotify(
-      overlap
-        ? 'Cảnh báo: Hai bối cảnh việc làm trùng thời gian ở cùng một quốc gia (DEC-03).'
-        : 'Đã lưu bối cảnh việc làm mới.',
-      overlap ? 'warn' : 'ok'
-    );
+    onNotify(overlap ? t('wCtxOverlapWarn') : t('wCtxSaveBtn'), overlap ? 'warn' : 'ok');
   };
+
+  const regHours = (reconcileResult.hoursSummary.regularMinutes / 60).toFixed(1);
+  const otHours = (
+    (reconcileResult.hoursSummary.overtimeMinutes +
+      reconcileResult.hoursSummary.nightMinutes +
+      reconcileResult.hoursSummary.holidayMinutes) /
+    60
+  ).toFixed(1);
 
   return (
     <AppShell
@@ -350,7 +346,7 @@ export function WorkerWorkspace({
       isLocalOnly={!authToken}
       lang={lang}
       onLangChange={onLangChange}
-      navGroups={WORKER_NAV_GROUPS}
+      navGroups={navGroups}
       activeScreen={activeScreen}
       onSelectScreen={setActiveScreen}
       notifications={notifications}
@@ -366,9 +362,9 @@ export function WorkerWorkspace({
         <div className="space-y-6">
           {/* KPI Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div className="rounded-3xl bg-gradient-to-br from-[#2B3656] via-[#343F5C] to-[#46567F] mg-guilloche text-white p-6 shadow-md space-y-2">
-              <p className="text-xs text-[#99BEE0] font-semibold">Chênh lệch kỳ lương 11/2026</p>
-              <p className="font-display text-3xl font-extrabold tabular-nums">
+            <div className="rounded-3xl mg-kpi-hero mg-guilloche text-white p-6 shadow-md space-y-2 min-w-0">
+              <p className="text-xs text-[#99BEE0] font-semibold">{t('wKpiShortfall')}</p>
+              <p className="font-display text-3xl font-extrabold tabular-nums break-words">
                 {formatMoneyMinor(reconcileResult.shortfallMinor, reconcileResult.currency)}
               </p>
               <button
@@ -376,75 +372,77 @@ export function WorkerWorkspace({
                 onClick={() => setActiveScreen('payguard')}
                 className="text-xs font-semibold text-[#E8BCC8] hover:underline"
               >
-                Mở đối chiếu 4 nguồn →
+                {t('wKpiOpenPayguard')}
               </button>
             </div>
 
-            <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-2">
-              <p className="text-xs text-[#6B7794] font-semibold">Phải trả dự tính (4 nguồn)</p>
-              <p className="font-display text-2xl font-extrabold text-[#2B3656] tabular-nums">
+            <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-2 min-w-0">
+              <p className="text-xs text-[#6B7794] font-semibold">{t('wKpiExpected')}</p>
+              <p className="font-display text-2xl font-extrabold text-[#2B3656] tabular-nums break-words">
                 {formatMoneyMinor(reconcileResult.expectedTotalMinor, reconcileResult.currency)}
               </p>
               <p className="text-xs text-[#46567F]">
-                Đã nhận: {formatMoneyMinor(reconcileResult.actualPaidMinor, reconcileResult.currency)}
+                {t('wKpiReceived', {
+                  amount: formatMoneyMinor(reconcileResult.actualPaidMinor, reconcileResult.currency),
+                })}
               </p>
             </div>
 
-            <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-2">
-              <p className="text-xs text-[#6B7794] font-semibold">Kho bằng chứng cục bộ</p>
+            <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-2 min-w-0">
+              <p className="text-xs text-[#6B7794] font-semibold">{t('wKpiVault')}</p>
               <p className="font-display text-2xl font-extrabold text-[#2B3656] tabular-nums">
-                {evidenceChain.length} mục
+                {t('wKpiVaultItems', { count: evidenceChain.length })}
               </p>
               <button
                 type="button"
                 onClick={() => setActiveScreen('evidence')}
                 className="text-xs font-semibold text-[#25775C] hover:underline"
               >
-                Chuỗi SHA-256 hợp lệ →
+                {t('wKpiChainValid')}
               </button>
             </div>
 
-            <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-2">
-              <p className="text-xs text-[#6B7794] font-semibold">Quyền chia sẻ đang mở</p>
+            <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-2 min-w-0">
+              <p className="text-xs text-[#6B7794] font-semibold">{t('wKpiGrants')}</p>
               <p className="font-display text-2xl font-extrabold text-[#2B3656] tabular-nums">
-                {grants.filter((g) => g.status === 'active').length} quyền
+                {t('wKpiGrantCount', {
+                  count: grants.filter((g) => g.status === 'active').length,
+                })}
               </p>
-              <p className="text-xs text-[#6B7794]">Hạn mặc định 14 ngày · Thu hồi ngay</p>
+              <p className="text-xs text-[#6B7794]">{t('wKpiGrantHint')}</p>
             </div>
           </div>
 
           {/* Ratio bar & Quick next actions */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <div className="lg:col-span-7 bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-lg font-bold">
-                  Cơ cấu đối chiếu lương tháng 11/2026
-                </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold">{t('wStructureTitle')}</h2>
                 <button
                   type="button"
                   onClick={() => setGuardProofOpen(true)}
                   className="text-xs font-semibold text-[#5B84BF] hover:underline inline-flex items-center gap-1"
                 >
                   <HelpCircle size={14} />
-                  <span>Vì sao lệch?</span>
+                  <span>{t('wWhyDiff')}</span>
                 </button>
               </div>
               <RatioSplitBar
                 segments={[
                   {
-                    label: 'Thực nhận',
+                    label: t('wSegReceived'),
                     pct: 85,
                     color: '#5B84BF',
                     amountText: formatMoneyMinor(reconcileResult.actualPaidMinor, 'VND'),
                   },
                   {
-                    label: 'Chênh lệch tăng ca',
+                    label: t('wSegOtDiff'),
                     pct: 11,
                     color: '#D98BA6',
                     amountText: '900.000 ₫',
                   },
                   {
-                    label: 'Khấu trừ vượt trần',
+                    label: t('wSegHousingOver'),
                     pct: 4,
                     color: '#E7B24C',
                     amountText: '340.000 ₫',
@@ -455,67 +453,67 @@ export function WorkerWorkspace({
                 <button
                   type="button"
                   onClick={() => setActiveScreen('payguard')}
-                  className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold"
+                  className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
                 >
-                  Xem bảng đối chiếu chi tiết
+                  {t('wBtnDetailReconcile')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveScreen('contract')}
-                  className="px-4 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656]"
+                  className="px-4 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
                 >
-                  So sánh phụ lục hợp đồng
+                  {t('wBtnCompareAddendum')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveScreen('agent')}
-                  className="px-4 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656]"
+                  className="px-4 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
                 >
-                  Hỏi Trợ lý quyền lợi
+                  {t('wBtnAskAgent')}
                 </button>
               </div>
             </div>
 
             <div className="lg:col-span-5 bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
-              <h2 className="font-display text-lg font-bold">Việc cần kiểm tra trước</h2>
+              <h2 className="font-display text-lg font-bold">{t('wTodoTitle')}</h2>
               <ul className="space-y-3 text-sm">
                 <li className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-[#2B3656]">2 điều khoản phụ lục cần hỏi lại</p>
-                    <p className="text-xs text-[#6B7794]">Hệ số tăng ca &amp; khấu trừ ký túc xá</p>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#2B3656]">{t('wTodo1Title')}</p>
+                    <p className="text-xs text-[#6B7794]">{t('wTodo1Sub')}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveScreen('contract')}
-                    className="text-xs font-semibold text-[#5B84BF] shrink-0"
+                    className="text-xs font-semibold text-[#5B84BF] hover:underline shrink-0"
                   >
-                    Xem
+                    {t('view')}
                   </button>
                 </li>
                 <li className="flex items-start justify-between gap-3 pt-3 border-t border-[#E2E8F4]">
-                  <div>
-                    <p className="font-semibold text-[#2B3656]">Mốc báo trước chuyển chủ đang sớm 4 ngày</p>
-                    <p className="text-xs text-[#6B7794]">Kiểm tra phản ví dụ trong Hoa tiêu quyền lợi</p>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#2B3656]">{t('wTodo2Title')}</p>
+                    <p className="text-xs text-[#6B7794]">{t('wTodo2Sub')}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveScreen('rcn')}
-                    className="text-xs font-semibold text-[#5B84BF] shrink-0"
+                    className="text-xs font-semibold text-[#5B84BF] hover:underline shrink-0"
                   >
-                    Kiểm tra
+                    {t('check')}
                   </button>
                 </li>
                 <li className="flex items-start justify-between gap-3 pt-3 border-t border-[#E2E8F4]">
-                  <div>
-                    <p className="font-semibold text-[#2B3656]">Gói luật đang áp dụng: Đài Loan 2026.11</p>
-                    <p className="text-xs text-[#6B7794]">Hiệu lực từ 01/01/2026 · Đã duyệt 2 người</p>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#2B3656]">{t('wTodo3Title')}</p>
+                    <p className="text-xs text-[#6B7794]">{t('wTodo3Sub')}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveScreen('legal')}
-                    className="text-xs font-semibold text-[#5B84BF] shrink-0"
+                    className="text-xs font-semibold text-[#5B84BF] hover:underline shrink-0"
                   >
-                    Tra cứu
+                    {t('lookup')}
                   </button>
                 </li>
               </ul>
@@ -528,20 +526,22 @@ export function WorkerWorkspace({
       {activeScreen === 'contract' && (
         <div className="space-y-6">
           <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-semibold text-[#5B84BF]">{contract.version}</p>
               <h2 className="font-display text-xl font-bold mt-0.5">{contract.title}</h2>
               <p className="text-xs text-[#6B7794] mt-1">
-                Đơn vị: {contract.employerAlias} · Đơn giá giờ chuẩn:{' '}
-                {formatMoneyMinor(contract.baseHourlyMinor, contract.currency)}
+                {t('wContractEmployer', {
+                  employer: contract.employerAlias,
+                  rate: formatMoneyMinor(contract.baseHourlyMinor, contract.currency),
+                })}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowAddendumDiff((v) => !v)}
-              className="px-4 py-2.5 rounded-2xl bg-[#EFF4FE] border border-[#5B84BF] text-xs font-semibold text-[#2B3656] shrink-0"
+              className="px-4 py-2.5 rounded-2xl bg-[#EFF4FE] border border-[#5B84BF] text-xs font-semibold text-[#2B3656] shrink-0 hover:bg-[#D9EBFB] transition"
             >
-              {showAddendumDiff ? 'Ẩn so sánh Phụ lục 1' : 'So sánh với Phụ lục 1 trước khi ký'}
+              {showAddendumDiff ? t('wContractHideDiff') : t('wContractShowDiff')}
             </button>
           </div>
 
@@ -552,7 +552,7 @@ export function WorkerWorkspace({
                 className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="font-display text-base font-bold text-[#2B3656]">{cl.title}</h3>
                     <p className="text-xs text-[#6B7794]">{cl.sourceRef}</p>
                   </div>
@@ -566,10 +566,10 @@ export function WorkerWorkspace({
                     }
                     label={
                       cl.status === 'verified'
-                        ? 'Đã đối chiếu'
+                        ? t('statusVerified')
                         : cl.status === 'insufficient_data'
-                        ? 'Chưa đủ dữ liệu'
-                        : 'Cần hỏi lại'
+                        ? t('statusInsufficient')
+                        : t('statusNeedsQuestion')
                     }
                   />
                 </div>
@@ -579,7 +579,9 @@ export function WorkerWorkspace({
                   } gap-3 text-sm`}
                 >
                   <div className="rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] p-3.5">
-                    <p className="text-[11px] font-bold text-[#6B7794] mb-1">Bản gốc đã ký</p>
+                    <p className="text-[11px] font-bold text-[#6B7794] mb-1">
+                      {t('wContractOriginal')}
+                    </p>
                     <p className="text-[#2B3656]">{cl.extractedText}</p>
                   </div>
                   {showAddendumDiff && cl.addendumText && (
@@ -593,20 +595,24 @@ export function WorkerWorkspace({
                       }`}
                     >
                       <p className="text-[11px] font-bold text-[#46567F] mb-1">
-                        Phụ lục 1 đề xuất ·{' '}
+                        {t('wContractAddendum')} ·{' '}
                         {cl.changeLabel === 'unfavorable'
-                          ? 'Thay đổi bất lợi'
+                          ? t('wChangeUnfavorable')
                           : cl.changeLabel === 'favorable'
-                          ? 'Có lợi hơn'
+                          ? t('wChangeFavorable')
                           : cl.changeLabel === 'unchanged'
-                          ? 'Không đổi'
-                          : 'Cần làm rõ'}
+                          ? t('wChangeUnchanged')
+                          : t('wChangeNeedsClarify')}
                       </p>
                       <p className="text-[#2B3656]">{cl.addendumText}</p>
                     </div>
                   )}
                 </div>
-                {cl.note && <p className="text-xs font-medium text-[#9A6A12]">Gợi ý: {cl.note}</p>}
+                {cl.note && (
+                  <p className="text-xs font-medium text-[#9A6A12]">
+                    {t('wSuggestionPrefix')} {cl.note}
+                  </p>
+                )}
               </div>
             ))}
           </div>
@@ -617,35 +623,19 @@ export function WorkerWorkspace({
       {activeScreen === 'worklog' && (
         <div className="space-y-6">
           <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="font-display text-xl font-bold">
-                Nhật ký giờ làm kỳ 2026-11 (Hỗ trợ ca đêm xuyên nửa đêm)
-              </h2>
-              <p className="text-sm text-[#6B7794] mt-1">
-                Tổng hợp:{' '}
-                <strong className="tabular-nums text-[#2B3656]">
-                  {(reconcileResult.hoursSummary.regularMinutes / 60).toFixed(1)}h
-                </strong>{' '}
-                tiêu chuẩn ·{' '}
-                <strong className="tabular-nums text-[#2B3656]">
-                  {(
-                    (reconcileResult.hoursSummary.overtimeMinutes +
-                      reconcileResult.hoursSummary.nightMinutes +
-                      reconcileResult.hoursSummary.holidayMinutes) /
-                    60
-                  ).toFixed(1)}
-                  h
-                </strong>{' '}
-                tăng ca / ca đêm.
+            <div className="min-w-0">
+              <h2 className="font-display text-xl font-bold">{t('wWorklogTitle')}</h2>
+              <p className="text-sm text-[#6B7794] mt-1 tabular-nums">
+                {t('wWorklogSummary', { reg: regHours, ot: otHours })}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setAddShiftOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold shrink-0 hover:opacity-95 transition"
             >
               <Plus size={15} />
-              <span>Ghi thêm ca làm</span>
+              <span>{t('wWorklogAddBtn')}</span>
             </button>
           </div>
 
@@ -657,28 +647,30 @@ export function WorkerWorkspace({
                   key={ev.id}
                   className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
                 >
-                  <div className="space-y-1">
+                  <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="font-mono font-bold text-[#2B3656]">{ev.date}</span>
                       <span className="text-[#6B7794]">
-                        {ev.startTime} → {ev.endTime} (nghỉ {ev.breakMinutes}p)
+                        {ev.startTime} → {ev.endTime} ({t('wWorklogBreak', { mins: ev.breakMinutes })})
                       </span>
                       <StatusLabel
                         tone={ev.locked ? 'info' : 'ok'}
                         icon={ev.locked ? 'lock' : 'clock'}
-                        label={ev.locked ? 'Đã khóa sổ' : 'Đang mở'}
+                        label={ev.locked ? t('statusLocked') : t('statusOpen')}
                       />
                     </div>
                     <p className="text-sm font-semibold text-[#2B3656]">{ev.note}</p>
                     {ev.corrections.length > 0 && (
                       <p className="text-xs text-[#6B7794]">
-                        Đính chính gần nhất: {ev.corrections[ev.corrections.length - 1].reason}
+                        {t('wWorklogLatestCorr', {
+                          reason: ev.corrections[ev.corrections.length - 1].reason,
+                        })}
                       </p>
                     )}
                   </div>
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex flex-wrap items-center gap-3 shrink-0">
                     <strong className="font-display text-lg text-[#2B3656] tabular-nums">
-                      {(effMins / 60).toFixed(1)} giờ
+                      {t('wWorklogHoursUnit', { hours: (effMins / 60).toFixed(1) })}
                     </strong>
                     {ev.locked ? (
                       <button
@@ -687,9 +679,9 @@ export function WorkerWorkspace({
                           setCorrectionTarget(ev);
                           setCorrectionHours((effMins / 60).toFixed(1));
                         }}
-                        className="px-3 py-1.5 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE]"
+                        className="px-3 py-1.5 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
                       >
-                        Đính chính (không ghi đè)
+                        {t('wWorklogCorrectBtn')}
                       </button>
                     ) : (
                       <button
@@ -698,12 +690,12 @@ export function WorkerWorkspace({
                           setWorkLogs((prev) =>
                             prev.map((w) => (w.id === ev.id ? { ...w, locked: true } : w))
                           );
-                          onNotify('Đã khóa ca làm việc trong sổ kỳ này.', 'ok');
+                          onNotify(t('statusLocked'), 'ok');
                         }}
-                        className="px-3 py-1.5 rounded-xl bg-[#EFF4FE] text-xs font-semibold text-[#2B3656] inline-flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-xl bg-[#EFF4FE] text-xs font-semibold text-[#2B3656] inline-flex items-center gap-1 hover:bg-[#D9EBFB] transition"
                       >
                         <Lock size={12} />
-                        <span>Khóa ca</span>
+                        <span>{t('wWorklogLockBtn')}</span>
                       </button>
                     )}
                   </div>
@@ -716,13 +708,15 @@ export function WorkerWorkspace({
           <Modal
             open={addShiftOpen}
             onClose={() => setAddShiftOpen(false)}
-            title="Ghi ca làm mới"
-            description="Nếu giờ kết thúc nhỏ hơn giờ bắt đầu (ví dụ 22:00 → 06:00), hệ thống tự tính ca đêm xuyên nửa đêm."
+            title={t('wShiftModalTitle')}
+            description={t('wShiftModalDesc')}
           >
             <form onSubmit={handleAddShift} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label htmlFor="sh-date" className="text-xs font-semibold">Ngày</label>
+                  <label htmlFor="sh-date" className="text-xs font-semibold">
+                    {t('wShiftDate')}
+                  </label>
                   <input
                     id="sh-date"
                     type="date"
@@ -732,23 +726,27 @@ export function WorkerWorkspace({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="sh-type" className="text-xs font-semibold">Loại ca</label>
+                  <label htmlFor="sh-type" className="text-xs font-semibold">
+                    {t('wShiftType')}
+                  </label>
                   <select
                     id="sh-type"
                     value={newShiftType}
                     onChange={(e) => setNewShiftType(e.target.value as WorkLogEvent['shiftType'])}
                     className="w-full h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
                   >
-                    <option value="regular">Giờ tiêu chuẩn</option>
-                    <option value="overtime">Tăng ca ngày thường</option>
-                    <option value="night">Ca đêm (1.50×)</option>
-                    <option value="holiday">Ngày lễ (2.00×)</option>
+                    <option value="regular">{t('wShiftTypeReg')}</option>
+                    <option value="overtime">{t('wShiftTypeOt')}</option>
+                    <option value="night">{t('wShiftTypeNight')}</option>
+                    <option value="holiday">{t('wShiftTypeHoliday')}</option>
                   </select>
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-1">
-                  <label htmlFor="sh-start" className="text-xs font-semibold">Giờ vào</label>
+                  <label htmlFor="sh-start" className="text-xs font-semibold">
+                    {t('wShiftStart')}
+                  </label>
                   <input
                     id="sh-start"
                     type="text"
@@ -758,7 +756,9 @@ export function WorkerWorkspace({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="sh-end" className="text-xs font-semibold">Giờ ra</label>
+                  <label htmlFor="sh-end" className="text-xs font-semibold">
+                    {t('wShiftEnd')}
+                  </label>
                   <input
                     id="sh-end"
                     type="text"
@@ -768,7 +768,9 @@ export function WorkerWorkspace({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="sh-brk" className="text-xs font-semibold">Nghỉ (phút)</label>
+                  <label htmlFor="sh-brk" className="text-xs font-semibold">
+                    {t('wShiftBreak')}
+                  </label>
                   <input
                     id="sh-brk"
                     type="number"
@@ -785,13 +787,13 @@ export function WorkerWorkspace({
                   onClick={() => setAddShiftOpen(false)}
                   className="px-4 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold"
                 >
-                  Hủy
+                  {t('cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold"
                 >
-                  Lưu ca làm
+                  {t('wShiftSave')}
                 </button>
               </div>
             </form>
@@ -801,13 +803,13 @@ export function WorkerWorkspace({
           <Modal
             open={Boolean(correctionTarget)}
             onClose={() => setCorrectionTarget(null)}
-            title="Thêm bản ghi đính chính (Sau khi khóa)"
-            description="Bản ghi cũ được giữ nguyên để đảm bảo minh bạch bằng chứng; giá trị đính chính mới được nối thêm."
+            title={t('wCorrModalTitle')}
+            description={t('wCorrModalDesc')}
           >
             <form onSubmit={handleAppendCorrection} className="space-y-4">
               <div className="space-y-1">
                 <label htmlFor="cor-hrs" className="text-xs font-semibold">
-                  Tổng số giờ thực tế đã làm
+                  {t('wCorrHoursLabel')}
                 </label>
                 <input
                   id="cor-hrs"
@@ -820,14 +822,14 @@ export function WorkerWorkspace({
               </div>
               <div className="space-y-1">
                 <label htmlFor="cor-rsn" className="text-xs font-semibold">
-                  Lý do đính chính
+                  {t('wCorrReasonLabel')}
                 </label>
                 <textarea
                   id="cor-rsn"
                   rows={2}
                   value={correctionReason}
                   onChange={(e) => setCorrectionReason(e.target.value)}
-                  placeholder="Ví dụ: Tổ trưởng bổ sung xác nhận thêm 2 giờ tăng ca dây chuyền A"
+                  placeholder={t('wCorrReasonPh')}
                   className="w-full p-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
                 />
               </div>
@@ -837,13 +839,13 @@ export function WorkerWorkspace({
                   onClick={() => setCorrectionTarget(null)}
                   className="px-4 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold"
                 >
-                  Hủy
+                  {t('cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold"
                 >
-                  Lưu bản đính chính
+                  {t('wCorrSaveBtn')}
                 </button>
               </div>
             </form>
@@ -855,10 +857,10 @@ export function WorkerWorkspace({
       {activeScreen === 'payguard' && (
         <div className="space-y-6">
           <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="font-display text-xl font-bold">
-                  Đối chiếu bảng lương 4 nguồn · Kỳ {reconcileResult.period}
+                  {t('wPayguardTitle', { period: reconcileResult.period })}
                 </h2>
                 <StatusLabel
                   tone={
@@ -870,10 +872,10 @@ export function WorkerWorkspace({
                   }
                   label={
                     reconcileResult.status === 'match'
-                      ? 'Khớp số liệu'
+                      ? t('statusMatch')
                       : reconcileResult.status === 'discrepancy'
-                      ? 'Phát hiện chênh lệch'
-                      : 'Chưa đủ dữ liệu'
+                      ? t('statusDiscrepancy')
+                      : t('statusInsufficient')
                   }
                 />
               </div>
@@ -888,19 +890,19 @@ export function WorkerWorkspace({
                     actualPaidMinor: prev.actualPaidMinor === null ? 7180000 : null,
                   }))
                 }
-                className="px-3.5 py-2.5 rounded-2xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE]"
+                className="px-3.5 py-2.5 rounded-2xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
               >
                 {payslip.actualPaidMinor === null
-                  ? 'Khôi phục số thực nhận'
-                  : 'Thử thiếu số thực nhận (Logic 3 giá trị)'}
+                  ? t('wPayguardRestorePaid')
+                  : t('wPayguardTestMissing')}
               </button>
               <button
                 type="button"
                 onClick={() => setGuardProofOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
               >
                 <ShieldCheck size={15} />
-                <span>Mở giải trình GuardProof &ldquo;Vì sao?&rdquo;</span>
+                <span>{t('wPayguardOpenProof')}</span>
               </button>
             </div>
           </div>
@@ -910,11 +912,11 @@ export function WorkerWorkspace({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-[#E2E8F4] text-xs text-[#6B7794]">
-                  <th className="py-3.5 px-5 font-semibold">Khoản mục</th>
-                  <th className="py-3.5 px-4 font-semibold text-right">Dự tính (HĐ + Giờ)</th>
-                  <th className="py-3.5 px-4 font-semibold text-right">Phiếu lương</th>
-                  <th className="py-3.5 px-4 font-semibold text-right">Chênh lệch</th>
-                  <th className="py-3.5 px-5 font-semibold">Trạng thái &amp; Nguồn</th>
+                  <th className="py-3.5 px-5 font-semibold">{t('wPayColItem')}</th>
+                  <th className="py-3.5 px-4 font-semibold text-right">{t('wPayColExpected')}</th>
+                  <th className="py-3.5 px-4 font-semibold text-right">{t('wPayColPayslip')}</th>
+                  <th className="py-3.5 px-4 font-semibold text-right">{t('wPayColDelta')}</th>
+                  <th className="py-3.5 px-5 font-semibold">{t('wPayColStatus')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F4] text-sm">
@@ -924,14 +926,14 @@ export function WorkerWorkspace({
                       <p className="font-semibold text-[#2B3656]">{line.label}</p>
                       <p className="text-xs text-[#6B7794] mt-0.5">{line.explanation}</p>
                     </td>
-                    <td className="py-4 px-4 text-right font-mono tabular-nums text-[#2B3656]">
+                    <td className="py-4 px-4 text-right font-mono tabular-nums whitespace-nowrap text-[#2B3656]">
                       {formatMoneyMinor(line.expectedMinor, reconcileResult.currency)}
                     </td>
-                    <td className="py-4 px-4 text-right font-mono tabular-nums text-[#46567F]">
+                    <td className="py-4 px-4 text-right font-mono tabular-nums whitespace-nowrap text-[#46567F]">
                       {formatMoneyMinor(line.payslipMinor, reconcileResult.currency)}
                     </td>
                     <td
-                      className={`py-4 px-4 text-right font-mono font-bold tabular-nums ${
+                      className={`py-4 px-4 text-right font-mono font-bold tabular-nums whitespace-nowrap ${
                         line.status === 'discrepancy'
                           ? 'text-[#9B2C3F]'
                           : line.status === 'insufficient_data'
@@ -952,10 +954,10 @@ export function WorkerWorkspace({
                         }
                         label={
                           line.status === 'match'
-                            ? 'Khớp'
+                            ? t('statusMatchShort')
                             : line.status === 'discrepancy'
-                            ? 'Lệch'
-                            : 'Chưa đủ dữ liệu'
+                            ? t('statusDiscrepancyShort')
+                            : t('statusInsufficient')
                         }
                       />
                       {line.ruleCitation && (
@@ -970,22 +972,20 @@ export function WorkerWorkspace({
 
           {/* Bilingual HR Inquiry Draft Card */}
           <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-lg font-bold">
-                Mẫu hỏi bộ phận Nhân sự lịch sự (Song ngữ)
-              </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-lg font-bold">{t('wHrDraftTitle')}</h3>
               <button
                 type="button"
                 onClick={() => {
                   navigator.clipboard?.writeText(
                     `${reconcileResult.guardProof.bilingualDraftVi}\n\n---\n\n${reconcileResult.guardProof.bilingualDraftTarget}`
                   );
-                  onNotify('Đã sao chép mẫu hỏi Nhân sự song ngữ.', 'ok');
+                  onNotify(t('wHrDraftCopied'), 'ok');
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#D5DDEE] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
               >
                 <Copy size={14} />
-                <span>Sao chép cả 2 bản</span>
+                <span>{t('wHrDraftCopy')}</span>
               </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
@@ -1010,15 +1010,12 @@ export function WorkerWorkspace({
           {ctxOverlapWarning && (
             <div className="rounded-2xl bg-[#FCEBCF] border border-[#E7B24C] px-5 py-4 text-xs text-[#9A6A12] flex items-center gap-2.5">
               <AlertTriangle size={17} className="shrink-0" />
-              <span>
-                Phát hiện hai bối cảnh việc làm trùng thời gian ở cùng một quốc gia — hãy kiểm tra
-                lại ngày kết thúc của công việc cũ để áp dụng đúng gói luật.
-              </span>
+              <span>{t('wCtxOverlapWarn')}</span>
             </div>
           )}
 
           <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
-            <h2 className="font-display text-xl font-bold">Lịch sử bối cảnh việc làm</h2>
+            <h2 className="font-display text-xl font-bold">{t('wCtxHistoryTitle')}</h2>
             <div className="divide-y divide-[#E2E8F4]">
               {contexts.map((ctx) => (
                 <div
@@ -1027,10 +1024,10 @@ export function WorkerWorkspace({
                 >
                   <div>
                     <p className="font-semibold text-sm text-[#2B3656]">
-                      {ctx.countryName} · {ctx.region} ({ctx.industry})
+                      {countryLabel(ctx.countryCode)} · {ctx.region} ({ctx.industry})
                     </p>
                     <p className="text-xs text-[#6B7794] font-mono">
-                      {ctx.startDate} → {ctx.endDate ?? 'Hiện tại'}
+                      {ctx.startDate} → {ctx.endDate ?? t('wCtxPresent')}
                     </p>
                   </div>
                   <StatusLabel
@@ -1043,10 +1040,10 @@ export function WorkerWorkspace({
                     }
                     label={
                       ctx.status === 'active'
-                        ? 'Đang áp dụng'
+                        ? t('statusActiveApplying')
                         : ctx.status === 'overlap_warning'
-                        ? 'Trùng ngày'
-                        : 'Đã kết thúc'
+                        ? t('statusOverlapWarning')
+                        : t('statusEnded')
                     }
                   />
                 </div>
@@ -1058,38 +1055,38 @@ export function WorkerWorkspace({
             onSubmit={handleAddContext}
             className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4"
           >
-            <h3 className="font-display text-base font-bold">Thêm bối cảnh việc làm mới</h3>
+            <h3 className="font-display text-base font-bold">{t('wCtxAddTitle')}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <select
-                aria-label="Quốc gia bối cảnh mới"
+                aria-label={t('authCountryLabel')}
                 value={newCtxCountry}
                 onChange={(e) => setNewCtxCountry(e.target.value)}
                 className="h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
               >
-                <option value="TW">Đài Loan</option>
-                <option value="KR">Hàn Quốc</option>
-                <option value="MY">Malaysia</option>
-                <option value="JP">Nhật Bản</option>
+                <option value="TW">{countryLabel('TW')}</option>
+                <option value="KR">{countryLabel('KR')}</option>
+                <option value="MY">{countryLabel('MY')}</option>
+                <option value="JP">{countryLabel('JP')}</option>
               </select>
               <input
                 type="text"
-                aria-label="Khu vực / thành phố"
+                aria-label={t('wCtxRegionPh')}
                 value={newCtxRegion}
                 onChange={(e) => setNewCtxRegion(e.target.value)}
-                placeholder="Vùng / Thành phố"
+                placeholder={t('wCtxRegionPh')}
                 className="h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
               />
               <input
                 type="text"
-                aria-label="Ngành nghề"
+                aria-label={t('wCtxIndustryPh')}
                 value={newCtxIndustry}
                 onChange={(e) => setNewCtxIndustry(e.target.value)}
-                placeholder="Ngành nghề"
+                placeholder={t('wCtxIndustryPh')}
                 className="h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
               />
               <input
                 type="date"
-                aria-label="Ngày bắt đầu"
+                aria-label={t('wShiftDate')}
                 value={newCtxStart}
                 onChange={(e) => setNewCtxStart(e.target.value)}
                 className="h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
@@ -1097,9 +1094,9 @@ export function WorkerWorkspace({
             </div>
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold"
+              className="px-5 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
             >
-              Lưu bối cảnh
+              {t('wCtxSaveBtn')}
             </button>
           </form>
         </div>
@@ -1116,7 +1113,7 @@ export function WorkerWorkspace({
           reconcileResult={reconcileResult}
           activeTasks={activeTasks}
           onUpdateTaskStatus={(id, status) =>
-            setActiveTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)))
+            setActiveTasks((prev) => prev.map((tk) => (tk.id === id ? { ...tk, status } : tk)))
           }
           rcnMilestones={rcnMilestones}
           onUpdateRcnDay={(id, dayOffset) =>
@@ -1157,13 +1154,17 @@ export function WorkerWorkspace({
         />
       )}
 
-      {/* GuardProof "Vì sao?" Modal */}
+      {/* GuardProof "Why?" Modal */}
       <Modal
         open={guardProofOpen}
         onClose={() => setGuardProofOpen(false)}
         maxWidthClass="max-w-2xl"
-        title='Giải trình kiểm chứng GuardProof ("Vì sao?")'
-        description={`Mã dấu vết: ${reconcileResult.guardProof.traceHash} · Gói luật ${reconcileResult.guardProof.lawPackVersion} (hiệu lực từ ${reconcileResult.guardProof.lawEffectiveFrom})`}
+        title={t('wGuardProofTitle')}
+        description={t('wGuardProofDesc', {
+          hash: reconcileResult.guardProof.traceHash,
+          ver: reconcileResult.guardProof.lawPackVersion,
+          date: reconcileResult.guardProof.lawEffectiveFrom,
+        })}
       >
         <div className="space-y-3">
           {reconcileResult.guardProof.checks.map((chk) => (
@@ -1171,7 +1172,7 @@ export function WorkerWorkspace({
               key={chk.id}
               className="p-3.5 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] flex items-start justify-between gap-3"
             >
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-bold text-[#2B3656]">{chk.name}</p>
                 <p className="text-xs text-[#6B7794] mt-0.5">{chk.detail}</p>
               </div>
@@ -1179,10 +1180,10 @@ export function WorkerWorkspace({
                 tone={chk.passed === true ? 'ok' : chk.passed === false ? 'danger' : 'warn'}
                 label={
                   chk.passed === true
-                    ? 'Đạt'
+                    ? t('statusPassed')
                     : chk.passed === false
-                    ? 'Cần kiểm tra'
-                    : 'Chưa đủ dữ liệu'
+                    ? t('statusNeedsCheck')
+                    : t('statusInsufficient')
                 }
               />
             </div>

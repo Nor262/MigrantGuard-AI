@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
+import { useI18n } from '@/components/i18n/I18nProvider';
 
 interface ModalProps {
   open: boolean;
@@ -25,6 +26,8 @@ export function Modal({
   children,
   footer,
 }: ModalProps) {
+  const { t } = useI18n();
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -65,17 +68,17 @@ export function Modal({
                   : 'bg-white border-[#E2E8F4]'
               }`}
             >
-              <div>
+              <div className="min-w-0">
                 <h2
                   id="mg-modal-title"
-                  className={`font-display text-xl font-bold tracking-tight ${
+                  className={`font-display text-xl font-bold tracking-tight break-words ${
                     tone === 'danger' ? 'text-[#9B2C3F]' : 'text-[#2B3656]'
                   }`}
                 >
                   {title}
                 </h2>
                 {description && (
-                  <p className="mt-1 text-sm text-[#6B7794] leading-relaxed">
+                  <p className="mt-1 text-sm text-[#6B7794] leading-relaxed break-words">
                     {description}
                   </p>
                 )}
@@ -83,7 +86,7 @@ export function Modal({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Đóng hộp thoại"
+                aria-label={t('close')}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7794] hover:bg-[#EFF4FE] hover:text-[#2B3656] transition-colors shrink-0"
               >
                 <X size={18} />

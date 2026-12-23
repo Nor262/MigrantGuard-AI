@@ -4,30 +4,32 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import { AuthFlow, type AuthScreenMode } from '@/components/auth/AuthFlow';
+import { I18nProvider, useI18n } from '@/components/i18n/I18nProvider';
 import { LandingPage } from '@/components/landing/LandingPage';
 import { MobileOnboardingPreview } from '@/components/mobile/MobileOnboardingPreview';
 import { ToastViewport, type ToastMessage } from '@/components/ui/Toast';
 import { AdminWorkspace } from '@/components/workspace/AdminWorkspace';
 import { SpecialistWorkspace } from '@/components/workspace/SpecialistWorkspace';
 import { WorkerWorkspace } from '@/components/workspace/WorkerWorkspace';
-import type { AuthUser, SupportedLang } from '@/lib/types';
+import type { AuthUser } from '@/lib/types';
 
 type AppView = 'landing' | 'auth' | 'workspace';
 
 function MigrantGuardAppInner() {
   const searchParams = useSearchParams();
   const autostart = searchParams.get('autostart') === '1';
+  const { lang, setLang, t } = useI18n();
+
   const [view, setView] = useState<AppView>(() => (autostart ? 'workspace' : 'landing'));
   const [authMode, setAuthMode] = useState<AuthScreenMode>('login');
   const [authPrivRole, setAuthPrivRole] = useState<'specialist' | 'admin'>('specialist');
-  const [lang, setLang] = useState<SupportedLang>('vi');
 
   // Security rule: Bearer session token is kept strictly in React memory (NEVER localStorage)
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(() =>
     autostart
       ? {
           id: 'u-worker-lan',
-          displayName: 'Chị Lan (Cục bộ)',
+          displayName: 'Lan (Z0)',
           contact: 'local-device',
           role: 'worker',
           countryCode: 'TW',
@@ -62,7 +64,7 @@ function MigrantGuardAppInner() {
       setAuthToken(null);
       setCurrentUser({
         id: 'u-worker-lan',
-        displayName: profile?.displayName ?? 'Chị Lan (Cục bộ)',
+        displayName: profile?.displayName ?? 'Lan (Z0)',
         contact: 'local-device',
         role: 'worker',
         countryCode: profile?.countryCode ?? 'TW',
@@ -96,7 +98,7 @@ function MigrantGuardAppInner() {
     setAuthToken(null);
     setCurrentUser(null);
     setView('landing');
-    notify('Đã đăng xuất an toàn.', 'info');
+    notify(t('toastLoggedOut'), 'info');
   };
 
   return (
@@ -123,7 +125,7 @@ function MigrantGuardAppInner() {
               }}
               onOpenLocalWorker={() => {
                 enterLocalWorker();
-                notify('Đang mở chế độ Lưu cục bộ trên thiết bị (không cần tài khoản).', 'ok');
+                notify(t('toastLocalOpened'), 'ok');
               }}
               onOpenPrivilegedAuth={(role) => {
                 setAuthPrivRole(role);
@@ -148,10 +150,11 @@ function MigrantGuardAppInner() {
               initialMode={authMode}
               initialPrivilegedRole={authPrivRole}
               lang={lang}
+              onLangChange={setLang}
               onBackLanding={() => setView('landing')}
               onEnterLocalOnly={(profile) => {
                 enterLocalWorker(profile);
-                notify('Đã khởi tạo hồ sơ cục bộ trên thiết bị của bạn.', 'ok');
+                notify(t('toastLocalInit'), 'ok');
               }}
               onAuthenticated={handleAuthenticated}
               onNotify={notify}
@@ -231,16 +234,20 @@ function MigrantGuardAppInner() {
   );
 }
 
+function LoadingFallback() {
+  return (
+    <div className="min-h-screen bg-[#F3F6FC] flex items-center justify-center text-sm text-[#46567F]">
+      MigrantGuard AI...
+    </div>
+  );
+}
+
 export default function HomePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-[#F3F6FC] flex items-center justify-center text-sm text-[#46567F]">
-          Đang mở MigrantGuard AI...
-        </div>
-      }
-    >
-      <MigrantGuardAppInner />
+    <Suspense fallback={<LoadingFallback />}>
+      <I18nProvider>
+        <MigrantGuardAppInner />
+      </I18nProvider>
     </Suspense>
   );
 }

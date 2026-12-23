@@ -12,17 +12,22 @@ import {
   Fingerprint,
   FolderLock,
   Globe,
-  HeartHandshake,
   Home,
   LayoutGrid,
   Plus,
-  Scale,
-  ShieldCheck,
   Wallet,
   X,
 } from 'lucide-react';
+import { useI18n } from '@/components/i18n/I18nProvider';
 import { BrandMark } from '@/components/ui/BrandMark';
-import { LANGUAGES } from '@/lib/seed-data';
+import {
+  HeroShieldIllustration,
+  JurisdictionLawIllustration,
+  PayrollCheckIllustration,
+  PrivacyLockIllustration,
+  SpecialistSupportIllustration,
+} from '@/components/ui/Illustrations';
+import { LANGUAGES } from '@/lib/i18n';
 import type { SupportedLang } from '@/lib/types';
 
 interface MobileOnboardingPreviewProps {
@@ -32,29 +37,6 @@ interface MobileOnboardingPreviewProps {
   onLangChange: (lang: SupportedLang) => void;
   onEnterWorkspace: () => void;
 }
-
-const INTRO_SLIDES = [
-  {
-    icon: FolderLock,
-    title: 'Giữ bằng chứng ở một nơi',
-    desc: 'Mọi ảnh hợp đồng, phiếu lương và tin nhắn tăng ca được niêm phong SHA-256 trên máy bạn.',
-  },
-  {
-    icon: Wallet,
-    title: 'Kiểm tra lương trong vài giây',
-    desc: 'Đối chiếu 4 nguồn tự động, tính đúng ca đêm xuyên nửa đêm và không đoán thay số thiếu.',
-  },
-  {
-    icon: Scale,
-    title: 'Luật rõ ràng, có nguồn',
-    desc: 'Chỉ dùng gói luật đã duyệt hai người theo quốc gia và ngày hiệu lực.',
-  },
-  {
-    icon: HeartHandshake,
-    title: 'Có người đồng hành khi cần',
-    desc: 'Chia sẻ gói bằng chứng đã che tên thật cho chuyên viên trong 14 ngày, thu hồi 1 chạm.',
-  },
-];
 
 type MobileStep =
   | 'splash'
@@ -72,6 +54,7 @@ export function MobileOnboardingPreview({
   onLangChange,
   onEnterWorkspace,
 }: MobileOnboardingPreviewProps) {
+  const { t } = useI18n();
   const [step, setStep] = useState<MobileStep>('splash');
   const [introIdx, setIntroIdx] = useState(0);
   const [pin, setPin] = useState('');
@@ -84,6 +67,29 @@ export function MobileOnboardingPreview({
 
   if (!open) return null;
 
+  const introSlides = [
+    {
+      art: <PrivacyLockIllustration className="h-32 w-auto" />,
+      title: t('mobSlide1Title'),
+      desc: t('mobSlide1Desc'),
+    },
+    {
+      art: <PayrollCheckIllustration className="h-32 w-auto" />,
+      title: t('mobSlide2Title'),
+      desc: t('mobSlide2Desc'),
+    },
+    {
+      art: <JurisdictionLawIllustration className="h-32 w-auto" />,
+      title: t('mobSlide3Title'),
+      desc: t('mobSlide3Desc'),
+    },
+    {
+      art: <SpecialistSupportIllustration className="h-32 w-auto" />,
+      title: t('mobSlide4Title'),
+      desc: t('mobSlide4Desc'),
+    },
+  ];
+
   const pushDigit = (d: string) => {
     if (pin.length >= 6) return;
     const next = pin + d;
@@ -93,26 +99,24 @@ export function MobileOnboardingPreview({
     }
   };
 
-  const ActiveIntroIcon = INTRO_SLIDES[introIdx].icon;
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2B3656]/70 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="Trải nghiệm ứng dụng di động MigrantGuard AI"
+      aria-label={t('mobilePreviewTitle')}
     >
       <div className="relative flex flex-col items-center gap-3">
         <div className="w-[390px] max-w-[94vw] flex items-center justify-between text-white text-xs px-1">
-          <span className="font-semibold">Khung ứng dụng di động · 390×844</span>
+          <span className="font-semibold truncate">{t('mobilePreviewTitle')}</span>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng khung xem trước di động"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25"
+            aria-label={t('close')}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 shrink-0"
           >
             <X size={14} />
-            <span>Đóng</span>
+            <span>{t('close')}</span>
           </button>
         </div>
 
@@ -134,29 +138,29 @@ export function MobileOnboardingPreview({
                   exit={{ opacity: 0 }}
                   className="h-full bg-gradient-to-b from-[#2B3656] via-[#343F5C] to-[#46567F] mg-guilloche text-white p-8 flex flex-col items-center justify-between text-center"
                 >
-                  <div className="pt-12 space-y-4 flex flex-col items-center">
-                    <div className="h-20 w-20 rounded-3xl bg-white/15 border border-white/20 flex items-center justify-center mg-animate-float">
-                      <ShieldCheck size={40} className="text-[#E8BCC8]" />
+                  <div className="pt-8 space-y-4 flex flex-col items-center">
+                    <div className="rounded-3xl bg-white/95 p-3 shadow-lg mg-animate-float">
+                      <HeroShieldIllustration className="h-28 w-auto" />
                     </div>
                     <BrandMark inverted size="lg" />
-                    <p className="text-sm text-white/80 max-w-[260px]">
-                      Biết rõ quyền lao động của bạn, có bằng chứng đi kèm.
+                    <p className="text-sm text-white/85 max-w-[260px] break-words">
+                      {t('brandTagline')}
                     </p>
                   </div>
                   <div className="w-full space-y-3 pb-4">
                     <button
                       type="button"
                       onClick={() => setStep('intro')}
-                      className="w-full h-12 rounded-2xl bg-white text-[#2B3656] font-semibold text-sm"
+                      className="w-full h-12 rounded-2xl bg-white text-[#2B3656] font-semibold text-sm hover:bg-[#EFF4FE] transition"
                     >
-                      Bắt đầu khám phá
+                      {t('mobStartExplore')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setStep('home')}
                       className="w-full text-xs text-[#99BEE0] font-semibold"
                     >
-                      Bỏ qua vào màn hình chính
+                      {t('mobSkipHome')}
                     </button>
                   </div>
                 </motion.div>
@@ -176,25 +180,25 @@ export function MobileOnboardingPreview({
                       onClick={() => setStep('language')}
                       className="text-xs font-semibold text-[#5B84BF]"
                     >
-                      Bỏ qua
+                      {t('skip')}
                     </button>
                   </div>
 
-                  <div className="text-center space-y-4 px-3">
-                    <div className="mx-auto h-20 w-20 rounded-3xl bg-[#EFF4FE] text-[#5B84BF] flex items-center justify-center">
-                      <ActiveIntroIcon size={36} />
+                  <div className="text-center space-y-4 px-2">
+                    <div className="mx-auto rounded-3xl bg-[#EFF4FE]/80 border border-[#E2E8F4] p-4 flex items-center justify-center max-w-[220px]">
+                      {introSlides[introIdx].art}
                     </div>
-                    <h3 className="font-display text-2xl font-extrabold text-[#2B3656]">
-                      {INTRO_SLIDES[introIdx].title}
+                    <h3 className="font-display text-2xl font-extrabold text-[#2B3656] break-words">
+                      {introSlides[introIdx].title}
                     </h3>
-                    <p className="text-sm text-[#6B7794] leading-relaxed">
-                      {INTRO_SLIDES[introIdx].desc}
+                    <p className="text-sm text-[#6B7794] leading-relaxed break-words">
+                      {introSlides[introIdx].desc}
                     </p>
                   </div>
 
                   <div className="space-y-4">
                     <div className="flex justify-center gap-2">
-                      {INTRO_SLIDES.map((_, i) => (
+                      {introSlides.map((_, i) => (
                         <span
                           key={i}
                           className={`h-2 rounded-full transition-all ${
@@ -206,7 +210,7 @@ export function MobileOnboardingPreview({
                     <button
                       type="button"
                       onClick={() => {
-                        if (introIdx < INTRO_SLIDES.length - 1) {
+                        if (introIdx < introSlides.length - 1) {
                           setIntroIdx((i) => i + 1);
                         } else {
                           setStep('language');
@@ -214,7 +218,7 @@ export function MobileOnboardingPreview({
                       }}
                       className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
                     >
-                      {introIdx < INTRO_SLIDES.length - 1 ? 'Tiếp theo' : 'Chọn ngôn ngữ'}
+                      {introIdx < introSlides.length - 1 ? t('mobNext') : t('mobChooseLang')}
                     </button>
                   </div>
                 </motion.div>
@@ -230,10 +234,10 @@ export function MobileOnboardingPreview({
                   <div className="space-y-4">
                     <div className="flex items-center gap-2 text-[#5B84BF]">
                       <Globe size={18} />
-                      <span className="text-xs font-semibold">8 ngôn ngữ hỗ trợ</span>
+                      <span className="text-xs font-semibold">{t('mob8Langs')}</span>
                     </div>
                     <h3 className="font-display text-2xl font-extrabold text-[#2B3656]">
-                      Chọn ngôn ngữ của bạn
+                      {t('mobChooseYourLang')}
                     </h3>
                     <div className="grid grid-cols-2 gap-2.5">
                       {LANGUAGES.map((l) => (
@@ -260,7 +264,7 @@ export function MobileOnboardingPreview({
                     }}
                     className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
                   >
-                    Tiếp tục · Đặt mã PIN
+                    {t('mobContinuePin')}
                   </button>
                 </motion.div>
               )}
@@ -278,15 +282,13 @@ export function MobileOnboardingPreview({
                       onClick={() => setStep('language')}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#6B7794] float-left"
                     >
-                      <ArrowLeft size={14} /> Quay lại
+                      <ArrowLeft size={14} /> {t('back')}
                     </button>
                     <div className="clear-both pt-2">
                       <h3 className="font-display text-xl font-extrabold text-[#2B3656]">
-                        Tạo mã PIN khóa ứng dụng
+                        {t('mobPinTitle')}
                       </h3>
-                      <p className="text-xs text-[#6B7794] mt-1">
-                        Nhập 6 chữ số để bảo vệ kho bằng chứng trên máy.
-                      </p>
+                      <p className="text-xs text-[#6B7794] mt-1">{t('mobPinDesc')}</p>
                     </div>
                     <div className="flex justify-center gap-3 py-4">
                       {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -316,7 +318,7 @@ export function MobileOnboardingPreview({
                     <button
                       type="button"
                       onClick={() => setStep('biometrics')}
-                      aria-label="Bỏ qua PIN dùng sinh trắc học"
+                      aria-label={t('mobBioEnable')}
                       className="h-14 rounded-2xl bg-[#EFF4FE] text-[#5B84BF] flex items-center justify-center"
                     >
                       <Fingerprint size={20} />
@@ -331,7 +333,7 @@ export function MobileOnboardingPreview({
                     <button
                       type="button"
                       onClick={() => setPin((p) => p.slice(0, -1))}
-                      aria-label="Xóa chữ số PIN"
+                      aria-label={t('back')}
                       className="h-14 rounded-2xl bg-[#F3F6FC] text-[#6B7794] flex items-center justify-center"
                     >
                       <Delete size={18} />
@@ -352,11 +354,9 @@ export function MobileOnboardingPreview({
                       <Fingerprint size={32} />
                     </div>
                     <h3 className="font-display text-2xl font-extrabold text-[#2B3656]">
-                      Mở khóa bằng vân tay hoặc khuôn mặt?
+                      {t('mobBioTitle')}
                     </h3>
-                    <p className="text-sm text-[#6B7794]">
-                      Giúp mở nhanh kho bằng chứng khi cần mà vẫn giữ dữ liệu riêng tư trên máy.
-                    </p>
+                    <p className="text-sm text-[#6B7794]">{t('mobBioDesc')}</p>
                   </div>
                   <div className="space-y-2.5">
                     <button
@@ -364,14 +364,14 @@ export function MobileOnboardingPreview({
                       onClick={() => setStep('permissions')}
                       className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
                     >
-                      Bật vân tay hoặc khuôn mặt
+                      {t('mobBioEnable')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setStep('permissions')}
                       className="w-full h-11 rounded-2xl border border-[#D5DDEE] text-[#2B3656] text-xs font-semibold"
                     >
-                      Không, dùng mã PIN
+                      {t('mobBioNoPin')}
                     </button>
                   </div>
                 </motion.div>
@@ -386,31 +386,28 @@ export function MobileOnboardingPreview({
                 >
                   <div className="space-y-4">
                     <h3 className="font-display text-2xl font-extrabold text-[#2B3656]">
-                      Quyền truy cập thiết bị
+                      {t('mobPermTitle')}
                     </h3>
-                    <p className="text-xs text-[#6B7794]">
-                      Mỗi quyền đều giải thích rõ mục đích. Từ chối bất kỳ quyền nào vẫn không chặn
-                      việc dùng ứng dụng.
-                    </p>
+                    <p className="text-xs text-[#6B7794]">{t('mobPermDesc')}</p>
 
                     {[
                       {
                         key: 'notifications' as const,
                         icon: Bell,
-                        title: 'Thông báo nhắc ghi giờ',
-                        desc: 'Nhắc kiểm tra bảng lương và hạn quyền chia sẻ sắp hết.',
+                        title: t('mobPermNotifTitle'),
+                        desc: t('mobPermNotifDesc'),
                       },
                       {
                         key: 'camera' as const,
                         icon: Camera,
-                        title: 'Máy ảnh (chỉ khi bạn bấm chụp)',
-                        desc: 'Chụp ảnh phiếu lương hoặc hợp đồng. Không bao giờ tự chụp ngầm.',
+                        title: t('mobPermCamTitle'),
+                        desc: t('mobPermCamDesc'),
                       },
                       {
                         key: 'files' as const,
                         icon: FileImage,
-                        title: 'Tệp và ảnh',
-                        desc: 'Chọn ảnh có sẵn trên máy để niêm phong vào kho bằng chứng.',
+                        title: t('mobPermFilesTitle'),
+                        desc: t('mobPermFilesDesc'),
                       },
                     ].map((p) => {
                       const Icon = p.icon;
@@ -420,11 +417,11 @@ export function MobileOnboardingPreview({
                           key={p.key}
                           className="p-3.5 rounded-2xl border border-[#E2E8F4] flex items-center justify-between gap-3"
                         >
-                          <div className="flex items-start gap-3">
+                          <div className="flex items-start gap-3 min-w-0">
                             <Icon size={18} className="text-[#5B84BF] mt-0.5 shrink-0" />
-                            <div>
-                              <p className="text-xs font-bold text-[#2B3656]">{p.title}</p>
-                              <p className="text-[11px] text-[#6B7794] mt-0.5">{p.desc}</p>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-[#2B3656] break-words">{p.title}</p>
+                              <p className="text-[11px] text-[#6B7794] mt-0.5 break-words">{p.desc}</p>
                             </div>
                           </div>
                           <button
@@ -455,7 +452,7 @@ export function MobileOnboardingPreview({
                     onClick={() => setStep('home')}
                     className="w-full h-12 rounded-2xl bg-[#2B3656] text-white font-semibold text-sm"
                   >
-                    Vào ứng dụng
+                    {t('mobEnterApp')}
                   </button>
                 </motion.div>
               )}
@@ -465,28 +462,22 @@ export function MobileOnboardingPreview({
                   key="home"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="p-4 space-y-4 pb-24"
+                  className="p-4 space-y-4 pb-28 mg-wave-canvas min-h-full"
                 >
-                  <div className="rounded-3xl bg-gradient-to-br from-[#2B3656] to-[#46567F] text-white p-5 space-y-2">
-                    <p className="text-xs text-[#99BEE0]">Tổng quan kỳ 11/2026 · Đài Loan</p>
-                    <p className="font-display text-2xl font-extrabold tabular-nums">
-                      −1.240.000 ₫
-                    </p>
-                    <p className="text-xs text-white/80">
-                      Phát hiện 2 điểm chênh lệch cần đối chiếu (15h tăng ca + khấu trừ chỗ ở).
-                    </p>
+                  <div className="rounded-3xl mg-kpi-hero mg-guilloche text-white p-5 space-y-2 shadow-lg">
+                    <p className="text-xs text-[#D9EBFB]">{t('mobHomePeriod')}</p>
+                    <p className="font-display text-2xl font-extrabold tabular-nums">−1.240.000 ₫</p>
+                    <p className="text-xs text-white/85 break-words">{t('mobHomeDiffNote')}</p>
                   </div>
 
-                  <div className="bg-white rounded-2xl border border-[#E2E8F4] p-4 space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-[#2B3656]">Kho bằng chứng cục bộ</span>
-                      <span className="text-[#25775C] font-semibold inline-flex items-center gap-1">
-                        <CheckCircle2 size={13} /> 3/3 hợp lệ
+                  <div className="bg-white rounded-2xl border border-[#E2E8F4] p-4 space-y-2 mg-card-shadow">
+                    <div className="flex items-center justify-between text-xs gap-2">
+                      <span className="font-bold text-[#2B3656]">{t('mobVaultLocal')}</span>
+                      <span className="text-[#25775C] font-semibold inline-flex items-center gap-1 shrink-0">
+                        <CheckCircle2 size={13} /> {t('mobVaultValid')}
                       </span>
                     </div>
-                    <p className="text-xs text-[#6B7794]">
-                      Ảnh phiếu lương T11, tin nhắn tổ trưởng ca đêm, hợp đồng gốc trang 1–3.
-                    </p>
+                    <p className="text-xs text-[#6B7794] break-words">{t('mobVaultItems')}</p>
                   </div>
 
                   <button
@@ -495,9 +486,9 @@ export function MobileOnboardingPreview({
                       onClose();
                       onEnterWorkspace();
                     }}
-                    className="w-full h-12 rounded-2xl bg-[#5B84BF] text-white font-semibold text-sm"
+                    className="w-full h-12 rounded-2xl bg-gradient-to-r from-[#2B3656] to-[#46598C] text-white font-semibold text-sm mg-btn-shadow"
                   >
-                    Mở đầy đủ trên giao diện Web
+                    {t('mobOpenFullWeb')}
                   </button>
                 </motion.div>
               )}
@@ -508,21 +499,16 @@ export function MobileOnboardingPreview({
               <div className="absolute inset-0 bg-[#2B3656]/50 flex items-end z-20">
                 <div className="w-full bg-white rounded-t-3xl p-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h4 className="font-display font-bold text-base">Thêm nhanh</h4>
+                    <h4 className="font-display font-bold text-base">{t('mobQuickAdd')}</h4>
                     <button
                       type="button"
                       onClick={() => setQuickAddOpen(false)}
-                      aria-label="Đóng thêm nhanh"
+                      aria-label={t('close')}
                     >
                       <X size={18} />
                     </button>
                   </div>
-                  {[
-                    'Ghi giờ làm ca hôm nay',
-                    'Thêm hợp đồng hoặc phiếu lương',
-                    'Lưu ảnh bằng chứng SHA-256',
-                    'Hỏi trợ lý quyền lợi',
-                  ].map((item) => (
+                  {[t('mobQa1'), t('mobQa2'), t('mobQa3'), t('mobQa4')].map((item) => (
                     <button
                       key={item}
                       type="button"
@@ -541,51 +527,56 @@ export function MobileOnboardingPreview({
             )}
           </div>
 
-          {/* Mobile 4-Tab Bar + Center Quick Add (visible on Home step) */}
+          {/* Floating Translucent Pill Tab Bar + Raised Gradient FAB */}
           {step === 'home' && (
-            <div className="h-16 bg-white border-t border-[#E2E8F4] px-3 flex items-center justify-around shrink-0">
-              <button type="button" className="flex flex-col items-center text-[10px] font-semibold text-[#2B3656]">
-                <Home size={18} />
-                <span>Tổng quan</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onEnterWorkspace();
-                }}
-                className="flex flex-col items-center text-[10px] font-medium text-[#6B7794]"
-              >
-                <Wallet size={18} />
-                <span>Lương</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setQuickAddOpen(true)}
-                aria-label="Thêm nhanh"
-                className="-mt-6 h-12 w-12 rounded-2xl bg-[#2B3656] text-white shadow-lg flex items-center justify-center"
-              >
-                <Plus size={22} />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onEnterWorkspace();
-                }}
-                className="flex flex-col items-center text-[10px] font-medium text-[#6B7794]"
-              >
-                <FolderLock size={18} />
-                <span>Bằng chứng</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setStep('splash')}
-                className="flex flex-col items-center text-[10px] font-medium text-[#6B7794]"
-              >
-                <LayoutGrid size={18} />
-                <span>Xem lại</span>
-              </button>
+            <div className="absolute bottom-3 left-3 right-3 z-10">
+              <div className="h-16 bg-white/92 backdrop-blur-md border border-[#E2E8F4] rounded-3xl px-3 flex items-center justify-around shadow-[0_12px_28px_-10px_rgba(43,54,86,0.28)]">
+                <button
+                  type="button"
+                  className="flex flex-col items-center text-[10px] font-semibold text-[#2B3656] min-w-[52px]"
+                >
+                  <Home size={18} />
+                  <span className="truncate max-w-[60px]">{t('mobTabHome')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onEnterWorkspace();
+                  }}
+                  className="flex flex-col items-center text-[10px] font-medium text-[#6B7794] min-w-[52px]"
+                >
+                  <Wallet size={18} />
+                  <span className="truncate max-w-[60px]">{t('mobTabPay')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuickAddOpen(true)}
+                  aria-label={t('mobQuickAdd')}
+                  className="-mt-7 h-13 w-13 rounded-2xl bg-gradient-to-br from-[#7FA8D8] to-[#E8BCC8] text-[#2B3656] shadow-lg border-2 border-white flex items-center justify-center hover:scale-105 active:scale-95 transition"
+                >
+                  <Plus size={22} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onEnterWorkspace();
+                  }}
+                  className="flex flex-col items-center text-[10px] font-medium text-[#6B7794] min-w-[52px]"
+                >
+                  <FolderLock size={18} />
+                  <span className="truncate max-w-[60px]">{t('mobTabVault')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStep('splash')}
+                  className="flex flex-col items-center text-[10px] font-medium text-[#6B7794] min-w-[52px]"
+                >
+                  <LayoutGrid size={18} />
+                  <span className="truncate max-w-[60px]">{t('mobTabReplay')}</span>
+                </button>
+              </div>
             </div>
           )}
         </div>

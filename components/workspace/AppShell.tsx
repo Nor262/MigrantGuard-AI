@@ -14,8 +14,8 @@ import {
   UserCheck,
   type LucideIcon,
 } from 'lucide-react';
+import { useI18n } from '@/components/i18n/I18nProvider';
 import { BrandMark } from '@/components/ui/BrandMark';
-import { LANGUAGES, UI_DICT } from '@/lib/seed-data';
 import type { AppNotification, AuthUser, SupportedLang } from '@/lib/types';
 
 export interface NavItemDef {
@@ -61,7 +61,7 @@ export function AppShell({
   onLogout,
   children,
 }: AppShellProps) {
-  const t = UI_DICT[lang];
+  const { t, languages } = useI18n();
   const [collapsed, setCollapsed] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(navGroups.map((g) => [g.id, true]))
@@ -83,11 +83,11 @@ export function AppShell({
   const mobileTabs = allItems.slice(0, 4);
 
   return (
-    <div className="min-h-screen flex bg-[#F3F6FC] text-[#2B3656]">
+    <div className="min-h-screen flex bg-[#F3F6FC] text-[#2B3656] overflow-x-hidden">
       {/* Desktop / Tablet Sidebar */}
       <aside
-        className={`hidden md:flex flex-col shrink-0 bg-gradient-to-b from-[#2B3656] via-[#343F5C] to-[#46567F] text-white transition-all duration-200 ${
-          collapsed ? 'w-[76px]' : 'w-[252px]'
+        className={`hidden md:flex flex-col shrink-0 mg-sidebar-surface text-white transition-all duration-200 ${
+          collapsed ? 'w-[76px]' : 'w-[258px]'
         }`}
       >
         <div className="h-16 px-4 flex items-center justify-between border-b border-white/10">
@@ -95,7 +95,7 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            aria-label={collapsed ? 'Mở rộng menu cạnh' : 'Thu gọn menu cạnh'}
+            aria-label={collapsed ? t('expandSidebar') : t('collapseSidebar')}
             className="h-9 w-9 rounded-xl hover:bg-white/10 inline-flex items-center justify-center text-white/80 hover:text-white transition"
           >
             {collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
@@ -103,7 +103,7 @@ export function AppShell({
         </div>
 
         <nav
-          aria-label="Menu không gian làm việc"
+          aria-label="Workspace navigation"
           className="flex-1 overflow-y-auto px-3 py-4 space-y-4"
         >
           {navGroups.map((group) => {
@@ -121,7 +121,7 @@ export function AppShell({
                     <span className="truncate">{group.title}</span>
                     <ChevronDown
                       size={13}
-                      className={`transition-transform ${isOpen ? '' : '-rotate-90'}`}
+                      className={`shrink-0 transition-transform ${isOpen ? '' : '-rotate-90'}`}
                     />
                   </button>
                 )}
@@ -138,7 +138,7 @@ export function AppShell({
                           onClick={() => onSelectScreen(item.id)}
                           className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
                             isActive
-                              ? 'bg-white/15 text-white'
+                              ? 'bg-white/15 text-white shadow-sm'
                               : 'text-white/75 hover:bg-white/10 hover:text-white'
                           } ${collapsed ? 'justify-center px-0' : ''}`}
                         >
@@ -167,7 +167,7 @@ export function AppShell({
               <p className="font-bold text-white truncate">{user.displayName}</p>
               <p className="text-[11px] text-[#99BEE0] truncate">
                 {isLocalOnly
-                  ? 'Chế độ lưu cục bộ (Z0)'
+                  ? t('localModeZ0')
                   : user.organizationName ?? user.contact}
               </p>
             </div>
@@ -176,45 +176,45 @@ export function AppShell({
             <button
               type="button"
               onClick={onSwitchWorkspace}
-              title="Đổi tài khoản / Vai trò"
-              className="flex-1 h-9 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
+              title={t('switchPortalTitle')}
+              className="flex-1 h-9 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition min-w-0"
             >
-              <UserCheck size={14} aria-hidden="true" />
-              {!collapsed && <span className="truncate">Đổi cổng</span>}
+              <UserCheck size={14} className="shrink-0" aria-hidden="true" />
+              {!collapsed && <span className="truncate">{t('switchPortal')}</span>}
             </button>
             <button
               type="button"
               onClick={onLogout}
-              title={t.logout}
-              aria-label={t.logout}
-              className="h-9 px-2.5 rounded-xl bg-white/10 hover:bg-[#C2546E]/60 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
+              title={t('logout')}
+              aria-label={t('logout')}
+              className="h-9 px-2.5 rounded-xl bg-white/10 hover:bg-[#C2546E]/70 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition shrink-0"
             >
-              <LogOut size={14} aria-hidden="true" />
-              {!collapsed && <span>{t.logout}</span>}
+              <LogOut size={14} className="shrink-0" aria-hidden="true" />
+              {!collapsed && <span className="truncate max-w-[78px]">{t('logout')}</span>}
             </button>
           </div>
         </div>
       </aside>
 
       {/* Main Column */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col mg-wave-canvas">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-[#E2E8F4] px-4 sm:px-6 flex items-center justify-between gap-4">
-          <div className="min-w-0 flex items-center gap-3">
-            <h1 className="font-display text-lg sm:text-xl font-extrabold text-[#2B3656] truncate">
+        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-[#E2E8F4] px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="min-w-0 flex items-center gap-2.5">
+            <h1 className="font-display text-base sm:text-xl font-extrabold text-[#2B3656] truncate">
               {activeItem?.label ?? 'MigrantGuard AI'}
             </h1>
             {isLocalOnly && (
               <span className="hidden lg:inline-flex items-center gap-1 text-xs font-semibold text-[#25775C] whitespace-nowrap shrink-0">
                 <HardDrive size={13} aria-hidden="true" />
-                <span>Chỉ lưu trên máy</span>
+                <span>{t('localOnlyBadge')}</span>
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {/* Local quick search */}
-            <div className="relative hidden sm:block">
+            <div className="relative hidden md:block">
               <Search
                 size={15}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6B7794]"
@@ -222,18 +222,18 @@ export function AppShell({
               />
               <input
                 type="search"
-                aria-label="Tìm nhanh màn hình"
+                aria-label={t('searchPlaceholder')}
                 value={searchQuery}
                 onFocus={() => setSearchOpen(true)}
                 onBlur={() => setTimeout(() => setSearchOpen(false), 160)}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t.searchPlaceholder}
+                placeholder={t('searchPlaceholder')}
                 className="h-10 w-44 lg:w-56 pl-9 pr-3 rounded-xl bg-[#F3F6FC] border border-[#E2E8F4] text-xs focus:outline-none focus:border-[#5B84BF]"
               />
               {searchOpen && (
                 <div className="absolute right-0 mt-1.5 w-64 rounded-2xl bg-white border border-[#E2E8F4] shadow-xl p-2 z-50">
                   {searchResults.length === 0 ? (
-                    <p className="px-3 py-2 text-xs text-[#6B7794]">Không thấy mục phù hợp.</p>
+                    <p className="px-3 py-2 text-xs text-[#6B7794]">{t('searchEmpty')}</p>
                   ) : (
                     searchResults.map((item) => (
                       <button
@@ -246,8 +246,8 @@ export function AppShell({
                         }}
                         className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] flex items-center gap-2"
                       >
-                        <item.icon size={14} className="text-[#5B84BF]" />
-                        <span>{item.label}</span>
+                        <item.icon size={14} className="text-[#5B84BF] shrink-0" />
+                        <span className="truncate">{item.label}</span>
                       </button>
                     ))
                   )}
@@ -255,17 +255,18 @@ export function AppShell({
               )}
             </div>
 
-            {/* Language select */}
-            <label className="hidden sm:inline-flex items-center gap-1.5 h-10 px-2.5 rounded-xl border border-[#E2E8F4] bg-[#F8FAFE] text-xs font-semibold text-[#2B3656]">
-              <Globe size={14} className="text-[#5B84BF]" aria-hidden="true" />
-              <span className="sr-only">Chọn ngôn ngữ</span>
+            {/* Language select (visible on Mobile + Desktop) */}
+            <label className="inline-flex items-center gap-1.5 h-9 sm:h-10 px-2 sm:px-2.5 rounded-xl border border-[#E2E8F4] bg-[#F8FAFE] text-xs font-semibold text-[#2B3656] max-w-[116px] sm:max-w-none">
+              <Globe size={14} className="text-[#5B84BF] shrink-0" aria-hidden="true" />
+              <span className="sr-only">{t('selectLanguage')}</span>
               <select
-                aria-label="Đổi ngôn ngữ giao diện"
+                data-testid="workspace-lang-select"
+                aria-label={t('selectLanguage')}
                 value={lang}
                 onChange={(e) => onLangChange(e.target.value as SupportedLang)}
-                className="bg-transparent focus:outline-none cursor-pointer"
+                className="bg-transparent focus:outline-none cursor-pointer truncate max-w-[82px] sm:max-w-none"
               >
-                {LANGUAGES.map((l) => (
+                {languages.map((l) => (
                   <option key={l.code} value={l.code}>
                     {l.label}
                   </option>
@@ -277,11 +278,11 @@ export function AppShell({
             <button
               type="button"
               onClick={onOpenMobilePreview}
-              aria-label="Mở bản xem trước di động"
-              title="Xem bản di động 390×844"
-              className="h-10 w-10 rounded-xl border border-[#E2E8F4] bg-white hover:bg-[#EFF4FE] inline-flex items-center justify-center text-[#46567F]"
+              aria-label={t('openMobilePreview')}
+              title={t('mobilePreviewTitle')}
+              className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl border border-[#E2E8F4] bg-white hover:bg-[#EFF4FE] inline-flex items-center justify-center text-[#46567F] transition"
             >
-              <Smartphone size={17} />
+              <Smartphone size={16} />
             </button>
 
             {/* Notification popover */}
@@ -289,10 +290,10 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setNotifOpen((o) => !o)}
-                aria-label={`Thông báo (${unreadCount} chưa đọc)`}
-                className="relative h-10 w-10 rounded-xl border border-[#E2E8F4] bg-white hover:bg-[#EFF4FE] inline-flex items-center justify-center text-[#2B3656]"
+                aria-label={`${t('notifications')} (${t('unreadCount', { count: unreadCount })})`}
+                className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl border border-[#E2E8F4] bg-white hover:bg-[#EFF4FE] inline-flex items-center justify-center text-[#2B3656] transition"
               >
-                <Bell size={17} />
+                <Bell size={16} />
                 {unreadCount > 0 && (
                   <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-[#C2546E] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
                     {unreadCount}
@@ -301,9 +302,11 @@ export function AppShell({
               </button>
               {notifOpen && (
                 <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl bg-white border border-[#E2E8F4] shadow-2xl p-3 z-50 space-y-2">
-                  <div className="flex items-center justify-between px-1">
-                    <span className="text-xs font-bold text-[#2B3656]">Thông báo</span>
-                    <span className="text-[11px] text-[#6B7794]">{unreadCount} chưa đọc</span>
+                  <div className="flex items-center justify-between px-1 gap-2">
+                    <span className="text-xs font-bold text-[#2B3656]">{t('notifications')}</span>
+                    <span className="text-[11px] text-[#6B7794]">
+                      {t('unreadCount', { count: unreadCount })}
+                    </span>
                   </div>
                   <div className="max-h-72 overflow-y-auto divide-y divide-[#E2E8F4]">
                     {notifications.map((n) => (
@@ -320,8 +323,10 @@ export function AppShell({
                           n.read ? 'opacity-70' : ''
                         }`}
                       >
-                        <p className="text-xs font-bold text-[#2B3656]">{n.title}</p>
-                        <p className="text-[11px] text-[#6B7794] mt-0.5">{n.description}</p>
+                        <p className="text-xs font-bold text-[#2B3656] break-words">{n.title}</p>
+                        <p className="text-[11px] text-[#6B7794] mt-0.5 break-words">
+                          {n.description}
+                        </p>
                         <p className="text-[10px] text-[#5B84BF] mt-1">{n.createdAt}</p>
                       </button>
                     ))}
@@ -333,14 +338,14 @@ export function AppShell({
         </header>
 
         {/* Scrollable Workspace Content */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-[1360px] w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-[1360px] w-full mx-auto min-w-0">
           {children}
         </main>
 
         {/* Mobile Bottom Tab Bar (<=760px) */}
         <nav
-          aria-label="Điều hướng di động"
-          className="md:hidden fixed bottom-0 left-0 right-0 z-30 h-16 bg-white border-t border-[#E2E8F4] px-2 flex items-center justify-around"
+          aria-label="Mobile navigation"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-30 h-16 bg-white/95 backdrop-blur-md border-t border-[#E2E8F4] px-1.5 flex items-center justify-around"
         >
           {mobileTabs.map((item) => {
             const Icon = item.icon;
@@ -350,22 +355,22 @@ export function AppShell({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectScreen(item.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-semibold min-w-[64px] ${
+                className={`flex flex-col items-center justify-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-semibold min-w-0 flex-1 ${
                   active ? 'text-[#2B3656] bg-[#EFF4FE]' : 'text-[#6B7794]'
                 }`}
               >
-                <Icon size={18} />
-                <span className="truncate max-w-[72px]">{item.label}</span>
+                <Icon size={17} className="shrink-0" />
+                <span className="truncate max-w-[68px]">{item.label}</span>
               </button>
             );
           })}
           <button
             type="button"
             onClick={onLogout}
-            className="flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-semibold text-[#9B2C3F]"
+            className="flex flex-col items-center justify-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-semibold text-[#9B2C3F] min-w-[52px]"
           >
-            <LogOut size={18} />
-            <span>Thoát</span>
+            <LogOut size={17} className="shrink-0" />
+            <span className="truncate max-w-[52px]">{t('exitShort')}</span>
           </button>
         </nav>
       </div>

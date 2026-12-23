@@ -3,9 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
-  AlertTriangle,
   BookOpenCheck,
-  CheckCircle2,
   FlaskConical,
   KeyRound,
   Lock,
@@ -13,11 +11,10 @@ import {
   Plus,
   Radio,
   ScrollText,
-  Shield,
   ShieldAlert,
-  ShieldCheck,
   UserCheck,
 } from 'lucide-react';
+import { useI18n } from '@/components/i18n/I18nProvider';
 import { StatusLabel } from '@/components/ui/StatusBadge';
 import { AppShell, type NavGroupDef } from '@/components/workspace/AppShell';
 import { diffLawPacksSynthetic } from '@/lib/legal';
@@ -32,36 +29,6 @@ import type {
   SupportedLang,
   VerifiedChannel,
 } from '@/lib/types';
-
-const ADMIN_NAV_GROUPS: NavGroupDef[] = [
-  {
-    id: 'sys',
-    title: 'Hệ thống & An toàn',
-    items: [
-      { id: 'overview', label: 'Tổng quan hệ thống', icon: Activity },
-      { id: 'incidents', label: 'Sự cố bảo mật', icon: ShieldAlert },
-      { id: 'audit', label: 'Nhật ký kiểm toán', icon: ScrollText },
-    ],
-  },
-  {
-    id: 'knowledge',
-    title: 'Tri thức & Chính sách',
-    items: [
-      { id: 'law_packs', label: 'Gói luật (Duyệt 2 người)', icon: BookOpenCheck },
-      { id: 'impact_lab', label: 'Tác động pháp lý', icon: FlaskConical },
-      { id: 'radar_policy', label: 'Chính sách Ra-đa & Đồng ý', icon: Radio },
-    ],
-  },
-  {
-    id: 'governance',
-    title: 'Quản trị & Xác minh',
-    items: [
-      { id: 'orgs', label: 'Xác minh chuyên viên', icon: UserCheck },
-      { id: 'directory', label: 'Danh bạ hỗ trợ', icon: PhoneCall },
-      { id: 'tuf_keys', label: 'Khóa ký TUF & RBAC', icon: KeyRound },
-    ],
-  },
-];
 
 interface AdminDataPayload {
   overview: {
@@ -115,11 +82,45 @@ export function AdminWorkspace({
   onLogout,
   onNotify,
 }: AdminWorkspaceProps) {
+  const { t, countryLabel } = useI18n();
   const [activeScreen, setActiveScreen] = useState('overview');
   const [data, setData] = useState<AdminDataPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [notifications, setNotifications] = useState<AppNotification[]>(() =>
     INITIAL_NOTIFICATIONS.filter((n) => n.role === 'admin')
+  );
+
+  const navGroups: NavGroupDef[] = useMemo(
+    () => [
+      {
+        id: 'sys',
+        title: t('aGroupSys'),
+        items: [
+          { id: 'overview', label: t('aNavOverview'), icon: Activity },
+          { id: 'incidents', label: t('aNavIncidents'), icon: ShieldAlert },
+          { id: 'audit', label: t('aNavAudit'), icon: ScrollText },
+        ],
+      },
+      {
+        id: 'knowledge',
+        title: t('aGroupKnowledge'),
+        items: [
+          { id: 'law_packs', label: t('aNavLawPacks'), icon: BookOpenCheck },
+          { id: 'impact_lab', label: t('aNavImpactLab'), icon: FlaskConical },
+          { id: 'radar_policy', label: t('aNavRadarPolicy'), icon: Radio },
+        ],
+      },
+      {
+        id: 'governance',
+        title: t('aGroupGov'),
+        items: [
+          { id: 'orgs', label: t('aNavOrgs'), icon: UserCheck },
+          { id: 'directory', label: t('aNavDirectory'), icon: PhoneCall },
+          { id: 'tuf_keys', label: t('aNavTufKeys'), icon: KeyRound },
+        ],
+      },
+    ],
+    [t]
   );
 
   // Policy inputs
@@ -128,7 +129,7 @@ export function AdminWorkspace({
 
   // New draft form
   const [draftCode, setDraftCode] = useState('DE');
-  const [draftName, setDraftName] = useState('Đức');
+  const [draftName, setDraftName] = useState('Germany');
   const [draftVersion, setDraftVersion] = useState('2027.01-draft');
 
   // New verified channel form
@@ -144,7 +145,7 @@ export function AdminWorkspace({
       });
       const json = await res.json();
       if (!res.ok) {
-        onNotify(json.error ?? 'Không tải được dữ liệu quản trị.', 'danger');
+        onNotify(json.error ?? t('errServerOffline'), 'danger');
         return;
       }
       setData(json as AdminDataPayload);
@@ -164,7 +165,7 @@ export function AdminWorkspace({
       .then(({ ok, json }) => {
         if (!active) return;
         if (!ok) {
-          onNotify(json.error ?? 'Không tải được dữ liệu quản trị.', 'danger');
+          onNotify(json.error ?? t('errServerOffline'), 'danger');
           return;
         }
         setData(json as AdminDataPayload);
@@ -172,7 +173,7 @@ export function AdminWorkspace({
         setMaxEpsInput(String(json.radarPolicy.maxEpsilon));
       })
       .catch(() => {
-        if (active) onNotify('Không tải được dữ liệu quản trị.', 'danger');
+        if (active) onNotify(t('errServerOffline'), 'danger');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -194,7 +195,7 @@ export function AdminWorkspace({
     });
     const json = await res.json();
     if (!res.ok) {
-      onNotify(json.error ?? 'Thao tác quản trị bị từ chối.', 'danger');
+      onNotify(json.error ?? t('statusDenied'), 'danger');
       await fetchAdminData();
       return;
     }
@@ -216,7 +217,7 @@ export function AdminWorkspace({
       isLocalOnly={false}
       lang={lang}
       onLangChange={onLangChange}
-      navGroups={ADMIN_NAV_GROUPS}
+      navGroups={navGroups}
       activeScreen={activeScreen}
       onSelectScreen={setActiveScreen}
       notifications={notifications}
@@ -228,37 +229,34 @@ export function AdminWorkspace({
       onLogout={onLogout}
     >
       {/* Mandatory Admin Blindness Banner */}
-      <div className="mb-6 rounded-2xl bg-[#EFF4FE] border border-[#99BEE0] px-5 py-3.5 text-xs text-[#2B3656] flex items-center justify-between gap-4">
-        <span className="flex items-center gap-2 font-medium">
-          <Lock size={15} className="text-[#5B84BF] shrink-0" />
-          <span>
-            Nguyên tắc cách ly vai trò: Quản trị hệ thống chỉ quản trị gói luật, chính sách và kiểm
-            toán — bị chặn tuyệt đối ở máy chủ khi truy cập hồ sơ cá nhân hay nội dung ca người lao
-            động.
-          </span>
+      <div className="mb-6 rounded-2xl bg-[#EFF4FE] border border-[#99BEE0] px-5 py-3.5 text-xs text-[#2B3656] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <span className="flex items-start sm:items-center gap-2 font-medium">
+          <Lock size={15} className="text-[#5B84BF] shrink-0 mt-0.5 sm:mt-0" />
+          <span>{t('aBlindnessBanner')}</span>
         </span>
         <button
           type="button"
+          data-testid="admin-test-403-btn"
           onClick={async () => {
             const res = await fetch('/api/cases', {
               headers: { Authorization: `Bearer ${authToken}` },
             });
             const j = await res.json();
             onNotify(
-              `Kiểm thử chặn Admin đọc ca cá nhân: HTTP ${res.status} — ${j.error}`,
+              `HTTP ${res.status} — ${j.error ?? t('statusDenied')}`,
               res.status === 403 ? 'ok' : 'danger'
             );
             fetchAdminData();
           }}
-          className="px-3 py-1.5 rounded-xl bg-white border border-[#D5DDEE] text-[11px] font-semibold text-[#2B3656] whitespace-nowrap shrink-0 hover:bg-[#F3F6FC]"
+          className="px-3 py-1.5 rounded-xl bg-white border border-[#D5DDEE] text-[11px] font-semibold text-[#2B3656] whitespace-nowrap shrink-0 hover:bg-[#F3F6FC] transition"
         >
-          Kiểm thử chặn đọc ca (403)
+          {t('aTest403Btn')}
         </button>
       </div>
 
       {loading || !data ? (
         <div className="bg-white rounded-3xl border border-[#E2E8F4] p-8 text-sm text-[#6B7794]">
-          Đang tải bảng điều khiển quản trị hệ thống...
+          {t('aLoading')}
         </div>
       ) : (
         <>
@@ -266,26 +264,26 @@ export function AdminWorkspace({
           {activeScreen === 'overview' && (
             <div className="space-y-6">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="rounded-3xl bg-gradient-to-br from-[#2B3656] to-[#46567F] text-white p-5 space-y-1">
-                  <p className="text-xs text-[#99BEE0]">Gói luật đã duyệt (Z3)</p>
+                <div className="rounded-3xl mg-kpi-hero mg-guilloche text-white p-5 shadow-md space-y-1">
+                  <p className="text-xs text-[#99BEE0]">{t('aKpiApproved')}</p>
                   <p className="font-display text-3xl font-extrabold tabular-nums">
                     {data.overview.approvedLawPacks}
                   </p>
                 </div>
                 <div className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow space-y-1">
-                  <p className="text-xs text-[#6B7794]">Gói luật chờ duyệt 2 người</p>
+                  <p className="text-xs text-[#6B7794]">{t('aKpiPendingPacks')}</p>
                   <p className="font-display text-3xl font-extrabold text-[#9A6A12] tabular-nums">
                     {data.overview.pendingLawPacks}
                   </p>
                 </div>
                 <div className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow space-y-1">
-                  <p className="text-xs text-[#6B7794]">Hồ sơ chuyên viên chờ xác minh</p>
+                  <p className="text-xs text-[#6B7794]">{t('aKpiPendingOrgs')}</p>
                   <p className="font-display text-3xl font-extrabold text-[#2B3656] tabular-nums">
                     {data.overview.pendingVerifications}
                   </p>
                 </div>
                 <div className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow space-y-1">
-                  <p className="text-xs text-[#6B7794]">Sự cố bảo mật đang mở</p>
+                  <p className="text-xs text-[#6B7794]">{t('aKpiIncidents')}</p>
                   <p className="font-display text-3xl font-extrabold text-[#9B2C3F] tabular-nums">
                     {data.overview.openIncidents}
                   </p>
@@ -294,41 +292,36 @@ export function AdminWorkspace({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-3">
-                  <h2 className="font-display text-lg font-bold">Sức khỏe 4 vùng dữ liệu</h2>
+                  <h2 className="font-display text-lg font-bold">{t('aZoneHealthTitle')}</h2>
                   {[
-                    ['Vùng cục bộ (Z0)', 'Mặc định trên máy người lao động · Admin không có quyền đọc'],
-                    ['Cổng đồng ý (Z1)', `Hạn mặc định ${data.consentPolicy.defaultExpiryDays} ngày · Đang mở ${data.overview.activeGrantsCount} quyền`],
-                    ['Máy chủ khu vực (Z2)', `${data.overview.totalCasesMetadataOnly} ca hỗ trợ (chỉ hiển thị số lượng tổng hợp)`],
-                    ['Kho luật công khai (Z3)', `${data.overview.approvedLawPacks} gói luật đã ký TUF 2/3`],
+                    [t('zone0Sub') + ' (Z0)', t('zone0Desc')],
+                    [t('zone1Sub') + ' (Z1)', `${data.consentPolicy.defaultExpiryDays}d · ${data.overview.activeGrantsCount}`],
+                    [t('zone2Sub') + ' (Z2)', `${data.overview.totalCasesMetadataOnly} · ${t('zone2Title')}`],
+                    [t('zone3Sub') + ' (Z3)', `${data.overview.approvedLawPacks} · TUF 2/3`],
                   ].map(([title, desc]) => (
                     <div
                       key={title}
                       className="p-3.5 rounded-2xl bg-[#F8FAFE] border border-[#E2E8F4] flex items-center justify-between gap-2"
                     >
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-sm font-bold text-[#2B3656]">{title}</p>
-                        <p className="text-xs text-[#6B7794]">{desc}</p>
+                        <p className="text-xs text-[#6B7794] truncate">{desc}</p>
                       </div>
-                      <StatusLabel tone="ok" label="Ổn định" />
+                      <StatusLabel tone="ok" label={t('statusStable')} />
                     </div>
                   ))}
                 </div>
 
                 <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-3">
-                  <h2 className="font-display text-lg font-bold">
-                    Giám sát chất lượng AI (Chỉ trên bộ dữ liệu tổng hợp)
-                  </h2>
-                  <p className="text-xs text-[#6B7794]">
-                    Đánh giá độ trung thực dẫn nguồn trên 120 tình huống giả lập — tuyệt đối không
-                    huấn luyện hay đọc dữ liệu thật của người lao động.
-                  </p>
+                  <h2 className="font-display text-lg font-bold">{t('aAiQualityTitle')}</h2>
+                  <p className="text-xs text-[#6B7794]">{t('aAiQualityDesc')}</p>
                   <div className="grid grid-cols-2 gap-3 pt-2 tabular-nums">
                     <div className="p-4 rounded-2xl bg-[#DDF3EA] text-[#25775C]">
-                      <p className="text-xs font-semibold">Khớp nguồn luật</p>
+                      <p className="text-xs font-semibold">{t('aAiMetric1')}</p>
                       <p className="font-display text-2xl font-extrabold mt-1">100%</p>
                     </div>
                     <div className="p-4 rounded-2xl bg-[#EFF4FE] text-[#2B3656]">
-                      <p className="text-xs font-semibold">Không đoán thay số thiếu</p>
+                      <p className="text-xs font-semibold">{t('aAiMetric2')}</p>
                       <p className="font-display text-2xl font-extrabold mt-1">100%</p>
                     </div>
                   </div>
@@ -350,34 +343,32 @@ export function AdminWorkspace({
                       countryName: draftName,
                       version: draftVersion,
                     },
-                    `Đã tạo dự thảo gói luật ${draftCode} ${draftVersion}. Lưu ý: bạn là người soạn nên không thể tự duyệt.`
+                    `${t('aDraftBtn')} · ${draftCode} ${draftVersion}`
                   );
                 }}
                 className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-3"
               >
-                <h2 className="font-display text-lg font-bold">
-                  Tạo dự thảo gói luật mới (Kiểm chứng quy tắc phân tách nhiệm vụ)
-                </h2>
+                <h2 className="font-display text-lg font-bold">{t('aDraftTitle')}</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <input
                     type="text"
-                    aria-label="Mã quốc gia"
+                    aria-label="Country code"
                     value={draftCode}
                     onChange={(e) => setDraftCode(e.target.value)}
-                    placeholder="Mã (DE, JP...)"
+                    placeholder="DE, JP..."
                     className="h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
                   />
                   <input
                     type="text"
-                    aria-label="Tên quốc gia"
+                    aria-label={t('authCountryLabel')}
                     value={draftName}
                     onChange={(e) => setDraftName(e.target.value)}
-                    placeholder="Tên quốc gia"
+                    placeholder={t('authCountryLabel')}
                     className="h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
                   />
                   <input
                     type="text"
-                    aria-label="Phiên bản"
+                    aria-label={t('covVersionPrefix')}
                     value={draftVersion}
                     onChange={(e) => setDraftVersion(e.target.value)}
                     placeholder="2027.01-draft"
@@ -385,10 +376,10 @@ export function AdminWorkspace({
                   />
                   <button
                     type="submit"
-                    className="h-11 px-4 rounded-xl bg-[#2B3656] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                    className="h-11 px-4 rounded-xl bg-[#2B3656] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-95 transition"
                   >
                     <Plus size={14} />
-                    <span>Tạo dự thảo</span>
+                    <span>{t('aDraftBtn')}</span>
                   </button>
                 </div>
               </form>
@@ -399,10 +390,10 @@ export function AdminWorkspace({
                     key={pack.id}
                     className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                   >
-                    <div className="space-y-1">
+                    <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-display text-base font-bold text-[#2B3656]">
-                          {pack.countryName} ({pack.countryCode}) · {pack.version}
+                          {countryLabel(pack.countryCode)} ({pack.countryCode}) · {pack.version}
                         </h3>
                         <StatusLabel
                           tone={
@@ -414,21 +405,20 @@ export function AdminWorkspace({
                           }
                           label={
                             pack.status === 'approved'
-                              ? 'Đã phát hành (2/2)'
+                              ? t('statusPublished2of2')
                               : pack.status === 'pending_review'
-                              ? 'Chờ duyệt'
-                              : 'Chưa có dữ liệu'
+                              ? t('statusPendingReview')
+                              : t('statusUnsupported')
                           }
                         />
                       </div>
                       <p className="text-xs text-[#6B7794]">
-                        Soạn thảo: <strong>{pack.authorName}</strong> · Duyệt 1:{' '}
-                        {pack.reviewer1Name ?? 'Chưa có'} · Duyệt 2:{' '}
-                        {pack.reviewer2Name ?? 'Chưa có'} · Hồi quy:{' '}
-                        {pack.regressionPassed ? 'Đạt' : 'Chưa chạy'}
+                        {pack.authorName} · R1: {pack.reviewer1Name ?? '—'} · R2:{' '}
+                        {pack.reviewer2Name ?? '—'} ·{' '}
+                        {pack.regressionPassed ? t('statusPassed') : t('statusPendingReview')}
                       </p>
-                      <p className="text-[11px] font-mono text-[#5B84BF]">
-                        Chữ ký TUF: {pack.tufSignature}
+                      <p className="text-[11px] font-mono text-[#5B84BF] break-all">
+                        TUF: {pack.tufSignature}
                       </p>
                     </div>
 
@@ -440,12 +430,12 @@ export function AdminWorkspace({
                             onClick={() =>
                               mutateAdmin(
                                 { action: 'run-regression', packId: pack.id },
-                                `Kiểm thử hồi quy tổng hợp cho ${pack.countryName} ${pack.version} đạt 100%.`
+                                `${t('statusPassed')} · ${pack.countryCode} ${pack.version}`
                               )
                             }
-                            className="px-3.5 py-2 rounded-xl border border-[#5B84BF] text-xs font-semibold text-[#2B3656]"
+                            className="px-3.5 py-2 rounded-xl border border-[#5B84BF] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
                           >
-                            Chạy kiểm thử hồi quy
+                            {t('aRunRegression')}
                           </button>
                         )}
                         <button
@@ -453,12 +443,12 @@ export function AdminWorkspace({
                           onClick={() =>
                             mutateAdmin(
                               { action: 'approve-law-pack', packId: pack.id },
-                              `Đã ghi nhận chữ ký duyệt cho ${pack.countryName} ${pack.version}.`
+                              `${t('aApprovePack')} · ${pack.countryCode} ${pack.version}`
                             )
                           }
-                          className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold"
+                          className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
                         >
-                          Ký duyệt gói luật
+                          {t('aApprovePack')}
                         </button>
                       </div>
                     )}
@@ -472,17 +462,13 @@ export function AdminWorkspace({
           {activeScreen === 'impact_lab' && (
             <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
               <div>
-                <h2 className="font-display text-xl font-bold">
-                  Phòng thử nghiệm tác động pháp lý (Đài Loan 2026.11 → 2026.12-rc1)
-                </h2>
-                <p className="text-sm text-[#6B7794] mt-1">
-                  So sánh khác biệt công thức trên dữ liệu tổng hợp trước khi phát hành chính thức.
-                </p>
+                <h2 className="font-display text-xl font-bold">{t('aImpactTitle')}</h2>
+                <p className="text-sm text-[#6B7794] mt-1">{t('aImpactDesc')}</p>
               </div>
               <div className="divide-y divide-[#E2E8F4]">
                 {impactRows.map((row) => (
                   <div key={row.topic} className="py-4 space-y-2">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold text-sm text-[#2B3656]">{row.title}</span>
                       <StatusLabel
                         tone={
@@ -494,19 +480,19 @@ export function AdminWorkspace({
                         }
                         label={
                           row.impact === 'favorable'
-                            ? 'Tăng quyền lợi'
+                            ? t('wChangeFavorable')
                             : row.impact === 'attention'
-                            ? 'Cần rà soát'
-                            : 'Không đổi'
+                            ? t('statusNeedsCheck')
+                            : t('wChangeUnchanged')
                         }
                       />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
                       <div className="p-3 rounded-xl bg-[#F8FAFE] border border-[#E2E8F4]">
-                        Trước: {row.beforeValue}
+                        {t('aImpactBefore')} {row.beforeValue}
                       </div>
                       <div className="p-3 rounded-xl bg-[#EFF4FE] border border-[#99BEE0]">
-                        Sau: {row.afterValue}
+                        {t('aImpactAfter')} {row.afterValue}
                       </div>
                     </div>
                   </div>
@@ -527,15 +513,15 @@ export function AdminWorkspace({
                       minK: Number(minKInput),
                       maxEpsilon: Number(maxEpsInput),
                     },
-                    'Đã cập nhật ngưỡng k-ẩn danh và trần ngân sách riêng tư ε.'
+                    t('aRadarSaveBtn')
                   );
                 }}
                 className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4"
               >
-                <h2 className="font-display text-lg font-bold">Chính sách Ra-đa lương (k / ε)</h2>
+                <h2 className="font-display text-lg font-bold">{t('aRadarPolicyTitle')}</h2>
                 <div className="space-y-1">
                   <label htmlFor="pol-k" className="text-xs font-semibold text-[#343F5C]">
-                    Ngưỡng ẩn danh k tối thiểu (sàn an toàn ≥ 5)
+                    {t('aRadarMinKLabel')}
                   </label>
                   <input
                     id="pol-k"
@@ -547,7 +533,7 @@ export function AdminWorkspace({
                 </div>
                 <div className="space-y-1">
                   <label htmlFor="pol-eps" className="text-xs font-semibold text-[#343F5C]">
-                    Trần ngân sách riêng tư ε (tối đa 4.0)
+                    {t('aRadarMaxEpsLabel')}
                   </label>
                   <input
                     id="pol-eps"
@@ -558,24 +544,22 @@ export function AdminWorkspace({
                     className="w-full h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
                   />
                 </div>
-                <p className="text-xs text-[#6B7794]">
-                  Mode B: <strong>Đang khóa</strong> (chỉ mở khi đạt đủ điều kiện bộ tổng hợp kép).
-                </p>
+                <p className="text-xs text-[#6B7794]">{t('wRadarModeB')}</p>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold"
+                  className="px-5 py-2.5 rounded-2xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
                 >
-                  Lưu chính sách Ra-đa
+                  {t('aRadarSaveBtn')}
                 </button>
               </form>
 
               <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-3">
-                <h2 className="font-display text-lg font-bold">Chính sách Cổng đồng ý (Z1)</h2>
+                <h2 className="font-display text-lg font-bold">{t('aConsentPolicyTitle')}</h2>
                 <ul className="text-sm text-[#343F5C] space-y-2">
-                  <li>· Thời hạn mặc định mọi quyền chia sẻ: <strong>{data.consentPolicy.defaultExpiryDays} ngày</strong></li>
-                  <li>· Thời hạn tối đa cho phép: <strong>{data.consentPolicy.maxExpiryDays} ngày</strong></li>
-                  <li>· Bắt buộc xem trước trường che &amp; mã cam kết: <strong>Bật</strong></li>
-                  <li>· Thu hồi ngay lập tức khóa truy cập tức thì: <strong>Bật</strong></li>
+                  <li>· {t('wConsentDays')}: <strong>{data.consentPolicy.defaultExpiryDays}d</strong></li>
+                  <li>· Max: <strong>{data.consentPolicy.maxExpiryDays}d</strong></li>
+                  <li>· {t('wConsentPreviewTitle')}: <strong>{t('statusActive')}</strong></li>
+                  <li>· {t('wVaultRevokeNow')}: <strong>{t('statusActive')}</strong></li>
                 </ul>
               </div>
             </div>
@@ -589,8 +573,8 @@ export function AdminWorkspace({
                   key={ov.id}
                   className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-sm text-[#2B3656]">
                         {ov.applicantName} · {ov.orgName}
                       </span>
@@ -604,16 +588,16 @@ export function AdminWorkspace({
                         }
                         label={
                           ov.status === 'approved'
-                            ? 'Đã xác minh'
+                            ? t('statusVerifiedOrg')
                             : ov.status === 'rejected'
-                            ? 'Từ chối'
-                            : 'Chờ duyệt'
+                            ? t('statusRejected')
+                            : t('statusPendingReview')
                         }
                       />
                     </div>
                     <p className="text-xs text-[#6B7794]">
-                      Quốc gia: {ov.countryCode} · Nộp ngày {ov.submittedAt} · Giấy tờ:{' '}
-                      {ov.documentsComplete ? 'Đầy đủ' : 'Còn thiếu giấy tờ'}
+                      {countryLabel(ov.countryCode)} · {ov.submittedAt} ·{' '}
+                      {ov.documentsComplete ? t('statusPassed') : t('statusInsufficient')}
                     </p>
                   </div>
                   {ov.status === 'pending' && (
@@ -623,24 +607,24 @@ export function AdminWorkspace({
                         onClick={() =>
                           mutateAdmin(
                             { action: 'verify-org', orgId: ov.id, decision: 'approved' },
-                            `Đã xác minh chuyên viên ${ov.applicantName}.`
+                            `${t('statusVerifiedOrg')} · ${ov.applicantName}`
                           )
                         }
                         className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold"
                       >
-                        Duyệt xác minh
+                        {t('aApproveOrgBtn')}
                       </button>
                       <button
                         type="button"
                         onClick={() =>
                           mutateAdmin(
                             { action: 'verify-org', orgId: ov.id, decision: 'rejected' },
-                            `Đã từ chối hồ sơ ${ov.applicantName}.`
+                            `${t('statusRejected')} · ${ov.applicantName}`
                           )
                         }
                         className="px-3.5 py-2 rounded-xl bg-[#FDECEF] text-[#9B2C3F] text-xs font-semibold"
                       >
-                        Từ chối
+                        {t('aRejectOrgBtn')}
                       </button>
                     </div>
                   )}
@@ -657,19 +641,27 @@ export function AdminWorkspace({
                   key={inc.id}
                   className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col md:flex-row md:items-center justify-between gap-4"
                 >
-                  <div className="space-y-1.5">
-                    <div className="flex items-center gap-2 text-xs">
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className="font-mono font-bold text-[#9B2C3F]">{inc.id}</span>
                       <span>·</span>
-                      <span className="text-[#6B7794]">{inc.service} · {inc.detectedAt}</span>
+                      <span className="text-[#6B7794]">
+                        {inc.service} · {inc.detectedAt}
+                      </span>
                       <StatusLabel
-                        tone={inc.status === 'resolved' ? 'ok' : inc.severity === 'high' ? 'danger' : 'warn'}
+                        tone={
+                          inc.status === 'resolved'
+                            ? 'ok'
+                            : inc.severity === 'high'
+                            ? 'danger'
+                            : 'warn'
+                        }
                         label={
                           inc.status === 'resolved'
-                            ? 'Đã xử lý'
+                            ? t('statusResolved')
                             : inc.status === 'investigating'
-                            ? 'Đang điều tra'
-                            : 'Đang mở'
+                            ? t('statusInvestigating')
+                            : t('statusOpen')
                         }
                       />
                     </div>
@@ -682,12 +674,12 @@ export function AdminWorkspace({
                       onClick={() =>
                         mutateAdmin(
                           { action: 'update-incident', incidentId: inc.id, status: 'resolved' },
-                          `Đã đánh dấu xử lý xong sự cố ${inc.id}.`
+                          `${t('statusResolved')} · ${inc.id}`
                         )
                       }
                       className="px-4 py-2 rounded-xl bg-[#2B3656] text-white text-xs font-semibold shrink-0"
                     >
-                      Đánh dấu đã xử lý
+                      {t('aResolveIncidentBtn')}
                     </button>
                   )}
                 </div>
@@ -707,9 +699,9 @@ export function AdminWorkspace({
                       name: chName,
                       phone: chPhone,
                       countryCode: chCountry,
-                      countryName: chCountry === 'KR' ? 'Hàn Quốc' : 'Đài Loan',
+                      countryName: countryLabel(chCountry),
                     },
-                    'Đã thêm kênh hỗ trợ vào danh bạ đã xác minh.'
+                    t('aAddChannelBtn')
                   );
                   setChName('');
                   setChPhone('');
@@ -718,47 +710,48 @@ export function AdminWorkspace({
               >
                 <input
                   type="text"
-                  aria-label="Tên tổ chức hỗ trợ"
+                  aria-label={t('aNavDirectory')}
                   value={chName}
                   onChange={(e) => setChName(e.target.value)}
-                  placeholder="Tên tổ chức / đường dây nóng..."
+                  placeholder={t('aNavDirectory')}
                   className="flex-1 min-w-[200px] h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
                 />
                 <input
                   type="text"
-                  aria-label="Số điện thoại"
+                  aria-label="Phone"
                   value={chPhone}
                   onChange={(e) => setChPhone(e.target.value)}
-                  placeholder="Số điện thoại"
+                  placeholder="1955 / +886..."
                   className="w-44 h-11 px-3.5 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm font-mono"
                 />
                 <select
-                  aria-label="Quốc gia"
+                  aria-label={t('authCountryLabel')}
                   value={chCountry}
                   onChange={(e) => setChCountry(e.target.value)}
                   className="h-11 px-3 rounded-xl bg-[#F8FAFE] border border-[#D5DDEE] text-sm"
                 >
-                  <option value="TW">Đài Loan</option>
-                  <option value="KR">Hàn Quốc</option>
+                  <option value="TW">{countryLabel('TW')}</option>
+                  <option value="KR">{countryLabel('KR')}</option>
                 </select>
                 <button
                   type="submit"
-                  className="h-11 px-5 rounded-xl bg-[#2B3656] text-white text-xs font-semibold"
+                  className="h-11 px-5 rounded-xl bg-[#2B3656] text-white text-xs font-semibold hover:opacity-95 transition"
                 >
-                  Thêm kênh xác minh
+                  {t('aAddChannelBtn')}
                 </button>
               </form>
 
               <div className="bg-white rounded-3xl border border-[#E2E8F4] divide-y divide-[#E2E8F4] mg-card-shadow">
                 {data.verifiedChannels.map((ch) => (
                   <div key={ch.id} className="p-4 flex items-center justify-between gap-3 text-sm">
-                    <div>
+                    <div className="min-w-0">
                       <p className="font-bold text-[#2B3656]">{ch.name}</p>
                       <p className="text-xs text-[#6B7794]">
-                        {ch.countryName} · {ch.hours} · Xác minh {ch.verifiedAt}
+                        {countryLabel(ch.countryCode)} · {ch.hours} ·{' '}
+                        {t('wChannelsVerified', { date: ch.verifiedAt })}
                       </p>
                     </div>
-                    <span className="font-mono font-bold text-[#5B84BF]">{ch.phone}</span>
+                    <span className="font-mono font-bold text-[#5B84BF] shrink-0">{ch.phone}</span>
                   </div>
                 ))}
               </div>
@@ -769,7 +762,7 @@ export function AdminWorkspace({
           {activeScreen === 'tuf_keys' && (
             <div className="space-y-6">
               <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-3">
-                <h2 className="font-display text-lg font-bold">Khóa ký phát hành gói luật (TUF)</h2>
+                <h2 className="font-display text-lg font-bold">{t('aTufTitle')}</h2>
                 {data.tufKeys.map((k) => (
                   <div
                     key={k.id}
@@ -777,30 +770,32 @@ export function AdminWorkspace({
                   >
                     <div>
                       <p className="font-bold text-sm text-[#2B3656] uppercase">{k.role}</p>
-                      <p className="text-[#6B7794]">{k.threshold} · Hết hạn {k.expiresAt}</p>
+                      <p className="text-[#6B7794]">
+                        {k.threshold} · {t('wFamilyExpires', { date: k.expiresAt })}
+                      </p>
                     </div>
-                    <span className="font-mono text-[#5B84BF]">{k.fingerprint}</span>
+                    <span className="font-mono text-[#5B84BF] break-all">{k.fingerprint}</span>
                   </div>
                 ))}
               </div>
 
               <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow overflow-x-auto">
-                <h2 className="font-display text-lg font-bold mb-3">Ma trận phân quyền RBAC</h2>
+                <h2 className="font-display text-lg font-bold mb-3">{t('aRbacTitle')}</h2>
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-[#E2E8F4] text-[#6B7794]">
-                      <th className="py-2.5 pr-4">Phạm vi tài nguyên</th>
-                      <th className="py-2.5 px-4">Người lao động</th>
-                      <th className="py-2.5 px-4">Chuyên viên</th>
-                      <th className="py-2.5 px-4">Quản trị</th>
+                      <th className="py-2.5 pr-4">{t('aAuditColTarget')}</th>
+                      <th className="py-2.5 px-4">{t('authTabWorker')}</th>
+                      <th className="py-2.5 px-4">{t('authRoleSpec')}</th>
+                      <th className="py-2.5 px-4">{t('authRoleAdmin')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F4]">
                     {[
-                      ['Hồ sơ cá nhân & Kho bằng chứng (Z0)', 'Toàn quyền trên máy', 'Không', 'Bị chặn tuyệt đối'],
-                      ['Ca hỗ trợ đã cấp quyền 14 ngày (Z1→Z2)', 'Chủ sở hữu & thu hồi', 'Chỉ khi quyền hiệu lực', 'Bị chặn (HTTP 403)'],
-                      ['Gói luật & Phê duyệt 2 người (Z3)', 'Chỉ đọc bản đã duyệt', 'Chỉ đọc bản đã duyệt', 'Soạn & duyệt chéo 2 người'],
-                      ['Nhật ký kiểm toán chỉ đọc', 'Nhật ký chia sẻ riêng', 'Theo ca được giao', 'Toàn hệ thống (chỉ đọc)'],
+                      ['Z0 · Local Vault', t('statusAllowed'), t('statusDenied'), `${t('statusDenied')} (Z0)`],
+                      ['Z1→Z2 · Consent Cases (14d)', t('statusAllowed'), t('statusActive'), `${t('statusDenied')} (403)`],
+                      ['Z3 · Law Packs (2-person)', t('statusRead'), t('statusRead'), t('aApprovePack')],
+                      ['Audit Log (Append-only)', t('wVaultLogTitle'), t('sNavActiveCase'), t('statusRead')],
                     ].map(([resName, w, s, a]) => (
                       <tr key={resName}>
                         <td className="py-3 pr-4 font-semibold text-[#2B3656]">{resName}</td>
@@ -819,21 +814,17 @@ export function AdminWorkspace({
           {activeScreen === 'audit' && (
             <div className="bg-white rounded-3xl border border-[#E2E8F4] mg-card-shadow overflow-x-auto">
               <div className="p-5 border-b border-[#E2E8F4]">
-                <h2 className="font-display text-lg font-bold">
-                  Nhật ký kiểm toán chỉ đọc (Append-only)
-                </h2>
-                <p className="text-xs text-[#6B7794] mt-0.5">
-                  Ghi nhận mọi thao tác duyệt gói luật, thu hồi quyền và các yêu cầu bị từ chối phân quyền.
-                </p>
+                <h2 className="font-display text-lg font-bold">{t('aAuditTitle')}</h2>
+                <p className="text-xs text-[#6B7794] mt-0.5">{t('aAuditDesc')}</p>
               </div>
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-[#E2E8F4] text-[#6B7794]">
-                    <th className="py-3 px-5">Thời gian</th>
-                    <th className="py-3 px-4">Hành động</th>
-                    <th className="py-3 px-4">Đối tượng</th>
-                    <th className="py-3 px-4">Kết quả</th>
-                    <th className="py-3 px-5">Chi tiết</th>
+                    <th className="py-3 px-5">{t('aAuditColTime')}</th>
+                    <th className="py-3 px-4">{t('aAuditColAction')}</th>
+                    <th className="py-3 px-4">{t('aAuditColTarget')}</th>
+                    <th className="py-3 px-4">{t('aAuditColOutcome')}</th>
+                    <th className="py-3 px-5">{t('aAuditColDetail')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F4]">
@@ -855,10 +846,10 @@ export function AdminWorkspace({
                           }
                           label={
                             log.outcome === 'allowed'
-                              ? 'Cho phép'
+                              ? t('statusAllowed')
                               : log.outcome === 'denied'
-                              ? 'Bị chặn'
-                              : 'Đã ghi'
+                              ? t('statusDenied')
+                              : t('statusRecorded')
                           }
                         />
                       </td>
