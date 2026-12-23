@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
@@ -27,24 +27,33 @@ export function Modal({
   footer,
 }: ModalProps) {
   const { t } = useI18n();
+  const titleId = useId();
+  const descId = useId();
 
+  // Modern Web Guidance: prevent page scroll under modal dialog + Escape dismiss
   useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
   }, [open, onClose]);
 
   return (
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="mg-modal-title"
+          aria-labelledby={titleId}
+          aria-describedby={description ? descId : undefined}
         >
           <motion.div
             initial={{ opacity: 0 }}
@@ -59,7 +68,7 @@ export function Modal({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className={`relative z-10 w-full ${maxWidthClass} max-h-[90vh] flex flex-col bg-white rounded-t-3xl sm:rounded-3xl border border-[#E2E8F4] shadow-[0_30px_70px_-18px_rgba(43,54,86,0.5)] overflow-hidden`}
+            className={`relative z-10 w-full ${maxWidthClass} max-h-[90dvh] flex flex-col bg-white rounded-t-3xl sm:rounded-3xl border border-[#E2E8F4] shadow-[0_30px_70px_-18px_rgba(43,54,86,0.5)] overflow-hidden`}
           >
             <div
               className={`flex items-start justify-between gap-4 px-6 py-5 border-b ${
@@ -70,7 +79,7 @@ export function Modal({
             >
               <div className="min-w-0">
                 <h2
-                  id="mg-modal-title"
+                  id={titleId}
                   className={`font-display text-xl font-bold tracking-tight break-words ${
                     tone === 'danger' ? 'text-[#9B2C3F]' : 'text-[#2B3656]'
                   }`}
@@ -78,7 +87,10 @@ export function Modal({
                   {title}
                 </h2>
                 {description && (
-                  <p className="mt-1 text-sm text-[#6B7794] leading-relaxed break-words">
+                  <p
+                    id={descId}
+                    className="mt-1 text-sm text-[#6B7794] leading-relaxed break-words"
+                  >
                     {description}
                   </p>
                 )}
@@ -87,12 +99,12 @@ export function Modal({
                 type="button"
                 onClick={onClose}
                 aria-label={t('close')}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7794] hover:bg-[#EFF4FE] hover:text-[#2B3656] transition-colors shrink-0"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#6B7794] hover:bg-[#EFF4FE] hover:text-[#2B3656] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5B84BF] transition-colors shrink-0"
               >
-                <X size={18} />
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
-            <div className="px-6 py-5 overflow-y-auto flex-1 space-y-4">
+            <div className="px-6 py-5 overflow-y-auto overscroll-contain flex-1 space-y-4">
               {children}
             </div>
             {footer && (

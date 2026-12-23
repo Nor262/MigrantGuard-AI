@@ -6,22 +6,27 @@ import {
   Archive,
   CalendarClock,
   ClipboardCheck,
+  Clock,
   FileCheck2,
   Inbox,
+  Lock,
   MessageSquare,
   Send,
   ShieldCheck,
 } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
+import { DualTrendAreaChart, SparklineChart } from '@/components/ui/Charts';
+import { HeroSealWatermark } from '@/components/ui/Illustrations';
 import { Modal } from '@/components/ui/Modal';
 import { StatusLabel } from '@/components/ui/StatusBadge';
 import { AppShell, type NavGroupDef } from '@/components/workspace/AppShell';
 import { evaluateRcnTimeline } from '@/lib/legal';
 import { isSpecialistChecklistComplete } from '@/lib/security';
-import { INITIAL_NOTIFICATIONS, INITIAL_RCN_MILESTONES } from '@/lib/seed-data';
 import type {
   AppNotification,
   AuthUser,
+  RcnMilestone,
+  SpecialistAnalytics,
   SpecialistChecklist,
   SupportCase,
   SupportedLang,
@@ -50,7 +55,6 @@ interface SpecialistWorkspaceProps {
   authToken: string;
   lang: SupportedLang;
   onLangChange: (lang: SupportedLang) => void;
-  onOpenMobilePreview: () => void;
   onSwitchWorkspace: () => void;
   onLogout: () => void;
   onNotify: (text: string, tone?: 'ok' | 'warn' | 'danger' | 'info') => void;
@@ -61,7 +65,6 @@ export function SpecialistWorkspace({
   authToken,
   lang,
   onLangChange,
-  onOpenMobilePreview,
   onSwitchWorkspace,
   onLogout,
   onNotify,
@@ -70,11 +73,12 @@ export function SpecialistWorkspace({
   const [activeScreen, setActiveScreen] = useState('queue');
   const [cases, setCases] = useState<SupportCase[]>([]);
   const [revokedCount, setRevokedCount] = useState(0);
+  const [analytics, setAnalytics] = useState<SpecialistAnalytics | null>(null);
+  const [rcnMilestones, setRcnMilestones] = useState<RcnMilestone[]>([]);
+  const [serverNotifications, setServerNotifications] = useState<AppNotification[]>([]);
+  const [readNotifIds, setReadNotifIds] = useState<Set<string>>(() => new Set());
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [notifications, setNotifications] = useState<AppNotification[]>(() =>
-    INITIAL_NOTIFICATIONS.filter((n) => n.role === 'specialist')
-  );
 
   const navGroups: NavGroupDef[] = useMemo(
     () => [
@@ -109,6 +113,22 @@ export function SpecialistWorkspace({
   const [escalateOpen, setEscalateOpen] = useState(false);
   const [escalateNote, setEscalateNote] = useState('');
 
+  const applyCasesPayload = (data: {
+    cases?: SupportCase[];
+    revokedOrExpiredCount?: number;
+    analytics?: SpecialistAnalytics;
+    notifications?: AppNotification[];
+    rcnMilestones?: RcnMilestone[];
+  }) => {
+    const nextCases = Array.isArray(data.cases) ? data.cases : [];
+    setCases(nextCases);
+    setRevokedCount(data.revokedOrExpiredCount ?? 0);
+    if (data.analytics) setAnalytics(data.analytics);
+    if (Array.isArray(data.notifications)) setServerNotifications(data.notifications);
+    if (Array.isArray(data.rcnMilestones)) setRcnMilestones(data.rcnMilestones);
+    setSelectedCaseId((prev) => prev || (nextCases[0]?.id ?? null));
+  };
+
   const loadCases = async () => {
     setLoading(true);
     try {
@@ -117,14 +137,12 @@ export function SpecialistWorkspace({
       });
       const data = await res.json();
       if (res.ok && Array.isArray(data.cases)) {
-        setCases(data.cases);
-        setRevokedCount(data.revokedOrExpiredCount ?? 0);
-        if (!selectedCaseId && data.cases.length > 0) {
-          setSelectedCaseId(data.cases[0].id);
-        }
+        applyCasesPayload(data);
       } else {
         onNotify(data.error ?? t('errServerOffline'), 'danger');
       }
+    } catch {
+      onNotify(t('errServerOffline'), 'danger');
     } finally {
       setLoading(false);
     }
@@ -139,9 +157,7 @@ export function SpecialistWorkspace({
       .then(({ ok, data }) => {
         if (!active) return;
         if (ok && Array.isArray(data.cases)) {
-          setCases(data.cases);
-          setRevokedCount(data.revokedOrExpiredCount ?? 0);
-          setSelectedCaseId((prev) => prev || (data.cases[0]?.id ?? ''));
+          applyCasesPayload(data);
         } else {
           onNotify(data.error ?? t('errServerOffline'), 'danger');
         }
@@ -158,9 +174,21 @@ export function SpecialistWorkspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authToken]);
 
+  const notifications = useMemo(
+    () =>
+      serverNotifications.map((n) => ({
+        ...n,
+        read: n.read || readNotifIds.has(n.id),
+      })),
+    [serverNotifications, readNotifIds]
+  );
+
   const activeCase = cases.find((c) => c.id === selectedCaseId) ?? cases[0] ?? null;
   const checklistReady = isSpecialistChecklistComplete(checklist);
-  const rcnReview = evaluateRcnTimeline(INITIAL_RCN_MILESTONES);
+  const rcnReview = useMemo(
+    () => (rcnMilestones.length > 0 ? evaluateRcnTimeline(rcnMilestones) : null),
+    [rcnMilestones]
+  );
 
   const mutateCase = async (payload: Record<string, unknown>, okMessage: string) => {
     const res = await fetch('/api/cases', {
@@ -180,6 +208,7 @@ export function SpecialistWorkspace({
       prev.map((c) => (c.id === data.supportCase.id ? data.supportCase : c))
     );
     onNotify(okMessage, 'ok');
+    await loadCases();
     return true;
   };
 
@@ -235,37 +264,125 @@ export function SpecialistWorkspace({
       onSelectScreen={setActiveScreen}
       notifications={notifications}
       onMarkNotificationRead={(id) =>
-        setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)))
+        setReadNotifIds((prev) => new Set(prev).add(id))
       }
-      onOpenMobilePreview={onOpenMobilePreview}
       onSwitchWorkspace={onSwitchWorkspace}
       onLogout={onLogout}
     >
       {/* === CASE QUEUE === */}
       {activeScreen === 'queue' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-3xl mg-kpi-hero mg-guilloche text-white p-5 shadow-md space-y-1">
-              <p className="text-xs text-[#99BEE0]">{t('sKpiActive')}</p>
-              <p className="font-display text-3xl font-extrabold tabular-nums">{openCases.length}</p>
-            </div>
-            <div className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow space-y-1">
-              <p className="text-xs text-[#6B7794]">{t('sKpiRevoked')}</p>
-              <p className="font-display text-3xl font-extrabold text-[#2B3656] tabular-nums">
-                {revokedCount}
+          {/* 4 Live KPI Cards with Sparklines */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="relative overflow-hidden rounded-[26px] mg-kpi-hero mg-guilloche text-white p-5 shadow-md flex flex-col justify-between min-h-[148px]">
+              <HeroSealWatermark className="pointer-events-none absolute -right-4 -top-5 w-28 h-28 text-white/[0.15] -rotate-12" />
+              <div className="relative z-10 flex items-center gap-2">
+                <span className="w-8 h-8 rounded-xl bg-white/[0.14] inline-flex items-center justify-center shrink-0">
+                  <Inbox size={15} />
+                </span>
+                <p className="text-xs font-semibold text-white/90">{t('sKpiActive')}</p>
+              </div>
+              <p className="relative z-10 font-display text-3xl font-extrabold tabular-nums mt-2">
+                {analytics?.activeCasesCount ?? openCases.length}
               </p>
-              <p className="text-[11px] text-[#6B7794]">{t('sKpiRevokedSub')}</p>
+              <div className="relative z-10 flex items-end justify-between gap-2 mt-1">
+                <span className="text-[11px] text-[#C7D0EE]">{t('sKpiChecklistVal')}</span>
+                <SparklineChart
+                  data={analytics?.sparklines.active ?? [0, openCases.length]}
+                  stroke="#F3C6D3"
+                />
+              </div>
             </div>
-            <div className="bg-white rounded-3xl border border-[#E2E8F4] p-5 mg-card-shadow space-y-1">
-              <p className="text-xs text-[#6B7794]">{t('sKpiChecklist')}</p>
-              <p className="font-display text-xl font-extrabold text-[#25775C]">
-                {t('sKpiChecklistVal')}
+
+            <div className="bg-white rounded-[26px] border border-[#E2E8F4] p-5 mg-card-shadow flex flex-col justify-between min-h-[148px]">
+              <div className="flex items-center gap-2">
+                <span className="w-8 h-8 rounded-xl bg-[#FDECEF] text-[#C2546E] inline-flex items-center justify-center shrink-0">
+                  <AlertTriangle size={15} />
+                </span>
+                <p className="text-xs font-semibold text-[#5A6784]">{t('sKpiHighPriority')}</p>
+              </div>
+              <p className="font-display text-3xl font-extrabold text-[#26304D] tabular-nums mt-2">
+                {analytics?.highPriorityCount ??
+                  openCases.filter((c) => c.priority === 'high').length}
               </p>
-              <p className="text-[11px] text-[#6B7794]">{t('sKpiChecklistSub')}</p>
+              <div className="flex items-end justify-between gap-2 mt-1">
+                <span className="text-[11px] text-[#6B7794]">{t('statusHighPriority')}</span>
+                <SparklineChart
+                  data={analytics?.sparklines.highPriority ?? [0, 0]}
+                  stroke="#D98BA6"
+                />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-[26px] border border-[#E2E8F4] p-5 mg-card-shadow flex flex-col justify-between min-h-[148px]">
+              <div className="flex items-center gap-2">
+                <span className="w-8 h-8 rounded-xl bg-[#FEF3D8] text-[#C98A1A] inline-flex items-center justify-center shrink-0">
+                  <Lock size={15} />
+                </span>
+                <p className="text-xs font-semibold text-[#5A6784]">{t('sKpiRevoked')}</p>
+              </div>
+              <p className="font-display text-3xl font-extrabold text-[#26304D] tabular-nums mt-2">
+                {analytics?.revokedOrExpiredCount ?? revokedCount}
+              </p>
+              <div className="flex items-end justify-between gap-2 mt-1">
+                <span className="text-[11px] text-[#6B7794] truncate">{t('sKpiRevokedSub')}</span>
+                <SparklineChart
+                  data={analytics?.sparklines.revoked ?? [0, revokedCount]}
+                  stroke="#E7B24C"
+                />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-[26px] border border-[#E2E8F4] p-5 mg-card-shadow flex flex-col justify-between min-h-[148px]">
+              <div className="flex items-center gap-2">
+                <span className="w-8 h-8 rounded-xl bg-[#E3F5EE] text-[#2F8A6D] inline-flex items-center justify-center shrink-0">
+                  <Clock size={15} />
+                </span>
+                <p className="text-xs font-semibold text-[#5A6784]">{t('sKpiAvgSla')}</p>
+              </div>
+              <p className="font-display text-3xl font-extrabold text-[#25775C] tabular-nums mt-2">
+                {analytics ? `${analytics.avgSlaRemainingHours}h` : '—'}
+              </p>
+              <div className="flex items-end justify-between gap-2 mt-1">
+                <span className="text-[11px] text-[#6B7794] truncate">{t('sKpiChecklistSub')}</span>
+                <SparklineChart
+                  data={analytics?.sparklines.sla ?? [0, 0]}
+                  stroke="#5DBB9C"
+                />
+              </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl border border-[#E2E8F4] divide-y divide-[#E2E8F4] mg-card-shadow">
+          {/* Live 7-Day Workload Trend Chart */}
+          {analytics && (
+            <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-[17px] font-extrabold text-[#26304D]">
+                  {t('sTrendTitle')}
+                </h2>
+                <div className="flex flex-wrap items-center gap-4 text-xs text-[#5A6784] font-medium">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#5B84BF]" />
+                    <span>{t('sTrendOpened')}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#5DBB9C]" />
+                    <span>{t('sTrendResolved')}</span>
+                  </span>
+                </div>
+              </div>
+              <DualTrendAreaChart
+                points={analytics.workloadTrend}
+                primaryLabel={t('sTrendOpened')}
+                secondaryLabel={t('sTrendResolved')}
+                secondaryColor="#5DBB9C"
+                ariaLabel={t('sTrendTitle')}
+              />
+            </div>
+          )}
+
+          {/* Authorized Case Queue */}
+          <div className="bg-white rounded-[28px] border border-[#E2E8F4] divide-y divide-[#E2E8F4] mg-card-shadow">
             <div className="p-5 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-bold">{t('sQueueTitle')}</h2>
               <button
@@ -308,7 +425,10 @@ export function SpecialistWorkspace({
                       <button
                         type="button"
                         onClick={() =>
-                          mutateCase({ caseId: c.id, action: 'assign' }, `${t('sBtnClaim')} · ${c.code}`)
+                          mutateCase(
+                            { caseId: c.id, action: 'assign' },
+                            `${t('sBtnClaim')} · ${c.code}`
+                          )
                         }
                         className="px-3.5 py-2 rounded-xl border border-[#5B84BF] text-xs font-semibold text-[#2B3656] hover:bg-[#EFF4FE] transition"
                       >
@@ -337,14 +457,14 @@ export function SpecialistWorkspace({
       {activeScreen === 'active_case' && (
         <div className="space-y-6">
           {!activeCase ? (
-            <div className="bg-white rounded-3xl border border-[#E2E8F4] p-8 text-center text-sm text-[#6B7794]">
+            <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-8 text-center text-sm text-[#6B7794]">
               {t('sNoCaseSelected')}
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Left: Verifiable Evidence Commitments + Conversation */}
               <div className="lg:col-span-7 space-y-5">
-                <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+                <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-xs font-mono text-[#5B84BF] font-bold break-all">
@@ -433,7 +553,7 @@ export function SpecialistWorkspace({
               <div className="lg:col-span-5">
                 <form
                   onSubmit={handleSendReply}
-                  className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4 lg:sticky lg:top-20"
+                  className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4 lg:sticky lg:top-20"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-display text-base font-bold flex items-center gap-2">
@@ -466,7 +586,7 @@ export function SpecialistWorkspace({
                           onChange={(e) =>
                             setChecklist((prev) => ({ ...prev, [key]: e.target.checked }))
                           }
-                          className="mt-0.5 h-4 w-4 accent-[#2B3656]"
+                          className="mt-0.5 h-4 w-4"
                         />
                         <span className="text-[#2B3656]">{label}</span>
                       </label>
@@ -517,23 +637,33 @@ export function SpecialistWorkspace({
         </div>
       )}
 
-      {/* === RCN REVIEW === */}
+      {/* === RCN REVIEW (Backend-driven from active authorized case) === */}
       {activeScreen === 'rcn_review' && (
-        <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+        <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
           <h2 className="font-display text-xl font-bold">{t('sRcnTitle')}</h2>
           <p className="text-sm text-[#6B7794]">{t('sRcnDesc')}</p>
-          {rcnReview.violations.map((v) => (
-            <div
-              key={v.milestoneId}
-              className="rounded-2xl bg-[#FDECEF] border border-[#E8BCC8] p-4 space-y-1 text-sm text-[#9B2C3F]"
-            >
-              <p className="font-bold flex items-center gap-2">
-                <AlertTriangle size={16} className="shrink-0" /> {v.label}
-              </p>
-              <p>{v.counterexample}</p>
-              <p className="text-xs opacity-80">{v.ruleCitation}</p>
+          {!rcnReview ? (
+            <div className="p-6 rounded-2xl bg-[#F8FAFE] border border-dashed border-[#D5DDEE] text-xs text-[#6B7794] text-center">
+              {t('sRcnEmpty')}
             </div>
-          ))}
+          ) : rcnReview.violations.length === 0 ? (
+            <div className="rounded-2xl bg-[#DDF3EA] border border-[#5DBB9C] p-4 text-sm text-[#25775C] font-semibold">
+              {t('statusPassed')}
+            </div>
+          ) : (
+            rcnReview.violations.map((v) => (
+              <div
+                key={v.milestoneId}
+                className="rounded-2xl bg-[#FDECEF] border border-[#E8BCC8] p-4 space-y-1 text-sm text-[#9B2C3F]"
+              >
+                <p className="font-bold flex items-center gap-2">
+                  <AlertTriangle size={16} className="shrink-0" /> {v.label}
+                </p>
+                <p>{v.counterexample}</p>
+                <p className="text-xs opacity-80">{v.ruleCitation}</p>
+              </div>
+            ))
+          )}
         </div>
       )}
 
@@ -543,7 +673,7 @@ export function SpecialistWorkspace({
           {VERIFIED_TEMPLATES.map((tpl) => (
             <div
               key={tpl.id}
-              className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col justify-between gap-4"
+              className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow flex flex-col justify-between gap-4"
             >
               <div className="space-y-2">
                 <h3 className="font-display text-base font-bold text-[#2B3656]">
@@ -569,7 +699,7 @@ export function SpecialistWorkspace({
 
       {/* === CLOSED CASES === */}
       {activeScreen === 'closed' && (
-        <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
+        <div className="bg-white rounded-[28px] border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
           <h2 className="font-display text-lg font-bold">
             {t('sClosedTitle', { count: closedCases.length })}
           </h2>
@@ -590,7 +720,10 @@ export function SpecialistWorkspace({
                 <button
                   type="button"
                   onClick={() =>
-                    mutateCase({ caseId: c.id, action: 'reopen' }, `${t('sBtnReopenCase')} · ${c.code}`)
+                    mutateCase(
+                      { caseId: c.id, action: 'reopen' },
+                      `${t('sBtnReopenCase')} · ${c.code}`
+                    )
                   }
                   className="px-3 py-1.5 rounded-xl border border-[#D5DDEE] text-xs font-semibold shrink-0"
                 >

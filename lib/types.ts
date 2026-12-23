@@ -434,3 +434,89 @@ export interface AppNotification {
   read: boolean;
   createdAt: string;
 }
+
+export interface KnowledgeSourceRecord {
+  id: string;
+  countryCode: string;
+  title: string;
+  authority: string;
+  url: string;
+  lastSyncedAt: string;
+  status: 'verified' | 'pending_review';
+  rulesIndexed: number;
+}
+
+export interface AdminSystemSettings {
+  maintenanceMode: boolean;
+  auditRetentionDays: number;
+  strictSodEnabled: boolean;
+  autoCachePurgeOnPublish: boolean;
+  defaultSessionMinutes: number;
+}
+
+export interface TrendPoint {
+  label: string;
+  primary: number;
+  secondary: number;
+}
+
+export interface ServiceHealthRow {
+  id: string;
+  key: 'sync' | 'knowledge' | 'notifications' | 'ai_gateway';
+  ok: boolean;
+  latencyMs: number;
+  latencyLabel: string;
+}
+
+export interface AdminAnalytics {
+  activeUsersCount: number;
+  pendingWorkCount: number;
+  overdueWorkCount: number;
+  openIncidentsCount: number;
+  approvedLawPacksCount: number;
+  latestLawPackVersion: string;
+  sparklines: {
+    activeUsers: number[];
+    pendingWork: number[];
+    secAlerts: number[];
+    lawPacks: number[];
+  };
+  usage14d: TrendPoint[];
+  systemStatus: {
+    uptimePct: number;
+    goodPct: number;
+    watchPct: number;
+    issuePct: number;
+  };
+  serviceHealth: ServiceHealthRow[];
+}
+
+export interface SpecialistAnalytics {
+  activeCasesCount: number;
+  highPriorityCount: number;
+  revokedOrExpiredCount: number;
+  closedCasesCount: number;
+  avgSlaRemainingHours: number;
+  sparklines: {
+    active: number[];
+    revoked: number[];
+    highPriority: number[];
+    sla: number[];
+  };
+  workloadTrend: TrendPoint[];
+}
+
+export interface WorkerWorkspaceState {
+  ownerId: string;
+  contract: ContractRecord | null;
+  workLogs: WorkLogEvent[];
+  payslip: PayslipRecord | null;
+  contexts: EmploymentContext[];
+  evidenceChain: EvidenceItem[];
+  activeTasks: ActiveEvidenceTask[];
+  rcnMilestones: RcnMilestone[];
+  costLedger: CostLedgerItem[];
+  loans: LoanItem[];
+  salaryOffers: SalaryOffer[];
+}
+

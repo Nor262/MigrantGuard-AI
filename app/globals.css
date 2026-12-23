@@ -257,6 +257,81 @@ html[lang="ne"] body {
   line-height: 1.68;
 }
 
+/* Modern Web Guidance: native form accenting, stable scrollbars, and clear focus rings */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: #2B3656;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #5B84BF;
+  outline-offset: 2px;
+}
+
+.mg-scroll-region {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+/* Modern Web Guidance: Top-layer <dialog> Navigation Drawer with @starting-style */
+.mg-drawer-dialog {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  inline-size: min(296px, 84dvw);
+  block-size: 100dvb;
+  max-inline-size: none;
+  max-block-size: none;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  overflow: visible;
+  transform: translateX(-100%);
+  opacity: 0;
+  transition:
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s ease,
+    overlay 0.24s allow-discrete,
+    display 0.24s allow-discrete;
+}
+
+.mg-drawer-dialog[open] {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+@starting-style {
+  .mg-drawer-dialog[open] {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+.mg-drawer-dialog::backdrop {
+  background: rgba(25, 34, 58, 0.56);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    overlay 0.24s allow-discrete,
+    display 0.24s allow-discrete;
+}
+
+.mg-drawer-dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .mg-drawer-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mg-animate-float,
   .mg-animate-float-card,

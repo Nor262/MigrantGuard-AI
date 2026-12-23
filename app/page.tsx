@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { AuthFlow, type AuthScreenMode } from '@/components/auth/AuthFlow';
 import { I18nProvider, useI18n } from '@/components/i18n/I18nProvider';
 import { LandingPage } from '@/components/landing/LandingPage';
-import { MobileOnboardingPreview } from '@/components/mobile/MobileOnboardingPreview';
 import { ToastViewport, type ToastMessage } from '@/components/ui/Toast';
 import { AdminWorkspace } from '@/components/workspace/AdminWorkspace';
 import { SpecialistWorkspace } from '@/components/workspace/SpecialistWorkspace';
@@ -41,8 +40,6 @@ function MigrantGuardAppInner() {
       : null
   );
   const [authToken, setAuthToken] = useState<string | null>(null);
-
-  const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const notify = useCallback(
@@ -132,7 +129,6 @@ function MigrantGuardAppInner() {
                 setAuthMode('privileged');
                 setView('auth');
               }}
-              onOpenMobilePreview={() => setMobilePreviewOpen(true)}
               onNotify={notify}
             />
           </motion.div>
@@ -176,7 +172,6 @@ function MigrantGuardAppInner() {
                 authToken={authToken}
                 lang={lang}
                 onLangChange={setLang}
-                onOpenMobilePreview={() => setMobilePreviewOpen(true)}
                 onSwitchWorkspace={() => {
                   setAuthMode('privileged');
                   setView('auth');
@@ -192,7 +187,6 @@ function MigrantGuardAppInner() {
                 authToken={authToken}
                 lang={lang}
                 onLangChange={setLang}
-                onOpenMobilePreview={() => setMobilePreviewOpen(true)}
                 onSwitchWorkspace={() => {
                   setAuthMode('privileged');
                   setView('auth');
@@ -208,7 +202,6 @@ function MigrantGuardAppInner() {
                 authToken={authToken}
                 lang={lang}
                 onLangChange={setLang}
-                onOpenMobilePreview={() => setMobilePreviewOpen(true)}
                 onSwitchWorkspace={() => {
                   setAuthMode('privileged');
                   setView('auth');
@@ -221,14 +214,6 @@ function MigrantGuardAppInner() {
         )}
       </AnimatePresence>
 
-      <MobileOnboardingPreview
-        open={mobilePreviewOpen}
-        onClose={() => setMobilePreviewOpen(false)}
-        lang={lang}
-        onLangChange={setLang}
-        onEnterWorkspace={() => enterLocalWorker()}
-      />
-
       <ToastViewport toast={toast} onDismiss={() => setToast(null)} />
     </>
   );
@@ -236,7 +221,7 @@ function MigrantGuardAppInner() {
 
 function LoadingFallback() {
   return (
-    <div className="min-h-screen bg-[#F3F6FC] flex items-center justify-center text-sm text-[#46567F]">
+    <div className="min-h-dvh bg-[#F3F6FC] flex items-center justify-center text-sm text-[#46567F]">
       MigrantGuard AI...
     </div>
   );

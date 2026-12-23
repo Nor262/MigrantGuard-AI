@@ -37,7 +37,7 @@ interface WorkerLegalAndAgentProps {
   activeScreen: 'legal' | 'agent' | 'err' | 'rcn';
   authToken?: string;
   lawPacks: LawPack[];
-  reconcileResult: ReconcileResult;
+  reconcileResult: ReconcileResult | null;
   activeTasks: ActiveEvidenceTask[];
   onUpdateTaskStatus: (id: string, status: 'completed' | 'skipped') => void;
   rcnMilestones: RcnMilestone[];
@@ -276,7 +276,7 @@ export function WorkerLegalAndAgent({
   );
 
   const errHypotheses = useMemo(
-    () => buildErrHypotheses(reconcileResult, completedTaskIds),
+    () => (reconcileResult ? buildErrHypotheses(reconcileResult, completedTaskIds) : []),
     [reconcileResult, completedTaskIds]
   );
 
@@ -359,7 +359,10 @@ export function WorkerLegalAndAgent({
       form.append('countryCode', countryCode);
       form.append('asOfDate', asOfDate);
       form.append('lang', lang);
-      form.append('shortfallSummary', reconcileResult.guardProof.summary);
+      form.append(
+        'shortfallSummary',
+        reconcileResult ? reconcileResult.guardProof.summary : t('wEmptyTitle')
+      );
       form.append('stream', 'true');
       for (const item of filesToSend) {
         form.append('files', item.file, item.file.name);
@@ -957,39 +960,45 @@ export function WorkerLegalAndAgent({
           <p className="text-sm text-[#6B7794]">{t('wErrDesc')}</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {errHypotheses.map((hyp) => (
-            <div
-              key={hyp.id}
-              className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-3"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <StatusLabel
-                  tone={hyp.confidence === 'high' ? 'ok' : 'warn'}
-                  label={hyp.confidence === 'high' ? t('wErrNarrow') : t('wErrNeedMore')}
-                />
-                <span className="text-xs text-[#6B7794]">{hyp.basis}</span>
-              </div>
-              <h3 className="font-display text-lg font-bold text-[#2B3656]">{hyp.title}</h3>
-              <div className="rounded-2xl bg-[#F8FAFE] p-4 border border-[#E2E8F4] flex items-center justify-between tabular-nums gap-2">
-                <div>
-                  <span className="text-xs text-[#6B7794] block">{t('wErrMinEst')}</span>
-                  <strong className="font-display text-lg text-[#2B3656]">
-                    {formatMoneyMinor(hyp.minClaimMinor, reconcileResult.currency)}
-                  </strong>
+        {errHypotheses.length === 0 ? (
+          <div className="bg-white rounded-3xl border border-dashed border-[#D5DDEE] p-8 text-center text-sm text-[#6B7794]">
+            {t('wEmptyDesc')}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {errHypotheses.map((hyp) => (
+              <div
+                key={hyp.id}
+                className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <StatusLabel
+                    tone={hyp.confidence === 'high' ? 'ok' : 'warn'}
+                    label={hyp.confidence === 'high' ? t('wErrNarrow') : t('wErrNeedMore')}
+                  />
+                  <span className="text-xs text-[#6B7794]">{hyp.basis}</span>
                 </div>
-                <span className="text-[#99BEE0] font-bold">→</span>
-                <div className="text-right">
-                  <span className="text-xs text-[#6B7794] block">{t('wErrMaxEst')}</span>
-                  <strong className="font-display text-lg text-[#5B84BF]">
-                    {formatMoneyMinor(hyp.maxClaimMinor, reconcileResult.currency)}
-                  </strong>
+                <h3 className="font-display text-lg font-bold text-[#2B3656]">{hyp.title}</h3>
+                <div className="rounded-2xl bg-[#F8FAFE] p-4 border border-[#E2E8F4] flex items-center justify-between tabular-nums gap-2">
+                  <div>
+                    <span className="text-xs text-[#6B7794] block">{t('wErrMinEst')}</span>
+                    <strong className="font-display text-lg text-[#2B3656]">
+                      {formatMoneyMinor(hyp.minClaimMinor, reconcileResult?.currency ?? 'VND')}
+                    </strong>
+                  </div>
+                  <span className="text-[#99BEE0] font-bold">→</span>
+                  <div className="text-right">
+                    <span className="text-xs text-[#6B7794] block">{t('wErrMaxEst')}</span>
+                    <strong className="font-display text-lg text-[#5B84BF]">
+                      {formatMoneyMinor(hyp.maxClaimMinor, reconcileResult?.currency ?? 'VND')}
+                    </strong>
+                  </div>
                 </div>
+                <p className="text-xs text-[#46567F]">{hyp.missingEvidence}</p>
               </div>
-              <p className="text-xs text-[#46567F]">{hyp.missingEvidence}</p>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
         <div className="bg-white rounded-3xl border border-[#E2E8F4] p-6 mg-card-shadow space-y-4">
           <h3 className="font-display text-lg font-bold">{t('wErrTasksTitle')}</h3>

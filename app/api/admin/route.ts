@@ -20,8 +20,14 @@ import { getAiResponseCache } from '@/lib/ai/cache-router';
 import { runLawPackSyntheticRegression } from '@/lib/ai/evals';
 import { PROMPT_REGISTRY_VERSION } from '@/lib/ai/prompts';
 import { getAiTelemetrySummary } from '@/lib/ai/telemetry';
-import { getServerStore, recordAudit } from '@/lib/server-store';
-import type { LawPack, VerifiedChannel } from '@/lib/types';
+import {
+  buildAdminNotifications,
+  computeAdminAnalytics,
+  getServerStore,
+  recordAudit,
+  saveServerStoreSnapshot,
+} from '@/lib/server-store';
+import type { KnowledgeSourceRecord, LawPack, VerifiedChannel } from '@/lib/types';
 
 function requireAdmin(req: NextRequest) {
   const { session } = authenticateRequest(req);
@@ -54,6 +60,10 @@ export async function GET(req: NextRequest) {
   if (!auth.ok) return auth.response;
   const { store } = auth;
 
+  const telemetry = getAiTelemetrySummary();
+  const analytics = computeAdminAnalytics(store, telemetry);
+  const notifications = buildAdminNotifications(store);
+
   // Admin receives ONLY Z3 governance metadata and anonymized aggregate counts — NEVER personal worker Z0/Z1/Z2 case contents.
   return jsonResponse({
     overview: {
@@ -64,6 +74,10 @@ export async function GET(req: NextRequest) {
       activeGrantsCount: store.grants.filter((g) => g.status === 'active').length,
       totalCasesMetadataOnly: store.cases.length,
     },
+    analytics,
+    notifications,
+    knowledgeSources: store.knowledgeSources,
+    adminSettings: store.adminSettings,
     lawPacks: store.lawPacks,
     orgVerifications: store.orgVerifications,
     incidents: store.incidents,
@@ -74,7 +88,7 @@ export async function GET(req: NextRequest) {
     auditLogs: store.auditLogs,
     aiObservability: {
       promptVersion: PROMPT_REGISTRY_VERSION,
-      telemetry: getAiTelemetrySummary(),
+      telemetry,
       cacheStats: getAiResponseCache().getStats(),
     },
   });
@@ -312,6 +326,67 @@ export async function PATCH(req: NextRequest) {
       detail: `Thêm kênh ${channel.countryCode} · ${channel.phone}.`,
     });
     return jsonResponse({ channel }, 201);
+  }
+
+  if (action === 'add-law-source') {
+    const title = sanitizePlainText(String(body.title ?? ''), 140);
+    const authority = sanitizePlainText(String(body.authority ?? ''), 120);
+    const countryCode = sanitizePlainText(String(body.countryCode ?? 'TW'), 6).toUpperCase();
+    const url = sanitizePlainText(String(body.url ?? ''), 220);
+    if (!title || !authority || !/^[A-Z]{2,3}$/.test(countryCode)) {
+      return jsonResponse({ error: 'Nhập đầy đủ tên nguồn luật, cơ quan ban hành và mã quốc gia.' }, 400);
+    }
+    if (url && !isSafeUrl(url)) {
+      return jsonResponse({ error: 'URL nguồn luật phải bắt đầu bằng https:// hoặc http://.' }, 400);
+    }
+    const source: KnowledgeSourceRecord = {
+      id: `ks-${countryCode.toLowerCase()}-${crypto.randomBytes(2).toString('hex')}`,
+      countryCode,
+      title,
+      authority,
+      url: url || 'https://law.moj.gov.tw',
+      lastSyncedAt: new Date().toISOString().slice(0, 10),
+      status: 'pending_review',
+      rulesIndexed: 0,
+    };
+    store.knowledgeSources.unshift(source);
+    recordAudit(store, {
+      actorId: session.sub,
+      actorRole: 'admin',
+      action: 'Thêm nguồn luật chính thống',
+      target: `${source.countryCode} · ${source.title}`,
+      outcome: 'allowed',
+      detail: `Cơ quan: ${source.authority}.`,
+    });
+    return jsonResponse({ source }, 201);
+  }
+
+  if (action === 'update-settings') {
+    const retention = Math.round(Number(body.auditRetentionDays ?? store.adminSettings.auditRetentionDays));
+    const sessionMins = Math.round(Number(body.defaultSessionMinutes ?? store.adminSettings.defaultSessionMinutes));
+    if (!Number.isFinite(retention) || retention < 30 || retention > 3650) {
+      return jsonResponse({ error: 'Thời gian lưu nhật ký kiểm toán phải từ 30 đến 3650 ngày.' }, 400);
+    }
+    if (!Number.isFinite(sessionMins) || sessionMins < 15 || sessionMins > 1440) {
+      return jsonResponse({ error: 'Thời hạn phiên đăng nhập phải từ 15 đến 1440 phút.' }, 400);
+    }
+    store.adminSettings = {
+      maintenanceMode: Boolean(body.maintenanceMode),
+      auditRetentionDays: retention,
+      strictSodEnabled: body.strictSodEnabled !== false,
+      autoCachePurgeOnPublish: body.autoCachePurgeOnPublish !== false,
+      defaultSessionMinutes: sessionMins,
+    };
+    saveServerStoreSnapshot(store);
+    recordAudit(store, {
+      actorId: session.sub,
+      actorRole: 'admin',
+      action: 'Cập nhật cấu hình hệ thống Z3',
+      target: 'adminSettings',
+      outcome: 'allowed',
+      detail: `Audit ${retention}d · Session ${sessionMins}m · SoD=${store.adminSettings.strictSodEnabled}.`,
+    });
+    return jsonResponse({ adminSettings: store.adminSettings });
   }
 
   return jsonResponse({ error: 'Hành động quản trị không được hỗ trợ.' }, 400);

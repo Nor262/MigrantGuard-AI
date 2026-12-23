@@ -13,6 +13,8 @@ import {
 } from '@/lib/security';
 import {
   authorizeCaseAccess,
+  buildSpecialistNotifications,
+  computeSpecialistAnalytics,
   getServerStore,
   isGrantActiveNow,
   recordAudit,
@@ -82,9 +84,28 @@ export async function GET(req: NextRequest) {
         }).length
       : 0;
 
+  const analytics =
+    session.role === 'specialist'
+      ? computeSpecialistAnalytics(store, visibleCases, revokedOrExpiredCount)
+      : undefined;
+
+  const notifications =
+    session.role === 'specialist'
+      ? buildSpecialistNotifications(visibleCases, revokedOrExpiredCount)
+      : undefined;
+
+  // For specialist RCN review, derive milestones ONLY from the first authorized case's worker workspace (never raw PII)
+  const rcnMilestones =
+    session.role === 'specialist' && visibleCases.length > 0
+      ? (store.workerWorkspaces.get(visibleCases[0].ownerId)?.rcnMilestones ?? [])
+      : [];
+
   return jsonResponse({
     cases: visibleCases,
     revokedOrExpiredCount,
+    analytics,
+    notifications,
+    rcnMilestones,
   });
 }
 

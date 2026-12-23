@@ -10,7 +10,6 @@ import {
   FileText,
   Globe,
   ShieldCheck,
-  Smartphone,
   Wallet,
 } from 'lucide-react';
 import { useI18n } from '@/components/i18n/I18nProvider';
@@ -34,7 +33,6 @@ interface LandingPageProps {
   onOpenLogin: () => void;
   onOpenLocalWorker: () => void;
   onOpenPrivilegedAuth: (role: 'specialist' | 'admin') => void;
-  onOpenMobilePreview: () => void;
   onNotify: (text: string, tone?: 'ok' | 'info' | 'warn') => void;
 }
 
@@ -47,7 +45,6 @@ export function LandingPage({
   onOpenLogin,
   onOpenLocalWorker,
   onOpenPrivilegedAuth,
-  onOpenMobilePreview,
   onNotify,
 }: LandingPageProps) {
   const { t, countryLabel } = useI18n();
@@ -831,7 +828,7 @@ export function LandingPage({
               <div className="flex flex-wrap gap-3 mt-7">
                 <button
                   type="button"
-                  onClick={onOpenMobilePreview}
+                  onClick={onStartSignup}
                   className="inline-flex flex-col items-start bg-black text-white border border-white/30 rounded-[16px] px-5 py-2.5 min-w-[164px] hover:bg-black/85 transition"
                 >
                   <small className="text-[10.5px] opacity-80">{t('mobileDownloadOn')}</small>
@@ -839,7 +836,7 @@ export function LandingPage({
                 </button>
                 <button
                   type="button"
-                  onClick={onOpenMobilePreview}
+                  onClick={onStartSignup}
                   className="inline-flex flex-col items-start bg-black text-white border border-white/30 rounded-[16px] px-5 py-2.5 min-w-[164px] hover:bg-black/85 transition"
                 >
                   <small className="text-[10.5px] opacity-80">{t('mobileDownloadOn')}</small>
@@ -847,11 +844,11 @@ export function LandingPage({
                 </button>
                 <button
                   type="button"
-                  onClick={onOpenMobilePreview}
+                  onClick={onOpenLocalWorker}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-[16px] bg-white/15 border border-white/25 text-white text-sm font-semibold hover:bg-white/25 transition"
                 >
-                  <Smartphone size={16} aria-hidden="true" />
-                  <span>{t('mobileShowcaseBtn')}</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                  <span>{t('heroCtaPrimary')}</span>
                 </button>
               </div>
             </div>
