@@ -14,14 +14,14 @@
 - [x] **T009**: Run `npx --yes tsx --test lib/*.test.ts` and verify 100% pass.
 
 ## Phase 3: Secure Server-Side API Routes (`app/api/*`)
-- [ ] **T010**: Build `lib/server-store.ts` (Z2/Z3 store with strict Admin-blindness to Z0 content and append-only audit trail) and `app/api/auth/route.ts`.
-- [ ] **T011**: Build `app/api/grants/route.ts`, `app/api/cases/route.ts`, `app/api/radar/route.ts`, `app/api/admin/route.ts`, and `app/api/agent/route.ts` (GuardProof + optional server-side Gemini `gemini-helium` phrasing).
+- [x] **T010**: Build `lib/server-store.ts` (Z2/Z3 store with strict Admin-blindness to Z0 content and append-only audit trail) and `app/api/auth/route.ts`.
+- [x] **T011**: Build `app/api/grants/route.ts`, `app/api/cases/route.ts`, `app/api/radar/route.ts`, `app/api/admin/route.ts`, and `app/api/agent/route.ts` (GuardProof + optional server-side Gemini `gemini-helium` phrasing).
 
 ## Phase 4: Modular UI Components & Complete Role Workspaces
-- [ ] **T012**: Build reusable UI primitives (`components/ui/BrandMark.tsx`, `Modal.tsx`, `Toast.tsx`, `StatusBadge.tsx`, `Charts.tsx`) and `components/landing/LandingPage.tsx` (13 sections).
-- [ ] **T013**: Build `components/auth/AuthFlow.tsx` (Web split-screen Auth + Local-only mode + 4-step signup + OTP + 12-word recovery + Passkey) and `components/mobile/MobileOnboardingPreview.tsx` (390×844 interactive app preview).
-- [ ] **T014**: Build `components/workspace/AppShell.tsx` and Worker Workspace (`WorkerWorkspace.tsx`, `WorkerLegalAndAgent.tsx`, `WorkerEvidenceAndFinance.tsx`).
-- [ ] **T015**: Build `components/workspace/SpecialistWorkspace.tsx`, `components/workspace/AdminWorkspace.tsx`, and wire root `app/page.tsx` (including `?autostart=1` and `?role=` test hooks).
+- [x] **T012**: Build reusable UI primitives (`components/ui/BrandMark.tsx`, `Modal.tsx`, `Toast.tsx`, `StatusBadge.tsx`, `Charts.tsx`) and `components/landing/LandingPage.tsx` (13 sections).
+- [x] **T013**: Build `components/auth/AuthFlow.tsx` (Web split-screen Auth + Local-only mode + 4-step signup + OTP + 12-word recovery + Passkey) and `components/mobile/MobileOnboardingPreview.tsx` (390×844 interactive app preview).
+- [x] **T014**: Build `components/workspace/AppShell.tsx` and Worker Workspace (`WorkerWorkspace.tsx`, `WorkerLegalAndAgent.tsx`, `WorkerEvidenceAndFinance.tsx`).
+- [x] **T015**: Build `components/workspace/SpecialistWorkspace.tsx`, `components/workspace/AdminWorkspace.tsx`, and wire root `app/page.tsx` (including `?autostart=1` and `?role=` test hooks).
 
 ## Phase 5: Security Audit, Ponytail Audit & Ultra-Mode Browser Verification
-- [ ] **T016**: Execute Cloudflare Security Audit + Ponytail Audit across all files, patch any findings in-place, write `.specify/specs/001-migrantguard-ai/security-and-ponytail-audit.md` and `walkthrough.md`, verify via unit tests + Playwright browser rounds (desktop + mobile) + `compile_applet` + `lint_applet`.
+- [x] **T016**: Execute Cloudflare Security Audit + Ponytail Audit across all files, patch any findings in-place, write `.specify/specs/001-migrantguard-ai/security-and-ponytail-audit.md` and `walkthrough.md`, verify via unit tests + Playwright browser rounds (desktop + mobile) + `compile_applet` + `lint_applet`.
