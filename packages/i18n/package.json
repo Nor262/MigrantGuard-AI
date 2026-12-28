@@ -1,0 +1,30 @@
+{
+  "name": "@migrantguard/i18n",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint src"
+  },
+  "devDependencies": {
+    "@migrantguard/config": "workspace:*",
+    "@types/node": "^22.20.8",
+    "eslint": "9.39.1",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "i18next": "^27.2.16",
+    "i18next-icu": "^2.7.1",
+    "intl-messageformat": "^13.0.0"
+  }
+}
