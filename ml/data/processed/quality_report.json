@@ -1,0 +1,32 @@
+{
+  "source": "https://law.moj.gov.tw/api (Laws & Regulations Database, R.O.C. Taiwan)",
+  "licence": "Not subject to copyright: Copyright Act art. 9 (statutes, regulations, official translations)",
+  "source_updated": "2026/12/11 上午 12:00:00",
+  "raw_sha256": {
+    "ChLaw.zip": "7e67cd6b5957b051e8fc802da84a18afb759b81b5161df26b8a495825e14afb5",
+    "ChOrder.zip": "88277517947d01e655e22e22c769cbcd3bcf678b16a7485194e068fa5f65a20d",
+    "EnLaw.zip": "18ea4f036b2244b03166b065cccfb27170cba4e709f0f30010ccb569ec9ed8a7",
+    "EnOrder.zip": "bfc9afbdaed71157b24bd7e1d91c13df126cc05fe97094f4742a4dbecef7601d"
+  },
+  "labour_laws": 291,
+  "articles": 7854,
+  "duplicate_ids_dropped": 0,
+  "articles_with_english": 4350,
+  "zh_length_median": 94.0,
+  "zh_length_max": 1907,
+  "pairs": {
+    "train": 3523,
+    "valid": 321,
+    "test": 504
+  },
+  "held_out_laws": [
+    "勞動基準法",
+    "勞動基準法施行細則",
+    "勞工退休金條例",
+    "外國人從事就業服務法第四十六條第一項第八款至第十款工作資格及審查標準",
+    "就業服務法",
+    "性別平等工作法",
+    "雇主聘僱外國人許可及管理辦法"
+  ],
+  "law_leakage_between_train_and_test": []
+}

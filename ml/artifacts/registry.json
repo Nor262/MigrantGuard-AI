@@ -1,0 +1,11 @@
+{
+  "version": "e5-small-twlabour-q-fb2a950cb27a",
+  "model": "artifacts/e5-small-twlabour-q",
+  "kind": "fine-tuned from intfloat/multilingual-e5-small",
+  "threshold": 0.5279,
+  "files": {
+    "artifacts/e5-small-twlabour-q/model.safetensors": "31cce62d1d76f2c6bbc95badccc72a340375dedc3714063c19fe937ffbb95a43",
+    "artifacts/fields-small/model.safetensors": "a7593ed4575f1d9f944b5f013b5551247795f6929ed21e06683112e225c9e156",
+    "data/external/models/gliner-pii/pytorch_model.bin": "3003753fba99e40645cf088c7367a2c6211fc174897dc64f1f9c147c29d18d2d"
+  }
+}

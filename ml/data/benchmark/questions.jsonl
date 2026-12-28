@@ -1,0 +1,56 @@
+{"query": "Công ty có được giữ hộ chiếu của người lao động nước ngoài không?", "lang": "vi", "gold": ["N0090001:57"]}
+{"query": "Can my employer keep my passport?", "lang": "en", "gold": ["N0090001:57"]}
+{"query": "Tiền làm thêm giờ được tính thế nào?", "lang": "vi", "gold": ["N0030001:24"]}
+{"query": "How is overtime pay calculated?", "lang": "en", "gold": ["N0030001:24"]}
+{"query": "Một tháng được làm thêm tối đa bao nhiêu giờ?", "lang": "vi", "gold": ["N0030001:32"]}
+{"query": "What is the monthly limit on overtime hours?", "lang": "en", "gold": ["N0030001:32"]}
+{"query": "Mỗi ngày và mỗi tuần làm việc bình thường tối đa bao nhiêu giờ?", "lang": "vi", "gold": ["N0030001:30"]}
+{"query": "What are the maximum regular working hours per day and week?", "lang": "en", "gold": ["N0030001:30"]}
+{"query": "Làm liên tục mấy tiếng thì được nghỉ giải lao?", "lang": "vi", "gold": ["N0030001:35"]}
+{"query": "After how many continuous hours do I get a break?", "lang": "en", "gold": ["N0030001:35"]}
+{"query": "Một tuần được nghỉ mấy ngày?", "lang": "vi", "gold": ["N0030001:36"]}
+{"query": "How many days off do workers get every week?", "lang": "en", "gold": ["N0030001:36"]}
+{"query": "Làm một thời gian thì được nghỉ phép năm bao nhiêu ngày?", "lang": "vi", "gold": ["N0030001:38"]}
+{"query": "How much annual leave do I get?", "lang": "en", "gold": ["N0030001:38"]}
+{"query": "Chủ có được trừ lương trước để phạt vi phạm hợp đồng không?", "lang": "vi", "gold": ["N0030001:26"]}
+{"query": "Can wages be deducted in advance as a penalty for breaking the contract?", "lang": "en", "gold": ["N0030001:26"]}
+{"query": "Lương phải được trả mấy lần một tháng?", "lang": "vi", "gold": ["N0030001:23"]}
+{"query": "How often must wages be paid?", "lang": "en", "gold": ["N0030001:23"]}
+{"query": "Lương có bắt buộc trả bằng tiền không?", "lang": "vi", "gold": ["N0030001:22"]}
+{"query": "Must wages be paid in legal currency?", "lang": "en", "gold": ["N0030001:22"]}
+{"query": "Người lao động được nghỉ việc ngay không cần báo trước trong trường hợp nào?", "lang": "vi", "gold": ["N0030001:14"]}
+{"query": "When can a worker quit without notice?", "lang": "en", "gold": ["N0030001:14"]}
+{"query": "Công ty muốn cho nghỉ việc phải báo trước bao nhiêu ngày?", "lang": "vi", "gold": ["N0030001:16"]}
+{"query": "How much notice must an employer give before terminating me?", "lang": "en", "gold": ["N0030001:16"]}
+{"query": "Bị cho nghỉ việc thì được trợ cấp thôi việc bao nhiêu?", "lang": "vi", "gold": ["N0030001:17"]}
+{"query": "How much severance pay am I entitled to?", "lang": "en", "gold": ["N0030001:17"]}
+{"query": "Công ty được sa thải người lao động vì những lý do nào?", "lang": "vi", "gold": ["N0030001:11"]}
+{"query": "For what reasons may an employer terminate a contract with notice?", "lang": "en", "gold": ["N0030001:11"]}
+{"query": "Nghỉ việc rồi công ty có phải cấp giấy xác nhận làm việc không?", "lang": "vi", "gold": ["N0030001:19"]}
+{"query": "Can the employer refuse to give me a certificate of employment after I leave?", "lang": "en", "gold": ["N0030001:19"]}
+{"query": "Lao động nữ được nghỉ thai sản bao lâu?", "lang": "vi", "gold": ["N0030001:50", "N0030014:15"]}
+{"query": "How long is maternity leave?", "lang": "en", "gold": ["N0030001:50", "N0030014:15"]}
+{"query": "Bị tai nạn lao động thì chủ phải bồi thường gì?", "lang": "vi", "gold": ["N0030001:59"]}
+{"query": "What compensation is owed for an occupational accident?", "lang": "en", "gold": ["N0030001:59"]}
+{"query": "Tố cáo công ty vi phạm luật lao động có bị đuổi việc không?", "lang": "vi", "gold": ["N0030001:74"]}
+{"query": "Am I protected if I report my employer for breaking labour law?", "lang": "en", "gold": ["N0030001:74"]}
+{"query": "Công ty môi giới bị cấm làm những gì?", "lang": "vi", "gold": ["N0090001:40"]}
+{"query": "What are private employment agencies forbidden to do?", "lang": "en", "gold": ["N0090001:40"]}
+{"query": "Lao động nước ngoài muốn đổi chủ thì được trong trường hợp nào?", "lang": "vi", "gold": ["N0090001:59"]}
+{"query": "When can a foreign worker transfer to a new employer?", "lang": "en", "gold": ["N0090001:59"]}
+{"query": "Giấy phép lao động cho người nước ngoài có thời hạn bao lâu?", "lang": "vi", "gold": ["N0090001:52"]}
+{"query": "How long does a foreign worker's employment permit last?", "lang": "en", "gold": ["N0090001:52"]}
+{"query": "Khi nào giấy phép làm việc của lao động nước ngoài bị hủy?", "lang": "vi", "gold": ["N0090001:73"]}
+{"query": "When is a foreign worker's employment permit annulled?", "lang": "en", "gold": ["N0090001:73"]}
+{"query": "Phân biệt đối xử khi tuyển dụng vì giới tính có bị cấm không?", "lang": "vi", "gold": ["N0030014:7", "N0090001:5"]}
+{"query": "Is gender discrimination in hiring prohibited?", "lang": "en", "gold": ["N0030014:7", "N0090001:5"]}
+{"query": "Công ty phải làm gì để phòng chống quấy rối tình dục?", "lang": "vi", "gold": ["N0030014:13"]}
+{"query": "What must an employer do to prevent sexual harassment?", "lang": "en", "gold": ["N0030014:13"]}
+{"query": "Đến kỳ kinh nguyệt có được xin nghỉ không?", "lang": "vi", "gold": ["N0030014:14"]}
+{"query": "Can I take menstrual leave?", "lang": "en", "gold": ["N0030014:14"]}
+{"query": "Có được xin nghỉ không lương để chăm con nhỏ không?", "lang": "vi", "gold": ["N0030014:16"]}
+{"query": "Can I take unpaid parental leave?", "lang": "en", "gold": ["N0030014:16"]}
+{"query": "Chủ phải đóng quỹ hưu trí cho tôi bao nhiêu phần trăm lương?", "lang": "vi", "gold": ["N0030020:14"]}
+{"query": "What percentage of my wage must the employer contribute to my pension?", "lang": "en", "gold": ["N0030020:14"]}
+{"query": "Bị ốm thì được nghỉ bệnh bao nhiêu ngày?", "lang": "vi", "gold": ["N0030006:4"]}
+{"query": "How many days of sick leave can a worker take?", "lang": "en", "gold": ["N0030006:4"]}
