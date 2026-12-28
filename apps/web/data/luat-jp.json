@@ -1,0 +1,62 @@
+[
+  {
+    "id": "jp-min-wage-2026",
+    "country": "Nhật Bản",
+    "topic": "Lương tối thiểu",
+    "title": "Lương tối thiểu theo giờ năm tài chính 2026",
+    "summary": "Chủ phải trả ít nhất bằng mức lương tối thiểu; điều khoản hợp đồng thấp hơn thì phần đó vô hiệu và áp dụng mức tối thiểu. Mức theo tỉnh (yên/giờ): Hokkaido 1131, Aomori 1090, Iwate 1090, Miyagi 1098, Akita 1090, Yamagata 1092, Fukushima 1094, Ibaraki 1136, Tochigi 1125, Gunma 1120, Saitama 1196, Chiba 1195, Tokyo 1280, Kanagawa 1279, Niigata 1108, Toyama 1119, Ishikawa 1113, Fukui 1112, Yamanashi 1113, Nagano 1117, Gifu 1121, Shizuoka 1154, Aichi 1195, Mie 1143, Shiga 1136, Kyoto 1180, Osaka 1231, Hyogo 1172, Nara 1107, Wakayama 1101, Tottori 1090, Shimane 1092, Okayama 1104, Hiroshima 1141, Yamaguchi 1101, Tokushima 1103, Kagawa 1092, Ehime 1093, Kochi 1086, Fukuoka 1114, Saga 1095, Nagasaki 1087, Kumamoto 1092, Oita 1096, Miyazaki 1085, Kagoshima 1090, Okinawa 1086. Bình quân cả nước 1177. Ngày áp dụng mỗi tỉnh khác nhau, từ 01/10/2026 đến 02/12/2026.",
+    "source": "Luật Lương tối thiểu (最低賃金法) Điều 4; Bộ Y tế, Lao động và Phúc lợi Nhật, 令和8年度地域別最低賃金全国一覧 (mhlw.go.jp/content/11200000/001753404.pdf)",
+    "effective": "02/12/2026",
+    "status": "Chờ duyệt"
+  },
+  {
+    "id": "jp-overtime",
+    "country": "Nhật Bản",
+    "topic": "Làm thêm giờ",
+    "title": "Giờ làm chuẩn và phụ trội làm thêm",
+    "summary": "Giờ làm chuẩn không quá 40 giờ mỗi tuần và 8 giờ mỗi ngày, không kể giờ nghỉ. Làm thêm giờ hoặc làm ngày nghỉ phải được trả phụ trội theo tỷ lệ do nghị định quy định, trong khoảng 25% đến 50%. Phần làm thêm quá 60 giờ một tháng: phụ trội ít nhất 50%. Làm đêm từ 22 giờ đến 5 giờ: phụ trội ít nhất 25%. Một số chế độ giờ làm linh hoạt có quy định riêng.",
+    "source": "Luật Tiêu chuẩn Lao động (労働基準法) Điều 32 và Điều 37",
+    "effective": "01/04/2023",
+    "status": "Chờ duyệt"
+  },
+  {
+    "id": "jp-deduction",
+    "country": "Nhật Bản",
+    "topic": "Khấu trừ chỗ ở",
+    "title": "Trả đủ lương, hạn chế khấu trừ",
+    "summary": "Lương phải trả bằng tiền, trực tiếp cho người lao động, đủ toàn bộ, ít nhất mỗi tháng một lần vào ngày cố định. Chỉ được khấu trừ (kể cả tiền chỗ ở) khi pháp luật quy định hoặc có thỏa thuận bằng văn bản với đại diện người lao động.",
+    "source": "Luật Tiêu chuẩn Lao động (労働基準法) Điều 24",
+    "effective": "01/09/1947",
+    "status": "Chờ duyệt"
+  },
+  {
+    "id": "jp-intermediary",
+    "country": "Nhật Bản",
+    "topic": "Phí môi giới",
+    "title": "Cấm trục lợi trung gian từ việc làm của người khác",
+    "summary": "Không ai được coi việc can thiệp vào quan hệ việc làm của người khác là nghề để kiếm lợi, trừ trường hợp pháp luật cho phép. Điều này không tự quyết định khoản phí đã trả ở nước đi là hợp pháp hay không; hãy giữ biên lai và hỏi chuyên viên.",
+    "source": "Luật Tiêu chuẩn Lao động (労働基準法) Điều 6",
+    "effective": "01/09/1947",
+    "status": "Chờ duyệt"
+  },
+  {
+    "id": "jp-passport",
+    "country": "Nhật Bản",
+    "topic": "Giữ giấy tờ",
+    "title": "Không được giữ hộ chiếu, thẻ lưu trú của thực tập sinh kỹ năng",
+    "summary": "Đơn vị tiếp nhận thực tập, tổ chức giám sát và người của họ không được giữ hộ chiếu hoặc thẻ lưu trú của thực tập sinh kỹ năng, và không được hạn chế bất hợp lý việc đi lại hay đời sống riêng. Quy định này dành cho thực tập sinh kỹ năng; diện cư trú khác cần hỏi chuyên viên.",
+    "source": "Luật Thực tập kỹ năng (外国人の技能実習の適正な実施及び技能実習生の保護に関する法律) Điều 48",
+    "effective": "01/11/2017",
+    "status": "Chờ duyệt"
+  },
+  {
+    "id": "jp-dismissal-notice",
+    "country": "Nhật Bản",
+    "topic": "Thời hạn báo trước",
+    "title": "Chủ sa thải phải báo trước 30 ngày",
+    "summary": "Chủ muốn sa thải phải báo trước ít nhất 30 ngày; không báo thì phải trả ít nhất 30 ngày lương bình quân. Trả lương bình quân bao nhiêu ngày thì rút ngắn được bấy nhiêu ngày báo trước. Ngoại lệ: không thể tiếp tục kinh doanh do thiên tai hoặc lý do bất khả kháng, hoặc sa thải do lỗi của người lao động. Điều này nói về chủ sa thải, không phải người lao động tự xin nghỉ.",
+    "source": "Luật Tiêu chuẩn Lao động (労働基準法) Điều 20",
+    "effective": "01/09/1947",
+    "status": "Chờ duyệt"
+  }
+]
