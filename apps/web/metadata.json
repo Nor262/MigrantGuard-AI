@@ -1,0 +1,6 @@
+{
+  "name": "MigrantGuard AI",
+  "description": "Nền tảng trí tuệ quyền lao động xuyên biên giới, đối chiếu lương 4 nguồn bằng chứng và kho lưu trữ cục bộ bảo vệ người lao động di cư.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
