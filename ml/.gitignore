@@ -1,0 +1,13 @@
+.venv/
+data/raw/
+artifacts/**/*.safetensors
+artifacts/**/*.bin
+artifacts/**/*.pt
+artifacts/**/checkpoint-*/
+__pycache__/
+logs/
+artifacts/checkpoints/
+artifacts/index.npy
+data/external/
+handoff/
+handoff.zip
