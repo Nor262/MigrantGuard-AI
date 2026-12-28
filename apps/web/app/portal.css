@@ -1,0 +1,317 @@
+/* Portal controls and motion, after the design canvas (.btn, .lang, .main::before, .tt). */
+
+/* Waves behind the top of the workspace. No z-index on the parent: dialogs live inside it. */
+.mg-wave-top {
+  position: relative;
+  /* Without it the wave sits behind the page's own background and never shows. */
+  isolation: isolate;
+}
+.mg-wave-top::before {
+  content: '';
+  position: absolute;
+  inset: -68px 0 auto;
+  height: 298px;
+  z-index: -1;
+  pointer-events: none;
+  background: url('/mg-wave-canvas.svg') repeat-x top left / 640px 220px;
+  mask-image: linear-gradient(#000 35%, transparent);
+}
+
+.mg-btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #5b84bf, #7e8fd0);
+  color: #fff;
+  box-shadow:
+    0 8px 18px -10px rgba(43, 66, 120, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.mg-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -60%;
+  width: 40%;
+  transform: skewX(-20deg);
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transition: left 0.5s ease;
+  pointer-events: none;
+}
+.mg-btn:hover::after {
+  left: 130%;
+}
+.mg-press {
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease,
+    filter 0.2s ease;
+}
+.mg-press:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.mg-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Cards only deepen their shadow: a transform would trap the dialogs opened inside them. */
+.mg-card {
+  transition: box-shadow 0.25s ease;
+}
+.mg-card:hover {
+  box-shadow:
+    0 2px 4px rgba(15, 26, 51, 0.05),
+    0 26px 52px -24px rgba(15, 26, 51, 0.3);
+}
+.mg-row {
+  transition: background-color 0.15s ease;
+}
+.mg-row:hover {
+  background: #f6f8fc;
+}
+
+.mg-field {
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.2s ease;
+}
+.mg-field:hover {
+  border-color: #afc0e0;
+}
+.mg-field:focus {
+  border-color: #5b84bf;
+  box-shadow: 0 0 0 4px rgba(91, 132, 191, 0.16);
+}
+.mg-field::file-selector-button {
+  margin-right: 10px;
+  border: 0;
+  border-radius: 9px;
+  padding: 4px 10px;
+  background: #dcebfa;
+  color: #2f5a94;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Selects. Browsers without the customisable select keep the native list under a styled control. */
+.mg-select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 32px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235E6B8C' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
+}
+@supports (appearance: base-select) {
+  .mg-select {
+    appearance: base-select;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-right: 10px;
+    background-image: none;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .mg-select::picker(select) {
+    appearance: base-select;
+    margin-top: 6px;
+    min-width: max(anchor-size(width), 160px);
+    max-height: min(320px, 60vh);
+    padding: 6px;
+    border: 1px solid #e2e8f4;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 24px 50px -18px rgba(43, 54, 86, 0.4);
+    opacity: 0;
+    translate: 0 -6px;
+    transition:
+      opacity 0.16s ease,
+      translate 0.16s ease,
+      display 0.16s allow-discrete,
+      overlay 0.16s allow-discrete;
+  }
+  .mg-select:open::picker(select) {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    .mg-select:open::picker(select) {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+  .mg-select::picker-icon {
+    content: '';
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin: -3px 2px 0 auto;
+    border-right: 2px solid #5e6b8c;
+    border-bottom: 2px solid #5e6b8c;
+    rotate: 45deg;
+    transition: rotate 0.2s ease;
+  }
+  .mg-select:open::picker-icon {
+    rotate: 225deg;
+  }
+  .mg-select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #33405e;
+    cursor: pointer;
+  }
+  .mg-select option:hover,
+  .mg-select option:focus-visible {
+    background: #f1f5fc;
+    outline: none;
+  }
+  .mg-select option:checked {
+    background: #eaf1fc;
+    color: #2f5a94;
+    font-weight: 700;
+  }
+  .mg-select option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
+}
+
+/* One arrival per screen. "backwards" leaves no transform behind. */
+@keyframes mg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes mg-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes mg-reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+.mg-rise {
+  animation: mg-rise 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.mg-rise:nth-child(2) {
+  animation-delay: 0.05s;
+}
+.mg-rise:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.mg-rise:nth-child(n + 4) {
+  animation-delay: 0.15s;
+}
+.mg-grow {
+  transform-origin: bottom;
+  animation: mg-grow 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.mg-reveal {
+  transform-origin: center;
+  animation: mg-reveal 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-rise,
+  .mg-grow,
+  .mg-reveal {
+    animation: none;
+  }
+  .mg-btn::after {
+    display: none;
+  }
+}
+
+/* Markdown inside a chat message. */
+.mg-md {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.mg-md > * + * {
+  margin-top: 0.6em;
+}
+.mg-md :is(h1, h2, h3, h4) {
+  font-weight: 700;
+  line-height: 1.35;
+}
+.mg-md h1 {
+  font-size: 1.15em;
+}
+.mg-md h2 {
+  font-size: 1.08em;
+}
+.mg-md :is(ul, ol) {
+  padding-left: 1.35em;
+}
+.mg-md ul {
+  list-style: disc;
+}
+.mg-md ol {
+  list-style: decimal;
+}
+.mg-md li + li {
+  margin-top: 0.25em;
+}
+.mg-md li > :is(ul, ol) {
+  margin-top: 0.25em;
+}
+.mg-md strong {
+  font-weight: 700;
+}
+.mg-md a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.mg-md blockquote {
+  border-left: 3px solid #8fa8d8;
+  padding-left: 0.75em;
+  opacity: 0.9;
+}
+.mg-md code {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 0.9em;
+  background: rgb(91 132 191 / 0.14);
+  border-radius: 5px;
+  padding: 0.08em 0.35em;
+}
+.mg-md pre {
+  overflow-x: auto;
+  background: rgb(91 132 191 / 0.1);
+  border-radius: 10px;
+  padding: 0.7em 0.9em;
+}
+.mg-md pre code {
+  background: none;
+  padding: 0;
+}
+.mg-md-scroll,
+.mg-md .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.mg-md table {
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+.mg-md :is(th, td) {
+  border: 1px solid rgb(91 132 191 / 0.3);
+  padding: 0.3em 0.7em;
+  text-align: left;
+}
+.mg-md th {
+  font-weight: 700;
+  background: rgb(91 132 191 / 0.1);
+}

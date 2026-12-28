@@ -1,0 +1,529 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@migrantguard/ui-tokens/tokens.css';
+@import './portal.css';
+@import './auth.css';
+@import './dark.css';
+
+/* The families layout.tsx loads; without these every font utility falls back to the system font. */
+:root {
+  --font-bricolage: 'Bricolage Grotesque';
+  --font-be-vietnam: 'Be Vietnam Pro';
+  --font-jetbrains: 'JetBrains Mono';
+  --font-noto-thai: 'Noto Sans Thai';
+  --font-noto-myanmar: 'Noto Sans Myanmar';
+  --font-noto-khmer: 'Noto Sans Khmer';
+  --font-noto-devanagari: 'Noto Sans Devanagari';
+}
+
+@theme inline {
+  --font-display:
+    var(--font-bricolage), var(--font-be-vietnam), var(--font-noto-thai), var(--font-noto-myanmar),
+    var(--font-noto-khmer), var(--font-noto-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    var(--font-be-vietnam), var(--font-noto-thai), var(--font-noto-myanmar), var(--font-noto-khmer),
+    var(--font-noto-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+}
+
+/*
+ * Typography scale: every screen is built from these dozen components (BlockView, Card, Kpis,
+ * ChartView, TableView, Chat, states, Modal), so a size declared here reaches every route.
+ * Pick the closest step instead of a one-off text-[Npx]; add a step here before a new one.
+ */
+@utility mg-text-page-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.42rem + 0.4vw, 1.875rem); /* 24px → 30px */
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+@utility mg-text-section-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.125rem, 1.1rem + 0.1vw, 1.25rem); /* 18px → 20px */
+  font-weight: 700;
+  line-height: 1.3;
+}
+@utility mg-text-card-title {
+  font-family: var(--font-display);
+  font-size: 0.9375rem; /* 15px */
+  font-weight: 600;
+  line-height: 1.35;
+}
+/* Font size is left to the caller: a figure reads at the full 24px → 30px, a stand-in word such as
+   "Chưa ghi nhận" at a calmer size (see Kpis.tsx), both the same weight and letter-spacing. */
+@utility mg-text-kpi-value {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+@utility mg-text-kpi-label {
+  font-size: 0.75rem; /* 12px */
+  font-weight: 600;
+  line-height: 1.3;
+}
+@utility mg-text-table-head {
+  font-size: 0.8125rem; /* 13px */
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+@utility mg-text-body {
+  font-size: 0.875rem; /* 14px */
+  font-weight: 400;
+  line-height: 1.55;
+}
+@utility mg-text-table-cell {
+  font-size: 0.875rem; /* 14px */
+  font-weight: 400;
+  line-height: 1.45;
+}
+@utility mg-text-label {
+  font-size: 0.8125rem; /* 13px */
+  font-weight: 600;
+  line-height: 1.3;
+}
+@utility mg-text-helper {
+  font-size: 0.75rem; /* 12px */
+  font-weight: 400;
+  line-height: 1.45;
+}
+@utility mg-text-caption {
+  font-size: 0.6875rem; /* 11px */
+  font-weight: 500;
+  line-height: 1.3;
+}
+@utility mg-text-button {
+  font-size: 0.8125rem; /* 13px */
+  font-weight: 600;
+  line-height: 1;
+}
+@utility mg-text-badge {
+  font-size: 0.75rem; /* 12px */
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+@keyframes mg-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes mg-drift {
+  0% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  100% {
+    transform: translate(50px, 36px) scale(1.12);
+  }
+}
+
+@keyframes mg-shine {
+  0%,
+  70% {
+    left: -60%;
+  }
+  100% {
+    left: 130%;
+  }
+}
+
+@keyframes mg-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.mg-animate-float {
+  animation: mg-float 7s ease-in-out infinite;
+}
+
+.mg-animate-float-card {
+  animation: mg-float 6s ease-in-out infinite;
+}
+
+.mg-animate-float-delayed {
+  animation: mg-float 6s ease-in-out -2s infinite;
+}
+
+.mg-animate-float-delayed-2 {
+  animation: mg-float 6s ease-in-out -4s infinite;
+}
+
+.mg-animate-drift {
+  animation: mg-drift 14s ease-in-out infinite alternate;
+}
+
+.mg-animate-drift-2 {
+  animation: mg-drift 14s ease-in-out -5s infinite alternate;
+}
+
+.mg-animate-drift-3 {
+  animation: mg-drift 14s ease-in-out -9s infinite alternate;
+}
+
+.mg-animate-marquee {
+  animation: mg-marquee 34s linear infinite;
+}
+
+/* Primary dark gradient button with animated shine sweep (.b1) */
+.mg-btn-primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #2b3656, #46598c);
+  color: #ffffff;
+  box-shadow: 0 10px 24px -10px rgba(43, 54, 86, 0.7);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease;
+}
+
+.mg-btn-primary:hover {
+  box-shadow: 0 14px 30px -10px rgba(43, 54, 86, 0.8);
+  transform: translateY(-1px);
+}
+
+.mg-btn-primary:active {
+  transform: scale(0.97);
+}
+
+.mg-btn-primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-20deg);
+  animation: mg-shine 4.5s infinite;
+  pointer-events: none;
+}
+
+/* Hero H1 accent gradient (<em>có bằng chứng</em>) */
+.mg-h1-accent {
+  font-style: normal;
+  background: linear-gradient(100deg, #5b84bf, #d98ba6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Hero Vector Stage Card (.stage .stm) — true 1:1 square */
+.mg-stage-card {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(155deg, #ffffff 12%, #f4f8ff 100%);
+  border-radius: 36px;
+  box-shadow:
+    0 36px 76px -28px rgba(43, 54, 86, 0.32),
+    0 0 0 1px rgba(43, 54, 86, 0.05);
+  overflow: hidden;
+}
+
+.mg-stage-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url('/mg-wave-canvas.svg');
+  background-size: 600px 210px;
+  background-repeat: repeat;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.mg-stage-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Hero Floating Glass Cards (.gc2) */
+.mg-glass-float {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 50px -18px rgba(43, 54, 86, 0.48),
+    0 0 0 1px rgba(43, 54, 86, 0.06);
+}
+
+/* Marquee edge fade mask (.strip) */
+.mg-strip-mask {
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+/* Signature 640x220 multi-wave guilloche overlay for dark navy surfaces (.kp0, .dk, .al, .appb) */
+.mg-guilloche {
+  position: relative;
+  overflow: hidden;
+}
+
+.mg-guilloche::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url('/mg-wave-light.svg');
+  background-size: 700px 240px;
+  background-repeat: repeat;
+  background-position: center top;
+  opacity: 0.9;
+  z-index: 0;
+}
+
+.mg-guilloche > :not(.absolute) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Subtle top-band wave overlay for light #F3F6FC workspaces (.main, .scr) */
+.mg-wave-canvas {
+  position: relative;
+}
+
+.mg-wave-canvas::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 230px;
+  pointer-events: none;
+  background-image: url('/mg-wave-canvas.svg');
+  background-size: 640px 220px;
+  background-repeat: repeat-x;
+  -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
+  opacity: 0.9;
+  z-index: 0;
+}
+
+.mg-wave-canvas > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Design-reference Hero KPI Card (.kp0) */
+.mg-kpi-hero {
+  background: linear-gradient(140deg, #2b3656 0%, #46598c 68%, #8fb4df 135%);
+  box-shadow: 0 24px 50px -24px rgba(27, 42, 140, 0.7);
+}
+
+/* Design-reference Sidebar with bottom-right warm rose glow (.side) */
+.mg-sidebar-surface {
+  background: linear-gradient(185deg, #2b3656 0%, #343f5c 62%, #46567f 100%);
+  position: relative;
+}
+
+.mg-sidebar-surface::after {
+  content: '';
+  position: absolute;
+  bottom: -80px;
+  right: -60px;
+  width: 240px;
+  height: 240px;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgba(232, 188, 200, 0.3), transparent);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mg-sidebar-surface > * {
+  position: relative;
+  z-index: 1;
+}
+
+.mg-card-shadow {
+  box-shadow:
+    0 1px 2px rgba(15, 26, 51, 0.04),
+    0 18px 40px -22px rgba(15, 26, 51, 0.18);
+}
+
+.mg-btn-shadow {
+  box-shadow: 0 10px 24px -10px rgba(43, 54, 86, 0.58);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Improve line-height slightly for tall Indic/Southeast Asian scripts */
+html[lang='th'] body,
+html[lang='my'] body,
+html[lang='km'] body,
+html[lang='ne'] body {
+  line-height: 1.68;
+}
+
+/* Modern Web Guidance: native form accenting, stable scrollbars, and clear focus rings */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: #2b3656;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #5b84bf;
+  outline-offset: 2px;
+}
+
+.mg-scroll-region {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.mg-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.mg-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Modern Web Guidance: Top-layer <dialog> Navigation Drawer with @starting-style */
+.mg-drawer-dialog {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  inline-size: min(296px, 84dvw);
+  block-size: 100dvb;
+  max-inline-size: none;
+  max-block-size: none;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  overflow: visible;
+  transform: translateX(-100%);
+  opacity: 0;
+  transition:
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s ease,
+    overlay 0.24s allow-discrete,
+    display 0.24s allow-discrete;
+}
+
+.mg-drawer-dialog[open] {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+@starting-style {
+  .mg-drawer-dialog[open] {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+.mg-drawer-dialog::backdrop {
+  background: rgba(25, 34, 58, 0.56);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    overlay 0.24s allow-discrete,
+    display 0.24s allow-discrete;
+}
+
+.mg-drawer-dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .mg-drawer-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-animate-float,
+  .mg-animate-float-card,
+  .mg-animate-float-delayed,
+  .mg-animate-float-delayed-2,
+  .mg-animate-drift,
+  .mg-animate-drift-2,
+  .mg-animate-drift-3,
+  .mg-animate-marquee,
+  .mg-btn-primary::after {
+    animation: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Loading: shimmering outlines, a turning ring round the shield. */
+.mg-skel {
+  border-radius: 12px;
+  background: linear-gradient(100deg, #e6ecf7 30%, #f6f8fd 50%, #e6ecf7 70%) 0 0 / 300% 100%;
+  animation: mg-shimmer 1.4s linear infinite;
+}
+.mg-skel-dark {
+  background-image: linear-gradient(100deg, #ffffff14 30%, #ffffff30 50%, #ffffff14 70%);
+}
+.mg-ring {
+  background: conic-gradient(from 0deg, transparent 10%, #5b84bf 55%, #d98ba6 90%, transparent);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  animation: mg-turn 1.1s linear infinite;
+}
+.mg-breathe {
+  animation: mg-breathe 1.8s ease-in-out infinite;
+}
+@keyframes mg-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+@keyframes mg-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes mg-breathe {
+  50% {
+    transform: scale(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mg-skel,
+  .mg-ring,
+  .mg-breathe {
+    animation: none;
+  }
+}
+
+/* Dropdowns and pickers open with a short lift from their trigger. */
+.mg-pop {
+  animation: mg-pop 0.14s ease-out;
+}
+@keyframes mg-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mg-pop {
+    animation: none;
+  }
+}

@@ -1,0 +1,136 @@
+/* Dark theme: remaps the light palette the screens are written in. Only set inside the portal. */
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+html[data-theme='dark'] body {
+  background: #0f1526;
+  color: #e6eaf6;
+}
+html[data-theme='dark'] .bg-white {
+  background-color: #171f33;
+}
+html[data-theme='dark'] .bg-\[\#F3F6FC\] {
+  background-color: #0f1526;
+}
+html[data-theme='dark'] .bg-\[\#F8FAFE\],
+html[data-theme='dark'] .bg-\[\#EEF2FA\],
+html[data-theme='dark'] .bg-\[\#EEF1F7\],
+html[data-theme='dark'] .bg-\[\#E2E8F2\],
+html[data-theme='dark'] .bg-\[\#E8EDF6\],
+html[data-theme='dark'] .bg-\[\#EFF4FE\] {
+  background-color: #1c2540;
+}
+html[data-theme='dark'] .bg-\[\#2B3656\] {
+  background-color: #46598c;
+}
+html[data-theme='dark'] .text-\[\#2B3656\],
+html[data-theme='dark'] .text-\[\#26304D\],
+html[data-theme='dark'] .text-\[\#33405E\] {
+  color: #e6eaf6;
+}
+html[data-theme='dark'] .text-\[\#46567F\],
+html[data-theme='dark'] .text-\[\#5E6B8C\],
+html[data-theme='dark'] .text-\[\#6B7794\],
+html[data-theme='dark'] .text-\[\#7885A6\],
+html[data-theme='dark'] .text-\[\#5A6784\],
+html[data-theme='dark'] .text-\[\#6A7694\],
+html[data-theme='dark'] .text-\[\#7C89B4\] {
+  color: #a3aed0;
+}
+html[data-theme='dark'] .text-\[\#2F5A94\],
+html[data-theme='dark'] .text-\[\#3F6AAE\] {
+  color: #9dbcf0;
+}
+html[data-theme='dark'] .text-\[\#1F6F5C\],
+html[data-theme='dark'] .text-\[\#25775C\],
+html[data-theme='dark'] .text-\[\#2F8A6D\] {
+  color: #7fd4bb;
+}
+html[data-theme='dark'] .text-\[\#8A5200\],
+html[data-theme='dark'] .text-\[\#9A6A12\] {
+  color: #f0c172;
+}
+html[data-theme='dark'] .text-\[\#B03A55\],
+html[data-theme='dark'] .text-\[\#9B2C3F\] {
+  color: #f29cb0;
+}
+html[data-theme='dark'] .text-\[\#5B4A9E\] {
+  color: #c3b4f5;
+}
+html[data-theme='dark'] .border-\[\#E2E8F4\],
+html[data-theme='dark'] .border-\[\#E8EDF6\],
+html[data-theme='dark'] .border-\[\#E1E8F3\] {
+  border-color: #2a3555;
+}
+html[data-theme='dark'] .border-\[\#D5DDEC\],
+html[data-theme='dark'] .border-\[\#DDE4EF\],
+html[data-theme='dark'] .border-\[\#C9D2E6\] {
+  border-color: #35426a;
+}
+html[data-theme='dark'] .bg-\[\#EAF1FC\],
+html[data-theme='dark'] .bg-\[\#E3EEFB\] {
+  background-color: #1b2c4d;
+}
+html[data-theme='dark'] .bg-\[\#E3F5F0\],
+html[data-theme='dark'] .bg-\[\#E3F5EE\],
+html[data-theme='dark'] .bg-\[\#DDF3EA\] {
+  background-color: #16372f;
+}
+html[data-theme='dark'] .bg-\[\#FFF0D1\],
+html[data-theme='dark'] .bg-\[\#FCEBCF\] {
+  background-color: #3a2d14;
+}
+html[data-theme='dark'] .bg-\[\#FBE3E8\],
+html[data-theme='dark'] .bg-\[\#FDECEF\] {
+  background-color: #3b1e29;
+}
+html[data-theme='dark'] .bg-\[\#EFEAFB\] {
+  background-color: #2a2447;
+}
+html[data-theme='dark'] .bg-\[\#F3F6FC\]\/86 {
+  background-color: rgb(15 21 38 / 0.86);
+}
+html[data-theme='dark'] .divide-\[\#E2E8F4\] > :not(:last-child) {
+  border-color: #2a3555;
+}
+html[data-theme='dark'] .divide-\[\#E8EDF6\] > :not(:last-child) {
+  border-color: #2a3555;
+}
+html[data-theme='dark'] .hover\:bg-\[\#F3F6FC\]:hover {
+  background-color: #232e4c;
+}
+html[data-theme='dark'] .hover\:bg-\[\#EEF2FA\]:hover {
+  background-color: #232e4c;
+}
+html[data-theme='dark'] .hover\:bg-\[\#FBE3E8\]:hover {
+  background-color: #3b1e29;
+}
+html[data-theme='dark'] .focus-within\:bg-\[\#F3F6FC\]:focus-within {
+  background-color: #232e4c;
+}
+html[data-theme='dark'] :is(input, select, textarea, .mg-select, .mg-select::picker(select)) {
+  background-color: #131a2d;
+  border-color: #35426a;
+  color: #e6eaf6;
+}
+html[data-theme='dark'] .mg-select option {
+  color: #e6eaf6;
+}
+html[data-theme='dark'] .mg-select option:is(:hover, :focus-visible, :checked) {
+  background: #232e4c;
+}
+html[data-theme='dark'] .mg-row:hover {
+  background: #1c2540;
+}
+html[data-theme='dark'] .mg-wave-top::before {
+  opacity: 0.06;
+}
+html[data-theme='dark'] .mg-skel:not(.mg-skel-dark) {
+  background-image: linear-gradient(100deg, #1c2540 30%, #27324f 50%, #1c2540 70%);
+}
+html[data-theme='dark'] [role='switch'] > span {
+  background-color: #fff;
+}
+html[data-theme='dark'] circle[stroke='#E8EDF6'] {
+  stroke: #2a3555;
+}
