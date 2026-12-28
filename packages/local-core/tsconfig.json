@@ -1,0 +1,6 @@
+{
+  "extends": "@migrantguard/config/tsconfig.lib.json",
+  "include": [
+    "src"
+  ]
+}
