@@ -1,0 +1,29 @@
+{
+  "name": "@migrantguard/app-core",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@migrantguard/domain": "workspace:*",
+    "@migrantguard/i18n": "workspace:*"
+  },
+  "devDependencies": {
+    "@migrantguard/config": "workspace:*",
+    "@types/node": "^22.20.8",
+    "eslint": "9.39.1",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
