@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ChunkRecovery } from '@/components/ui/ChunkRecovery';
 import './globals.css';
 
 const GOOGLE_FONTS_HREF =
@@ -39,6 +40,7 @@ export default function RootLayout({
         suppressHydrationWarning
         className="font-sans bg-[#F3F6FC] text-[#2B3656] antialiased selection:bg-[#99BEE0]/40 selection:text-[#2B3656] overflow-x-clip"
       >
+        <ChunkRecovery />
         {children}
       </body>
     </html>
