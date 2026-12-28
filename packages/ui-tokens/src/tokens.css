@@ -1,0 +1,18 @@
+/* Mirrors tokens.ts; the package test keeps the two equal. */
+@theme {
+  --color-mg-navy: #2B3656;
+  --color-mg-navy-deep: #1B2547;
+  --color-mg-navy-light: #46598C;
+  --color-mg-blue: #5B84BF;
+  --color-mg-violet: #7E8FD0;
+  --color-mg-rose: #D98BA6;
+  --color-mg-safe: #5DBB9C;
+  --color-mg-canvas: #F3F6FC;
+  --color-mg-surface: #FFFFFF;
+  --color-mg-ink: #26304D;
+  --color-mg-muted: #5E6B8C;
+  --color-mg-line: #E1E7F0;
+  --color-mg-tint: #EAF1FC;
+  --color-mg-tint-ink: #2F5A94;
+  --color-mg-danger: #B42318;
+}
