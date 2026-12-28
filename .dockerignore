@@ -1,0 +1,9 @@
+.git
+ml
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/.data
+**/.env*
+**/*.tsbuildinfo
