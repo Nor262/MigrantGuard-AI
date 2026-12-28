@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Expo and React Native need Node 22; pnpm fetches it for this repo only.
+useNodeVersion: 22.22.0
+
+onlyBuiltDependencies:
+  - '@google/genai'
+  - '@tailwindcss/oxide'
+  - esbuild
+  - protobufjs

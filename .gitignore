@@ -5,7 +5,9 @@ coverage/
 *.log
 .env*
 !.env.example
-.aistudio/
-.antigravity/
-.agents/
-.vscode/
+dist/
+.turbo/
+.expo/
+*.tsbuildinfo
+.data/
+__pycache__/

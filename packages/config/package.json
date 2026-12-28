@@ -1,0 +1,13 @@
+{
+  "name": "@migrantguard/config",
+  "private": true,
+  "version": "0.0.0",
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./tsconfig.lib.json": "./tsconfig.lib.json",
+    "./eslint": "./eslint.mjs"
+  },
+  "dependencies": {
+    "typescript-eslint": "^8"
+  }
+}
