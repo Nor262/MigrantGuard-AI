@@ -1,0 +1,13 @@
+# Local development only. Every port is bound to loopback; the passwords are throwaway defaults.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: migrantguard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev-only-password}
+      POSTGRES_DB: migrantguard
+    ports: ['127.0.0.1:5432:5432']
+    volumes: [postgres-data:/var/lib/postgresql/data]
+
+volumes:
+  postgres-data:

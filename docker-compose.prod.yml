@@ -1,0 +1,31 @@
+# One web server and one database on one machine; see docs/TRIEN_KHAI.md.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: migrantguard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: migrantguard
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD, pg_isready, -U, migrantguard]
+      interval: 5s
+      retries: 12
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    restart: unless-stopped
+    depends_on: { postgres: { condition: service_healthy } }
+    env_file: apps/web/.env.production.local
+    environment:
+      DATABASE_URL: postgres://migrantguard:${POSTGRES_PASSWORD}@postgres:5432/migrantguard
+      # ml/serve.py is not part of this file: keyword search only, and no document reading.
+      AI_SEARCH_URL: ''
+      MG_CORS_ORIGIN: ''
+    # Loopback only: put an HTTPS reverse proxy in front.
+    ports: ['127.0.0.1:3000:3000']
+    volumes: [files:/data/files]
+
+volumes:
+  db:
+  files:
